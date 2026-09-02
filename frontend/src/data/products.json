@@ -1,0 +1,866 @@
+[
+  {
+    "categoria": "Juices e Nic Salt",
+    "nome": "ESSÊNCIA NASTY JUICE SALT – NIC SALT 35 MG",
+    "valor": 130.0,
+    "id": "42b4be4e-513e-4e0c-8ead-c500a86dd76d",
+    "imagem": "/images/ESSÊNCIA_NASTY_JUICE_SALT–NIC SALT_35 ML.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Juices e Nic Salt",
+    "nome": "ESSÊNCIA BLVK SALT 30 ML",
+    "valor": 130.0,
+    "id": "6ad49c70-122a-43bc-849e-409dd598542f",
+    "imagem": "/images/ESSÊNCIA_BLVK_SALT_30 ML.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Acessórios",
+    "nome": "COIL REFIL RENOVA ZERO",
+    "valor": 70.0,
+    "id": "0647dadb-fc52-4d68-a49b-d7f21420250d",
+    "imagem": "/images/COIL_REFIL_RENOVA_ZERO.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Acessórios",
+    "nome": "COIL REFIL KOKO UNIDADES",
+    "valor": 60.0,
+    "id": "17b29fc8-5836-42c8-8bff-2da0225375d7",
+    "imagem": "/images/COIL_REFIL_KOKO_UNIDADES.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Nicotine Pouches",
+    "nome": "NICOTINE POUCHES PABLO 50 MG",
+    "valor": 250.0,
+    "id": "02634533-fe99-4d2e-ab92-ad0da9401a78",
+    "imagem": "/images/NICOTINE_POUCHES_PABLO_50 MG.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Nicotine Pouches",
+    "nome": "NICOTINE POUCHES PABLO 25 MG",
+    "valor": 220.0,
+    "id": "fde10d70-e68b-4f2d-a197-46a1304c6e7d",
+    "imagem": "/images/NICOTINE_POUCHES_PABLO_25_MG .png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Nicotine Pouches",
+    "nome": "NICOTINE POUCHES VELO 20 MG",
+    "valor": 270.0,
+    "id": "e0841ee5-1769-44e9-a74b-259337b61aa4",
+    "imagem": "/images/NICOTINE_POUCHES_VELO_20_MG.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Nicotine Pouches",
+    "nome": "NICOTINE POUCHES VELO 17 MG",
+    "valor": 240.0,
+    "id": "6eb65622-bc42-436c-b6a8-642995cc0b25",
+    "imagem": "/images/NICOTINE_POUCHES_VELO_17_MG.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Nicotine Pouches",
+    "nome": "NICOTINE POUCHES VELO 10 MG",
+    "valor": 170.0,
+    "id": "0a1f5632-51d8-45a8-9507-84f8f2d59e29",
+    "imagem": "/images/NICOTINE_POUCHES_VELO_10_MG.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Nicotine Pouches",
+    "nome": "G-PULCE NICOTINE POUCHES 6 MG",
+    "valor": 130.0,
+    "id": "699b8236-7e28-4949-af93-1f1fbf38fad7",
+    "imagem": "/images/G-PULCE_NICOTINE_POUCHES_6_MG.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Nicotine Pouches",
+    "nome": "ZYN 6 M.G",
+    "valor": 150.0,
+    "id": "34ab7646-ec9a-47f2-bbee-5ed6b173cacd",
+    "imagem": "/images/ZYN_6_M.G.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Aparelhos Recarregáveis",
+    "nome": "KIT ELFBAR 9.000 PUFFS 1 REFIL - 1 BATERIA",
+    "valor": 150.0,
+    "id": "612dfb73-d5f2-4728-8180-09bc4940db6a",
+    "imagem": "/images/KIT_ELFBAR_9.000_PUFFS_1_REFIL_+_1_BATERIA.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Aparelhos Recarregáveis",
+    "nome": "MASKKING FLAVOR X 50.000",
+    "valor": 170.0,
+    "id": "6e81ddf8-0818-4064-b9a7-775ee8f5a49f",
+    "imagem": "/images/MASKKING_FLAVOR_X_50.000.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Combos",
+    "nome": "LANCAMENTO COMBO IGNITE V-300 / 30.000 PUFFS",
+    "valor": 660.0,
+    "id": "b9b455fe-14f4-4aa6-b958-5457a6f0f0e8",
+    "imagem": "/images/LANÇAMENTO_COMBO_IGNITE_V -300.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Combos",
+    "nome": "LANCAMENTO COMBO IGNITE V-250/ 25.000 PULLPS",
+    "valor": 630.0,
+    "id": "6f89d9a2-03e3-45be-bbdb-e7ce8f4c4348",
+    "imagem": "/images/LANÇAMENTO_COMBO_IGNITE V-250.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Combos",
+    "nome": "COMBO IGNITE FROZEN V-2000 / 20.000 PULLPS",
+    "valor": 500.0,
+    "id": "13a4b1e8-5c74-4be9-a533-32758cd88a76",
+    "imagem": "/images/COMBO_IGNITE_FROZEN_V-2000.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Combos",
+    "nome": "LANCAMENTO COMBO IGNITE V - 155 ULTRA SLIM 15.500",
+    "valor": 495.0,
+    "id": "4a768776-4b3f-491e-8955-815d1b57f304",
+    "imagem": "/images/LANÇAMENTO_COMBO_IGNITE_V-155.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Combos",
+    "nome": "LANCAMENTO COMBO IGNITE V80 ULTRA SLIM",
+    "valor": 390.0,
+    "id": "b9255d9c-99fd-4728-84a2-812faf36bd05",
+    "imagem": "/images/LANÇAMENTO_COMBO_IGNITE_V80_ULTRA_SLIM.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Combos",
+    "nome": "LANCAMENTO COMBO IGNITE V - 55 ULTRA THIN 5500 PULLP",
+    "valor": 330.0,
+    "id": "15acdc73-4bdc-47a3-8733-b05d5567b653",
+    "imagem": "/images/COMBO_IGNITE_V-55 ULTRA.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Combos",
+    "nome": "COMBO ELFBAR TURBC BC 15.000 PULLPS",
+    "valor": 360.0,
+    "id": "2aa7d7e3-1f63-4d0c-b1d4-bb50f480623c",
+    "imagem": "/images/COMBO_ELFBAR_TURBO_BC.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Combos",
+    "nome": "COMBO ELFBAR GH 23.000 PULLPS",
+    "valor": 510.0,
+    "id": "7faf3272-4246-447d-b13f-cf94732ea810",
+    "imagem": "/images/COMBO_ELFBAR_GH.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Combos",
+    "nome": "COMBO ELFBAR TE 30.000 PULLPS",
+    "valor": 540.0,
+    "id": "923d6f37-e16b-47c7-9f45-c4d2a6535d8f",
+    "imagem": "/images/COMBO_ELFBAR_TE.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Combos",
+    "nome": "COMBO ELFBAR DUKE 35.000 PULLPS",
+    "valor": 600.0,
+    "id": "80984dd3-bb46-4eec-8f24-6e5be70b13a8",
+    "imagem": "/images/COMBO_ELFBAR_DUKE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Combos",
+    "nome": "LANCAMENTO COMBO ELFBAR ICE KING 40.000 PULLPS",
+    "valor": 630.0,
+    "id": "1b53d123-c9ea-4269-aa1f-45a3c1a1d357",
+    "imagem": "/images/COMBO_ELFBAR_ICE_KING.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Ignite",
+    "nome": "IGNITE V - 400 MIX DUAL TANK 40.000 PULLPS",
+    "valor": 260.0,
+    "id": "96e93d70-90fa-4953-a599-6ed1f71c5b72",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=IGNITE+V+-",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Ignite",
+    "nome": "IGNITE V - 300 / 30.000 PUFFS",
+    "valor": 250.0,
+    "id": "41e8c2db-931d-442f-b435-34ea93ee8bde",
+    "imagem": "/images/IGNITE_V-300_30.000.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Pods Descartáveis Ignite",
+    "nome": "IGNITE V - 250 / 25.000 PULLPS",
+    "valor": 220.0,
+    "id": "d2b1f81c-e431-4952-81e1-9c2ac36c2571",
+    "imagem": "/images/IGNITE_V-250_25.000_PUFFS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Ignite",
+    "nome": "IGNITE FROZEN V-200 20.000 PULLPS",
+    "valor": 190.0,
+    "id": "e3317671-c2c3-4404-a4a1-c3813475ab9f",
+    "imagem": "/images/IGNITE_FROZEN_V-200_20,000_PULLFS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Ignite",
+    "nome": "IGNITE V - 155 ULTRA SLIM / 15500 PUFFS",
+    "valor": 185.0,
+    "id": "6da6245f-5e99-42b9-91b7-88c4f48637ee",
+    "imagem": "/images/IGNITE_V-155_ULTRA_SLIM_15500_PUFFS.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Pods Descartáveis Ignite",
+    "nome": "LANCAMENTO IGNITE V80 ULTRA SLIM",
+    "valor": 140.0,
+    "id": "39ab292c-b586-4228-a6f0-a942f67e29a7",
+    "imagem": "/images/LANÇAMENTO_IGNITE_V80_ULTRA_SLIM.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Ignite",
+    "nome": "IGNITE V - 55 ULTRA THIN 5.500 PULLPS",
+    "valor": 118.0,
+    "id": "1bd1e24b-a9ae-4b8b-9159-42d53c110e42",
+    "imagem": "/images/IGNITE_V-55_ULTRS_THIN_5.500_PULLFS.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Pods Descartáveis Elfbar",
+    "nome": "ELFBAR ICE KING 40.000 PUPFFS",
+    "valor": 230.0,
+    "id": "1b270b04-7856-4a6b-acaa-7739dd2a94a9",
+    "imagem": "/images/ELFBAR_ICE_KING_40,000_PUFFS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Elfbar",
+    "nome": "LANCAMENTOS ELFBAR DUKE 35.000 PULLPS",
+    "valor": 220.0,
+    "id": "5f2c0f1c-ddd4-4f8d-b9bf-ce4eaa61b523",
+    "imagem": "/images/LANÇAMENTOS_ELFBAR_DUKE_35.000_PULLFS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Elfbar",
+    "nome": "LANCAMENTO ELFBAR TE 30.000 PUFFS",
+    "valor": 200.0,
+    "id": "c0e98878-085f-4490-90af-47fbd577d8fe",
+    "imagem": "/images/LANÇANENTO_ELFBAR_TE_30.000 PUFFS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Elfbar",
+    "nome": "ELFBAR GH 23.000 PUFFS",
+    "valor": 180.0,
+    "id": "d8eb133f-18b9-4b61-b93d-ae786476de6d",
+    "imagem": "/images/ELFBAR_GH_23.000_PUFFS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Pods Descartáveis Elfbar",
+    "nome": "LANCAMENTO ELFBAR BC TURBO 15.000 PUFFS",
+    "valor": 130.0,
+    "id": "73f77fbc-d9bb-48f4-9beb-716ae282e008",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=LANCAMENTO",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "LUCKY STRIKE FRESH MINT X",
+    "valor": 24.9,
+    "id": "0eb9be2e-ac1f-44a3-86c5-9e87da37d1f8",
+    "imagem": "/images/LUCKY_STRIKE_FRESH_MINT_X.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "LUCKY STRIKE FRESH DOUBLE ICE X",
+    "valor": 24.9,
+    "id": "d4938be6-5c97-4208-a785-4725307f37c1",
+    "imagem": "/images/LUCKY_STRIKE_FRESH_DOUBLE_ICE_X.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "LUCKY STRIKE ORIGINAL BLUE BOX",
+    "valor": 21.9,
+    "id": "921897bf-efb4-42b2-b55b-879154643353",
+    "imagem": "/images/LUCKY_STRIKE_ORIGINAL_BLUE_BOX.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "CAMEL DOUBLE",
+    "valor": 19.9,
+    "id": "ba340702-26d2-4d3f-aaee-f14d9526cc41",
+    "imagem": "/images/CAMEL_DOUBLE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "MARLBORO GOLD SELECTION",
+    "valor": 20.9,
+    "id": "10de96d5-ca5f-460b-bd4a-867c90b346ec",
+    "imagem": "/images/MARLBORO_GOLD_SELECTION.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "ROTHMANS CORE BLUE",
+    "valor": 17.9,
+    "id": "5a7e3858-29aa-46e5-b4f5-d04d86e550d4",
+    "imagem": "/images/ROTHMANS_CORE_BLUE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "CARLTON DUNHILL RED BOX",
+    "valor": 29.0,
+    "id": "9d13bc1f-a439-4967-97f4-16853d86df0d",
+    "imagem": "/images/CARLTON_DUNHILL_RED_BOX.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "CAMEL Yellow - Box",
+    "valor": 17.9,
+    "id": "1e58c5b2-0304-4e7d-8b95-244ea598ecf0",
+    "imagem": "/images/CAMEL_Yellow-Box.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Cigarros",
+    "nome": "CAMEL BLUE",
+    "valor": 17.9,
+    "id": "4018d85c-e99f-484a-ab78-2e8c6c815796",
+    "imagem": "/images/CAMEL_BLUE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "Rainbow Silver Bright 25G",
+    "valor": 34.99,
+    "id": "280983f6-dc67-4636-bdea-cd1a1884a82e",
+    "imagem": "/images/Rainbow_Silver_Bright_25G.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "TABACO RAINBOW GOLDEN BROWN PACOTE 25g",
+    "valor": 32.99,
+    "id": "9ce41c80-c3d3-40a8-999d-2df14473f84e",
+    "imagem": "/images/TABACO_RAINBOW_GOLDEN_BROWN_PACOTE_25G_u.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "TABACO TONABE 25G",
+    "valor": 27.9,
+    "id": "1493a5c7-7d20-43d0-9333-3b2312a0e167",
+    "imagem": "/images/TABACO_TONABE_25G.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "TABACO PARVATHI NATURAL 25G",
+    "valor": 27.9,
+    "id": "b2900de3-5bbc-4293-8d5c-15f81e377624",
+    "imagem": "/images/TABACO_PARVATHI_NATURAL_25G.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "Tabaco/Hi Tobacco Virginia Blend (Orgânico) - Pacote 35g",
+    "valor": 37.9,
+    "id": "99a70bd4-3950-4e81-8e13-7e4920a8e150",
+    "imagem": "/images/Tabaco-Hi_Tobacco_Virgina_Blend_(Orgânico)-Pacote 35g.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "Tabaco Natural Sasso Destalado (25g)",
+    "valor": 37.9,
+    "id": "ce2ece1e-ff9b-4d32-99a9-4fd46fa44714",
+    "imagem": "/images/Tabaco_Natural_Sasso_Destalado_(25g).png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "Tabaco Veio Pimenta 25g",
+    "valor": 32.99,
+    "id": "27fb76af-2e83-4481-bd76-08955a8c4152",
+    "imagem": "/images/Tabaco_Véio_Pimenta_25g.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "TABACO TABAQUIN 20G",
+    "valor": 25.0,
+    "id": "f1551f44-eb14-4002-97de-61b37da5c678",
+    "imagem": "/images/TABACO_TABAQUIN_20G.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "Amsterdem 25g",
+    "valor": 35.0,
+    "id": "033c46cf-121d-4427-b88a-0892b66ea9aa",
+    "imagem": "/images/Amsterdam_25g.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "TABACO ORGANICO TABEAR DESTALADO 25 GRAMAS",
+    "valor": 29.0,
+    "id": "23b58932-11df-4a8a-a4a9-06078813996b",
+    "imagem": "/images/TABACO_ORGANICO_TABEAR_DESTALADO_25_GRAMAS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Tabacos",
+    "nome": "Tabaco Hi Tobacco 35g Golden Virginia",
+    "valor": 45.0,
+    "id": "16f04432-a9d1-4fbb-bec2-24e779713478",
+    "imagem": "/images/Tabaco_Hi_Tobacco_35g_GOLDEN_VIRGINIA.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA RAW CLASSIC KING SIZE SLIM",
+    "valor": 18.9,
+    "id": "dd43623f-7e4e-4c2a-9a6d-97207bfc2cc1",
+    "imagem": "/images/SEDA_RAW_CLASSIC_KING_SIZE_SLIM.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA PAY PAY GOGREEN KIN SIZE",
+    "valor": 14.9,
+    "id": "1de1d4e5-4589-4aef-b5e8-0f296c5c380f",
+    "imagem": "/images/SEDA_PAY_PAY_GOGREEN_KIN_SIZE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA PAPELITO KING SIZE TRADICIONAL",
+    "valor": 6.9,
+    "id": "42c7ce01-20c3-406c-9344-524dc3565334",
+    "imagem": "/images/SEDA_PAPELITO_KING_SIZE_TRADICIONAL.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA PAPELITO BROWN KING SIZE LONGA C/36 FOLHAS",
+    "valor": 7.9,
+    "id": "dbd1a251-6492-491c-b59e-551aa72d2370",
+    "imagem": "/images/SEDA_PAPELITO_BROWN_KING_SIZE_LONGA_C-36_FOLHAS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA SMOKING MASTER KING SIZE",
+    "valor": 9.9,
+    "id": "987041d5-6779-4e5b-84d4-903991a85b5c",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+SMOKI",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA SMOKING BROWN KING SIZE",
+    "valor": 9.9,
+    "id": "0975be4e-e2ed-424a-8844-24ddbf8f0e96",
+    "imagem": "/images/SEDA_SMOKING_BROWN_KING_SIZE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA SMOKING DELUXE KS",
+    "valor": 9.9,
+    "id": "57a253ea-b617-453b-ab5a-1241fe85f2e2",
+    "imagem": "/images/SEDA_SMOKING_DELUXE_KS.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA SMOKING SUPREME K.SIZE",
+    "valor": 9.9,
+    "id": "fa95193e-750e-425d-8ccf-07ab4b5b7cc4",
+    "imagem": "/images/SEDA_SMOKING_SUPREME_K.SIZE.png",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA BEM BOLADO KING SIZE BROWN SLIM",
+    "valor": 6.5,
+    "id": "1f489705-8bd0-4c26-b674-5a63424c3d89",
+    "imagem": "/images/SEDA_BEM_BOLADO_KING_SIZE_BROWN_SLIM.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA BEM BOLADO KING SIZE LARGE",
+    "valor": 6.5,
+    "id": "1f2df914-daa9-4947-8cb0-e940279f5810",
+    "imagem": "/images/SEDA_BEM_BOLADO_KING_SIZE_LARGE.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA BEM BOLADO POP KING SIZE SLIM",
+    "valor": 5.0,
+    "id": "65923447-bfe3-4db9-a268-efaad194d41f",
+    "imagem": "/images/SEDA_BEM_BOLADO_POP_KING_SIZE_SLIM.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA BEM BOLADO MC KEVIN KING SIZE",
+    "valor": 7.9,
+    "id": "1d15b2e9-4f21-4f8d-8f22-390836a2edf2",
+    "imagem": "/images/SEDA_BEM_BOLADO_MC_KEVIN_KING_SIZE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA ZOMO SLIM ALFALFA",
+    "valor": 6.0,
+    "id": "0ad8397e-a0f5-4896-bad8-a673bc8737af",
+    "imagem": "/images/SEDA_ZOMO_SLIM_ALFALFA.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA ZOMO NATURAL PERFECT",
+    "valor": 5.0,
+    "id": "b564c6d8-e726-4694-acfa-2604a73f0f04",
+    "imagem": "/images/SEDA_ZOMO_NATURAL_PERFECT.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA OCB ORGANIC HEMP SLIM KING SIZE",
+    "valor": 7.9,
+    "id": "e4515ba6-f7f0-42b5-9c82-075c97fd8327",
+    "imagem": "/images/SEDA_OCB_ORGANIC_HEMP_SLIM_KING_SIZE.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA OCB SLIM FIT KING SIZE",
+    "valor": 7.9,
+    "id": "7eec679f-4771-405d-984b-d9f6e6d27cf4",
+    "imagem": "/images/SEDA_OCB_SLIM_FIT_KING_SIZE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA OCB PREMIUM SLIM KING SIZE",
+    "valor": 7.9,
+    "id": "e5043fc3-72bc-480c-b48d-1e3a59faa947",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+OCB+P",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA OCB VIRGIN PAPER BROWN SLIM KING SIZE",
+    "valor": 7.9,
+    "id": "5804bc76-d3c2-4390-938b-9a075d3f4fe3",
+    "imagem": "/images/SEDA_OCB_VIRGIN_PAPER_BROWN_SLIM_KING_SIZE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "SEDA OCB ULTIMATE KING SIZE",
+    "valor": 7.9,
+    "id": "f7641724-76ff-4a8d-a228-0869046d7972",
+    "imagem": "/images/SEDA_OCB_ULTIMATE_KING_SIZE.png",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas King Size",
+    "nome": "DISPLAY SEDA LION ROLLING CIRCUS KING",
+    "valor": 11.9,
+    "id": "8cfaf6ba-de65-4dbb-bccd-7a7c3141b1b4",
+    "imagem": "/images/DISPLAY_SEDA_LION_ROLLING_CIRCUS_KING.png",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA RAW CLASSIC 1 1/4",
+    "valor": 16.9,
+    "id": "19d24061-b6df-49d0-9b2e-49d53efd33bf",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+RAW+C",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA OCB PREMIUM 11/4 MINI SIZE",
+    "valor": 6.9,
+    "id": "00067810-a3e3-4aa9-8e90-8a87b328ab48",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+OCB+P",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA OCB ULTIMATE 11/4 MINI SIZE",
+    "valor": 6.9,
+    "id": "98273dc3-a520-4a47-91d5-2f463ae8c60c",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+OCB+U",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA OCB VIRGIN PAPER BROWN 11/4 MINI SIZE",
+    "valor": 6.9,
+    "id": "72e8a466-0e8e-4952-83a8-4664aac84d49",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+OCB+V",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA OCB XPERT 11/4 MINI SIZE",
+    "valor": 6.9,
+    "id": "bb6d2458-7672-483e-821f-ecd2f7658c05",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+OCB+X",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA OCB ORGANIC HEMP 11/4 MINI SIZE",
+    "valor": 6.9,
+    "id": "0a4fd9ec-d626-46fc-a69a-3df0841fd3bd",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+OCB+O",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA SMOKING MASTER MINI SIZE",
+    "valor": 8.9,
+    "id": "129b4242-733d-442a-8d6b-f05cd4232177",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+SMOKI",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA SMOKING DELUX MINI SIZE",
+    "valor": 8.9,
+    "id": "6db845e1-1f47-449f-80b4-e9ef9137f0c1",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+SMOKI",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA PAPELITO MINI SIZE",
+    "valor": 4.5,
+    "id": "72e39ab8-5564-40a6-9eda-6f540817a32b",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+PAPEL",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA BEM BOLADO POP 1 1/ 4 LARGE MINI SIZE",
+    "valor": 8.9,
+    "id": "e0adca2a-81c4-4f6d-9f1f-387b64380ff9",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+BEM+B",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA BEM BOLADO POP 11 / 4 SLIM MINI SIZE",
+    "valor": 6.9,
+    "id": "fae5f29f-7dfc-4097-b9c5-fc8c58bcb07b",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+BEM+B",
+    "badge": ""
+  },
+  {
+    "categoria": "Sedas Mini Size",
+    "nome": "SEDA BEM BOLADO BROWN LARGE 11 / 4",
+    "valor": 6.9,
+    "id": "ce9124ac-164a-48d2-bb92-bd8d003ab124",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=SEDA+BEM+B",
+    "badge": ""
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "PITEIRA PAPELITO SLIM DISPLAY C/25 LIVRETOS",
+    "valor": 4.5,
+    "id": "9cc93768-1689-4cbd-999d-9f867a7e38ec",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=PITEIRA+PA",
+    "badge": ""
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "PITEIRA LONGA PAPELITO 72 PITEIRAS BIODEGRADÁVEL",
+    "valor": 5.9,
+    "id": "062a0463-c61d-4a01-a093-1b57a5e20faa",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=PITEIRA+LO",
+    "badge": ""
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "Piteira Papelito Tradicional Display c / 25",
+    "valor": 5.0,
+    "id": "7a808d4d-b120-4524-aff3-19c0b0c49c41",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=Piteira+Pa",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "PITEIRA BEM BOLADO BROWN LARGE",
+    "valor": 6.0,
+    "id": "cecfbaa3-92d1-4cb3-9af3-e2d5c17d4372",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=PITEIRA+BE",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "Piteira de Papel A Piteira Gorilla - Extra Longa",
+    "valor": 7.5,
+    "id": "fdd4d0f2-b511-42b7-83a9-e345b958d109",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=Piteira+de",
+    "badge": ""
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "PITEIRA BEM BOLADO POP LARGE",
+    "valor": 6.0,
+    "id": "5c1783a2-2b14-4658-928d-045c6998bc1d",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=PITEIRA+BE",
+    "badge": ""
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "PITEIRA BEM BOLADO POP EXTRA LARGE",
+    "valor": 6.0,
+    "id": "8cbfc34f-4b39-423d-9233-9543cb054998",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=PITEIRA+BE",
+    "badge": ""
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "PITEIRA BEM BOLADO SLIM",
+    "valor": 5.0,
+    "id": "6e2e8d69-6f8a-42e9-9ac7-957c83dca102",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=PITEIRA+BE",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Piteiras",
+    "nome": "Piteira Bem Bolado Girls In Green Super Large Vergê",
+    "valor": 8.9,
+    "id": "ef6aabdf-0d7d-4868-90f5-66b6f62e0905",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=Piteira+Be",
+    "badge": ""
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "FILTRO OCB GOMMED SLIM -PACOTE",
+    "valor": 23.9,
+    "id": "e68244b2-3cda-4273-b9b2-cdd923edb04e",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=FILTRO+OCB",
+    "badge": ""
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "FILTRO PAPELITO BIODEGRADÁVEL LONGO",
+    "valor": 21.99,
+    "id": "71efee9c-ff60-4e75-aa73-216d049aa3fe",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=FILTRO+PAP",
+    "badge": "Top"
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "FILTRO PAPELITO SLIM 5.3 M.M",
+    "valor": 21.0,
+    "id": "8e1f0a92-782d-4fab-b765-40fbef861c65",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=FILTRO+PAP",
+    "badge": ""
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "FILTRO PAPELITO TRADICIONAL 6 M.M",
+    "valor": 20.0,
+    "id": "157645cf-477d-425a-afce-afa722f3f19e",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=FILTRO+PAP",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "FILTRO PAPELITO ULTRA LONGO",
+    "valor": 22.9,
+    "id": "53d483f4-afb2-41e1-a898-f9f1ca30df04",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=FILTRO+PAP",
+    "badge": ""
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "Filtro aleda biodegradável slim - pacote",
+    "valor": 16.99,
+    "id": "c6f77d00-084c-48f2-b300-9e9dc89380ba",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=Filtro+ale",
+    "badge": ""
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "Filtro aleda slim Classic - pacote 1599",
+    "valor": 15.99,
+    "id": "270aed52-1a89-4d9c-a930-ab6d5abaafd3",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=Filtro+ale",
+    "badge": ""
+  },
+  {
+    "categoria": "Filtros",
+    "nome": "Filtro aleda slim extra longo - pacote",
+    "valor": 15.99,
+    "id": "d0ab339f-2780-49a7-b9a7-a1890c0199e6",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=Filtro+ale",
+    "badge": ""
+  },
+  {
+    "categoria": "Acessórios Narguile",
+    "nome": "ALUMINIO PARA NARGUILE SMYRNA",
+    "valor": 0.0,
+    "id": "fd333e40-19af-4ff9-baa5-ab493f8236bb",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=ALUMINIO+P",
+    "badge": "Lançamento"
+  },
+  {
+    "categoria": "Acessórios Narguile",
+    "nome": "KIT MANGUEIRA ANTI CHAMAS SMOKE",
+    "valor": 65.99,
+    "id": "1b4d8a42-4cc9-422c-861b-56ecd35b168e",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=KIT+MANGUE",
+    "badge": ""
+  },
+  {
+    "categoria": "Acessórios Narguile",
+    "nome": "BORRACHA MANGUEIRA PRETA PARA NARGUILE",
+    "valor": 6.9,
+    "id": "e6e92d44-ea62-4b75-9089-cbc0c8df86fb",
+    "imagem": "https://placehold.co/400x500/1E1E1E/00E5FF?text=BORRACHA+M",
+    "badge": ""
+  }
+]

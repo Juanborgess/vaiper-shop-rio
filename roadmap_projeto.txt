@@ -1,0 +1,336 @@
+# 🚀 DOCUMENTAÇÃO MESTRE E ROADMAP DEFINITIVO: VAIPER SHOP RIO & MINI-ERP OPERACIONAL
+
+**Visão Geral do Projeto**
+Guia arquitetural, visual, operacional e de engenharia para o desenvolvimento da **Vaiper Shop Rio**. A solução integra uma Single Page Application (SPA) ultraveloz em React 19 + Vite voltada para o cliente final e um **Mini-ERP Administrativo com Backend Serverless em Node.js (Express) + PostgreSQL Relacional (Supabase)**. 
+Toda a infraestrutura é 100% gratuita, sem modo de suspensão (*zero cold starts*), blindada contra indexadores (Anti-SEO) e equipada com gestão de catálogo, cupons, motoboys, impressão de notas de entrega e fechamento de caixa detalhado por método de pagamento.
+
+---
+
+## 1. TECH STACK & INFRAESTRUTURA GRATUITA (24/7 ONLINE)
+
+* **Frontend & Catálogo:** React 19, Vite, React Router DOM v7, Tailwind CSS v4, Zustand v5, Lucide React e GSAP.
+* **Hospedagem & Deploy Frontend + Backend:** **Vercel** (Hospedagem gratuita na borda com SSL global e CI/CD direto via Git). O backend em Express roda via *Vercel Serverless Functions* no diretório `/api`, garantindo resposta imediata sem servidores tradicionais dormindo por ociosidade.
+* **Banco de Dados & Storage:** **Supabase Free Tier** (Instância PostgreSQL dedicada gerenciada na nuvem com 500 MB de banco, 1 GB de Storage para imagens e autenticação segura nativa).
+* **Guardião Anti-Pausa (Keep-Alive):** Cron job gratuito configurado no GitHub Actions ou cron-job.org disparando um ping leve no endpoint de saúde a cada 3 dias para garantir que a base do Supabase nunca pause por inatividade de 7 dias.
+
+---
+
+## 2. DESIGN SYSTEM & IDENTIDADE VISUAL: CYBER MINT
+
+* **Paleta de Cores (Dark Mode Nativo):**
+  * *Fundo Principal:* `#121212` (Eerie Black — proibido preto puro `#000000` para evitar fadiga visual).
+  * *Superfícies (Cards/Modais/Painel):* `#1E1E1E` e `#242424` (elevação e profundidade).
+  * *Cor Primária / Ações / Status:* `#00E5FF` (Cyan Neon — botões principais, destaques e status ativos).
+  * *Cor Secundária / Destaques:* `#B026FF` (Roxo Elétrico — badges, topbar e avisos).
+* **Tipografia Customizada:**
+  * *Títulos / Display / Dashboard Numbers:* **Syne** (Google Fonts).
+  * *Textos / Tabelas / UI de Dados:* **Inter** (alta legibilidade mobile e desktop).
+
+---
+
+## 3. ESTRUTURA DE SEÇÕES E SITEMAP DO SISTEMA
+
+1. **Área Pública (Loja do Cliente):**
+   * *Topbar Marquee:* Horários e aviso de frete/promoção.
+   * *Navbar:* Logotipo, navegação e acionador do offcanvas do carrinho.
+   * *Hero Section:* Carrossel dinâmico em crossfade com busca inline e CTA.
+   * *Ignite Highlighting & Banners:* Seções alternadas de produtos premium.
+   * *Product Grid:* Vitrine categorizada com scroll spy e cards interativos.
+   * *Product Details Page (PDP):* Galeria, variações (sabores/puffs) e especificações.
+   * *Carrinho Lateral (Offcanvas):* Cálculo de subtotal, progress bar de pedido mínimo (R$ 50,00), frete por bairro e checkout WhatsApp.
+2. **Área Administrativa Restrita (`/admin`):**
+   * *Login Seguro (`/admin/login`):* Acesso por e-mail e senha com JWT/Sessão Supabase.
+   * *Dashboard Financeiro:* Resumo do dia e semana, gráficos de vendas e divisão por canal (Pix, Débito, Crédito).
+   * *Gerenciador de Pedidos & Expedição:* Listagem de pedidos, status (*Recebido / Em Preparação / Saiu para Entrega / Entregue*), geração de nota/comprovante para impressão e despacho.
+   * *Gestão de Motoboys:* Cadastro de entregadores e vinculação rápida ao pedido.
+   * *Gerenciador de Catálogo:* CRUD completo de produtos, fotos (upload direto para o Supabase Storage), preços (De / Por) e controle de estoque (Ativo / Inativo).
+   * *Módulo de Cupons & Banners:* Criação de cupons de desconto e controle do banner de primeira compra.
+
+---
+
+## 4. REGRAS DE NEGÓCIO E CHECKOUT DINÂMICO
+
+* **Parâmetros Operacionais:** Funcionamento das 08h às 23h; Pedido mínimo obrigatório de R$ 50,00.
+* **Fluxo de Pagamento 1 (Pix Online Imediato):** O cliente copia a chave Pix da loja (`21984338537`), o site consolida o resumo do pedido com a taxa do bairro selecionado e direciona via link codificado para o WhatsApp oficial com a mensagem padrão de envio de comprovante.
+* **Fluxo de Pagamento 2 (Maquininha na Entrega):** O cliente escolhe Cartão (Crédito/Débito) ou Pix presencial na maquininha do motoboy. O link gerado para o WhatsApp avisa a equipe operacional para envio do terminal móvel junto à entrega.
+* **Persistência de Pedidos:** Todo pedido gerado no carrinho dispara uma gravação na tabela `pedidos` via API antes de abrir o link do WhatsApp, garantindo que nenhum faturamento se perca para o fechamento de caixa do Jonathan.
+
+---
+
+## 5. BLINDAGEM E SIGILO (Anti-SEO)
+
+* Inserção obrigatória da meta tag `<meta name="robots" content="noindex, nofollow, noarchive" />` no `<head>` de todas as páginas.
+* Configuração restritiva do arquivo `robots.txt` (`Disallow: /`).
+* Headers anti-cache no servidor para evitar indexação e arquivamento por robôs de busca.
+
+---
+
+## 6. PROTOCOLO DE CREDENCIAIS DO CLIENTE & CONFIGURAÇÃO FÍSICA
+
+### A. Solicitação ao Cliente (Jonathan)
+Antes de iniciar a configuração da infraestrutura de dados em produção, o desenvolvedor deve solicitar ao cliente:
+1. Criação de uma conta no **Supabase** (usando o e-mail oficial dele) ou fornecimento de um e-mail para receber o convite como proprietário da organização.
+2. Criação de uma conta na **Vercel** ou vinculação via GitHub sob gestão do desenvolvedor.
+3. Definição do e-mail administrativo mestre e senha provisória de acesso ao painel do Jonathan.
+
+### B. Passo a Passo Físico Manual no Painel do Supabase (Ação Humana)
+*Como o AntiGravity opera no código local, execute estes passos manualmente no navegador:*
+1. Acesse [supabase.com](https://supabase.com) e crie um novo projeto chamado `vaiper-shop-rio` na região `South America (São Paulo) - sa-east-1` (menor latência).
+2. Vá em **Storage** > **New Bucket**: Crie um bucket público chamado `produtos` e marque a opção *Public Bucket*.
+3. Em **Project Settings** > **API**, copie as variáveis:
+   - `Project URL`
+   - `anon / public key`
+   - `service_role key` (mantenha sob sigilo máximo; usada apenas no backend Express).
+4. Em **SQL Editor**, cole e execute o script DDL da Fase 6 para criar todas as tabelas relacionais.
+
+---
+
+## 7. ROADMAP DE DESENVOLVIMENTO EM FASES (Com Testes de Validação)
+
+### FASE 1: Setup do Ambiente, Infraestrutura e Blindagem [CONCLUÍDA]
+* Setup inicial Vite + React 19 + Tailwind CSS.
+* Blindagem `<meta robots>` e `robots.txt`.
+* Integração de CDNs e React Router DOM.
+* **Validação:** Build e deploy inicial executados com sucesso.
+
+### FASE 2: UI/UX Base e Hero Section [CONCLUÍDA]
+* Topbar Marquee animada e Navbar responsiva.
+* Hero Section com crossfade de banners cinemáticos e busca inline.
+* Blocos de destaque para a marca Ignite.
+* **Validação:** Fluidez visual e responsividade sem quebras testadas em mobile e desktop.
+
+### FASE 3: Catálogo, Vitrine de Produtos e PDP [CONCLUÍDA]
+* Mock local `products.json` estruturado.
+* Cards de produto estilizados e Página de Detalhes (PDP).
+* **Validação:** Navegação fluida e renderização de categorias operando perfeitamente.
+
+### FASE 4: Carrinho de Compras e Regra de Pedido Mínimo [CONCLUÍDA]
+* Estado global em Zustand (`cartStore.js`).
+* Offcanvas do carrinho com travamento de pedidos abaixo de R$ 50,00.
+* **Validação:** Atualização dinâmica de quantidades e trava de subtotal validadas.
+
+### FASE 5: Frete por Bairro, Checkout e WhatsApp [CONCLUÍDA]
+* Integração do `taxasFrete.json` com seleção de bairros do RJ.
+* Seleção de forma de pagamento (Pix Online ou Maquininha).
+* Gerador dinâmico de mensagem para o link oficial do WhatsApp.
+* **Validação:** Cálculo de taxas e encode de mensagens no WhatsApp verificados com sucesso.
+
+
+### FASE 6: Modelagem do Banco Relacional e Configuração do Supabase
+
+* **O que essa fase faz na prática (Visão Não Técnica):**
+* É a criação dos "cadernos de registros" digitais onde tudo da loja do Jonathan fica salvo com segurança na nuvem. Em vez de depender de arquivos soltos que se apagam ou dão erro, aqui a loja ganha gavetas organizadas para: os produtos com fotos, os cupons de desconto, os dados de cada motoboy, a listagem de cada venda realizada e o histórico para somar o dinheiro do caixa no fim do dia.
+
+
+* **O que será feito tecnicamente:**
+* Execução do script DDL estruturado no **SQL Editor do Supabase** para gerar as 6 tabelas relacionais com chaves primárias e estrangeiras:
+* `produtos`: `id` (UUID default `gen_random_uuid()`), `nome` (VARCHAR not null), `descricao` (TEXT), `valor` (NUMERIC(10,2) not null), `valor_promocional` (NUMERIC(10,2) nullable), `categoria` (VARCHAR not null), `badge` (VARCHAR nullable), `imagem_url` (TEXT not null), `puffs` (INT nullable), `ativo` (BOOLEAN default true), `created_at` (TIMESTAMPTZ default now()).
+* `cupons`: `id` (UUID), `codigo` (VARCHAR unique uppercase), `porcentagem_desconto` (INT not null check 1 a 100), `ativo` (BOOLEAN default true), `validade` (TIMESTAMPTZ nullable).
+* `motoboys`: `id` (UUID), `nome` (VARCHAR not null), `telefone` (VARCHAR not null), `ativo` (BOOLEAN default true).
+* `pedidos`: `id` (UUID), `codigo_pedido` (SERIAL unique - gera números sequenciais amigáveis: #101, #102), `cliente_nome` (VARCHAR not null), `cliente_telefone` (VARCHAR not null), `bairro` (VARCHAR not null), `endereco_completo` (TEXT not null), `metodo_pagamento` (VARCHAR check 'PIX', 'DEBITO', 'CREDITO'), `subtotal` (NUMERIC(10,2)), `taxa_entrega` (NUMERIC(10,2)), `total` (NUMERIC(10,2)), `cupom_aplicado` (VARCHAR nullable), `status` (VARCHAR default 'RECEBIDO' check 'RECEBIDO', 'PREPARANDO', 'SAIU_ENTREGA', 'ENTREGUE', 'CANCELADO'), `motoboy_id` (UUID nullable references motoboys(id)), `created_at` (TIMESTAMPTZ default now()).
+* `itens_pedido`: `id` (UUID), `pedido_id` (UUID references pedidos(id) on delete cascade), `produto_id` (UUID references produtos(id)), `quantidade` (INT not null), `preco_unitario` (NUMERIC(10,2) not null).
+* `configuracoes_loja`: `id` (INT primary key default 1), `banner_primeira_compra_ativo` (BOOLEAN default true), `texto_banner` (VARCHAR default 'Ganhe 10% OFF na sua primeira compra!'), `chave_pix` (VARCHAR default '21984338537').
+
+
+* **Políticas de Acesso (RLS - Row Level Security):**
+* Tabela `produtos`: `SELECT` liberado anonimamente apenas onde `ativo = true`. Inserções/alterações apenas via `authenticated` (Jonathan) ou `service_role`.
+* Tabela `cupons`: `SELECT` liberado anonimamente onde `ativo = true`.
+* Tabelas `pedidos`, `itens_pedido`, `motoboys` e `configuracoes_loja`: Bloqueadas para leitura pública. Inserção pública permitida estritamente via rota backend para o cliente registrar o pedido; leitura e edição restritas ao login do Jonathan.
+
+
+* **Configuração Manual no Supabase (Ação Humana):**
+* Criação do Storage Bucket público com o nome exato `produtos`.
+* Aplicação da política de storage: Leitura pública de fotos e upload autorizado via token de administração.
+
+
+
+
+* **Testes de Validação da Fase 6:**
+* *Teste 6.1:* Executar o script DDL no SQL Editor e checar se todas as 6 tabelas foram criadas sem conflito de foreign keys.
+* *Teste 6.2:* Tentar ler dados anonimamente da tabela `pedidos` via console e validar se o acesso foi negado pelo RLS.
+* *Teste 6.3:* Inserir 1 produto e 1 cupom de teste manualmente no painel e checar se a query pública retorna os dados perfeitamente.
+
+
+
+---
+
+### FASE 7: Arquitetura do Backend em Node.js (Express Serverless)
+
+* **O que essa fase faz na prática (Visão Não Técnica):**
+* É o "motor" central do sistema que trabalha nos bastidores. Ele recebe as ordens do Jonathan (como "cadastrar novo pod", "mudar valor do produto", "chamar motoboy fulano") e as ordens do cliente ("fechar pedido", "testar cupom de 10%"). Esse motor processa tudo em milissegundos sem deixar o site travar, sem custo de servidor e sem risco do sistema dormir.
+
+
+* **O que será feito tecnicamente:**
+* Estruturação da pasta `/api` na raiz contendo:
+* `index.js`: Arquivo de entrada exportando o app Express empacotado para execução em Serverless Functions na Vercel.
+* `config/supabase.js`: Inicialização do cliente Supabase usando a `SUPABASE_SERVICE_ROLE_KEY` para bypass seguro de RLS no backend.
+* `middlewares/auth.js`: Middleware que intercepta as rotas `/admin/*` e valida o token JWT de sessão do Jonathan gerado pelo Supabase Auth.
+
+
+* Desenvolvimento das rotas da API:
+* `GET /api/health`: Rota de diagnóstico retornando `{ status: "online", timestamp: Date.now() }`.
+* `GET /api/products`: Lista todos os produtos ativos para a vitrine pública.
+* `POST /api/products`: Rota protegida para cadastro. Recebe multipart/form-data via `multer` em memória, faz o upload do arquivo para o bucket `produtos` no Supabase Storage e salva o registro na tabela.
+* `PUT /api/products/:id`: Rota protegida para edição de nome, valores ("de / por"), categoria e status ativo/inativo.
+* `DELETE /api/products/:id`: Rota protegida que marca o produto como `ativo = false` (soft-delete seguro).
+* `POST /api/orders`: Rota pública consumida pelo carrinho. Valida os itens, calcula subtotal e taxa de entrega, deduz desconto se houver cupom válido, grava o pedido e seus itens, e retorna o `codigo_pedido` gerado.
+* `GET /api/orders`: Rota protegida que lista os pedidos com paginação e filtro por status.
+* `PATCH /api/orders/:id/dispatch`: Rota protegida que vincula o motoboy (`motoboy_id`) e altera o status para `SAIU_ENTREGA`.
+* `GET /api/coupons/validate?code=XYZ`: Rota pública que confere se o cupom existe, está ativo e dentro do prazo, retornando o percentual de desconto.
+* `GET /api/reports/financial`: Rota protegida que aceita o parâmetro `?period=day` ou `?period=week`. Faz a agregação via query SQL trazendo: Total Faturado, Quantidade de Pedidos, e a quebra exata: `total_pix`, `total_debito`, `total_credito`.
+
+
+
+
+* **Testes de Validação da Fase 7:**
+* *Teste 7.1:* Executar a API localmente e validar se `GET /api/health` retorna status 200 instantâneo.
+* *Teste 7.2:* Fazer uma requisição `POST` em `/api/orders` com payload de teste e checar se o pedido é inserido com o `codigo_pedido` gerado em sequência.
+* *Teste 7.3:* Tentar acessar `/api/reports/financial` sem enviar o Header `Authorization` e confirmar o retorno de erro `HTTP 401 Unauthorized`.
+* *Teste 7.4:* Chamar `/api/coupons/validate?code=TESTE10` e checar a resposta com 10% de desconto.
+
+
+
+---
+
+### FASE 8: Refatoração e Integração do Frontend com a API Real
+
+* **O que essa fase faz na prática (Visão Não Técnica):**
+* É a virada de chave da loja. Até aqui, o site exibia produtos e preços fixos de mentira gravados no código. Agora, ele se conecta diretamente ao banco de dados: se o Jonathan entrar no painel e mudar o preço de um pod ou criar um cupom de 10% para primeira compra, o site atualiza na hora para os clientes no celular.
+
+
+* **O que será feito tecnicamente:**
+* Criação do módulo centralizador `src/services/api.js` configurado com a `baseURL` vinda de `import.meta.env.VITE_API_URL` com tratamento global de erros.
+* **Refatoração da Vitrine (`ProductGrid.jsx`, `FeaturedCarousel.jsx`, `PDP.jsx`):**
+* Remoção definitiva das dependências dos arquivos locais `products.json`.
+* Implementação do carregamento assíncrono consumindo `GET /api/products`.
+* Adição de componentes de skeleton animado em Tailwind (`animate-pulse`) para cobrir o tempo de requisição sem quebras ou layout shifts.
+
+
+* **Evolução do Checkout no Carrinho (`Cart.jsx`):**
+* Adição de campo de input para código de cupom com botão "Aplicar". Ao clicar, dispara `GET /api/coupons/validate?code=...`.
+* Se válido, calcula a dedução percentual em cima do subtotal em tempo real, atualiza o badge de desconto e recalcula a barra de progresso.
+* No clique de "Concluir Pedido no WhatsApp", o fluxo passa a ser em duas etapas:
+1. Dispara `POST /api/orders` enviando os dados do formulário, itens do Zustand e método de pagamento.
+2. Recebe a resposta com o `codigo_pedido` (ex: `#104`).
+3. Monta a mensagem do WhatsApp iniciando com: *"🚨 NOVO PEDIDO #104 - VAIPER SHOP RIO"* e aciona o redirecionamento oficial via `window.open`.
+
+
+
+
+
+
+* **Testes de Validação da Fase 8:**
+* *Teste 8.1:* Apagar o arquivo `products.json` e validar que a vitrine continua renderizando os produtos cadastrados no banco.
+* *Teste 8.2:* Digitar um cupom inválido no carrinho e checar a mensagem de erro vermelha; digitar um cupom de 10% válido e checar a redução imediata no valor total.
+* *Teste 8.3:* Fechar um pedido pelo carrinho e validar se o WhatsApp abre com o número sequencial correto gerado pelo banco.
+
+
+
+---
+
+### FASE 9: Construção do Painel Administrativo (`/admin`)
+
+* **O que essa fase faz na prática (Visão Não Técnica):**
+* É a central de comando do Jonathan com senha exclusiva. Ali ele faz tudo o que pediu nos áudios:
+1. Vê quanto faturou no dia e na semana, sabendo exatamente quanto entrou no Pix, no cartão de débito e no cartão de crédito.
+2. Vê a lista de pedidos que chegaram do WhatsApp e clica num botão para imprimir uma "nota/comprovante" pronta para grampear na sacola com endereço e itens.
+3. Escolhe qual motoboy cadastrado vai levar aquela entrega.
+4. Adiciona pods novos que chegaram no estoque, sobe a foto na hora e altera preços normais ou promocionais ("De R$ 150 por R$ 130").
+
+
+
+
+* **O que será feito tecnicamente:**
+* **Estrutura de Rotas e Autenticação:**
+* Criação da rota `/admin` encapsulada por um componente de guarda de rota (`ProtectedRoute.jsx`).
+* Tela de login `/admin/login` integrada com `supabase.auth.signInWithPassword`.
+
+
+* **Módulo 1: Dashboard Financeiro & Fechamento de Caixa:**
+* Consome `/api/reports/financial`.
+* Exibição de 5 cards com estética Dark Mode Cyber Mint:
+* *Faturamento Hoje* (R$)
+* *Faturamento da Semana* (R$)
+* *Total em PIX* (R$)
+* *Total em Débito* (R$)
+* *Total em Crédito* (R$)
+
+
+* Tabela de pedidos recentes com badges de status coloridos.
+
+
+* **Módulo 2: Gestão de Pedidos e Comprovante de Entrega ("Nota"):**
+* Listagem de pedidos com troca rápida de status (*Recebido $\rightarrow$ Preparando $\rightarrow$ Saiu para Entrega $\rightarrow$ Entregue*).
+* Modal de Impressão de Nota configurado com CSS de `@media print`:
+* Largura otimizada para impressoras térmicas não fiscais (80mm/58mm) e compatível com folha A4.
+* Contém: Cabeçalho com logo e dados da loja, Número do Pedido (`#104`), Data/Hora, Dados do Cliente, Endereço Completo, Itens detalhados com quantidade, Forma de Pagamento e Campo de Assinatura do Cliente / Canhoto do Motoboy.
+
+
+
+
+* **Módulo 3: Controle de Motoboys:**
+* Cadastro rápido de entregadores (Nome e WhatsApp).
+* Dropdown dentro do card de cada pedido para selecionar o motoboy responsável e acionar o status "Saiu para Entrega".
+
+
+* **Módulo 4: Gerenciamento de Catálogo & Estoque:**
+* Tabela com fotos dos produtos, preços, categorias e badges.
+* Modal para cadastrar produto novo: inputs de nome, valor, valor promocional (de/por), puffs, categoria e upload direto de foto.
+* Switch toggle para ativar ou desativar o produto no catálogo com 1 clique (para itens esgotados).
+
+
+
+
+* **Testes de Validação da Fase 9:**
+* *Teste 9.1:* Tentar digitar a URL `/admin` deslogado e validar se o sistema expulsa para `/admin/login`.
+* *Teste 9.2:* Cadastrar um pod novo com foto pelo painel e conferir se ele surge instantaneamente na vitrine principal da loja.
+* *Teste 9.3:* Clicar no botão "Imprimir Nota" de um pedido e checar a pré-visualização de impressão sem elementos da tela de fundo vazando.
+* *Teste 9.4:* Simular um pedido pago no PIX e outro no Crédito e checar se os totais individuais dos cards financeiros somam com precisão de centavos.
+
+
+
+---
+
+### FASE 10: Homologação, Configuração do Keep-Alive e Deploy Final
+
+* **O que essa fase faz na prática (Visão Não Técnica):**
+* É a entrega oficial do sistema no ar, 100% online, rápido e sem custos mensais de servidores. Aqui amarramos uma rotina automática que impede o banco de dados gratuito de dormir por inatividade, garantindo que mesmo se a loja passar dias sem vendas, ela nunca fique lenta quando um cliente acessar.
+
+
+* **O que será feito tecnicamente:**
+* **Configuração da Infraestrutura Vercel (`vercel.json`):**
+* Configuração unificada de build e roteamento serverless:
+```json
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
+
+```
+
+
+
+
+* **Configuração das Variáveis de Ambiente em Produção:**
+* Inserção na dashboard da Vercel:
+* `SUPABASE_URL`
+* `SUPABASE_ANON_KEY`
+* `SUPABASE_SERVICE_ROLE_KEY`
+* `VITE_API_URL=/api`
+
+
+
+
+* **Estratégia Anti-Pausa (Keep-Alive Automático 24/7):**
+* Criação do arquivo `.github/workflows/keep-alive.yml` no repositório com disparos programados via cron para chamar a rota `GET /api/health` a cada 72 horas.
+* Alternativa redundante: Cadastro gratuito no *cron-job.org* apontando para `[https://seudominio.vercel.app/api/health](https://seudominio.vercel.app/api/health)`.
+
+
+
+
+* **Testes de Validação da Fase 10:**
+* *Teste 10.1:* Realizar o build de produção via `npm run build` e confirmar zero erros de compilação no Vite e no Express.
+* *Teste 10.2:* Disparar manualmente a automação de Keep-Alive e verificar resposta `HTTP 200 OK`.
+* *Teste 10.3:* Testar a jornada completa em ambiente real na Vercel: acessar pelo smartphone, adicionar item, aplicar cupom, enviar pedido para o WhatsApp, abrir o painel `/admin`, emitir a nota de entrega e conferir o faturamento somado no fechamento de caixa.
