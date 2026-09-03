@@ -1,0 +1,452 @@
+# MAPEAMENTO DE VARIAÇÕES E SABORES DE PRODUTOS
+# Padrão de leitura: Produto (Nome exato do banco) -> Grupo -> Regra -> Lista de Opções
+
+Produto: ESSÊNCIA NASTY JUICE SALT – NIC SALT 35 MG
+Grupo: SABORES ESSÊNCIA NICSALT
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- PEACH ICE 🍑 (+R$ 0,00)
+- PINEAPPLE ICE 🍍 (+R$ 0,00)
+- GUAVA 🍐🍓 (+R$ 0,00)
+- MANGO LASSA 🥭 (+R$ 0,00)
+
+Produto: ESSÊNCIA BLVK SALT 30 ML
+Grupo: SABORES ESSÊNCIA BLVK 30 ML
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- SOUR SPEARMINT (+R$ 0,00)
+- MELON WATERMELON BLUE RAZZ (+R$ 0,00)
+- MINT MELON SPEARMINT (+R$ 0,00)
+- SÉRIES STRAWBERY CANDY (+R$ 0,00)
+
+Produto: COIL REFIL KOKO UNIDADES
+Grupo: Coil Unidades
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- COIL 1.2 (+R$ 0,00)
+- COIL 0.9 (+R$ 0,00)
+
+Produto: NICOTINE POUCHES PABLO 50 MG
+Grupo: SABORES NICOTINE POUCHES
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- FROSTED MINT 🌱❄️ (+R$ 0,00)
+- STRAWBERRY LYCHEE🍓 (+R$ 0,00)
+
+Produto: NICOTINE POUCHES PABLO 25 MG
+Grupo: SABORES NICOTINE POUCHES PABLO 25 MG
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- RED 🍵 (+R$ 0,00)
+
+Produto: NICOTINE POUCHES VELO 20 MG
+Grupo: SABORES NICOTINE POUCHES 20 MG
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- X FREEZE 🥶🧊❄️ (+R$ 0,00)
+
+Produto: NICOTINE POUCHES VELO 17 MG
+Grupo: SABORES NICOTINE POUCHES 17 MG
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- MIGHTY PEPPERMINT 🍵🧊 (+R$ 0,00)
+
+Produto: G-PULCE NICOTINE POUCHES 6 MG
+Grupo: SABORES NICOTINE POUCHES 6 MG
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- MIXED BERRIES 🫐🍓 (+R$ 0,00)
+- CITRUS 🍋‍🟩🍑🍍 (+R$ 0,00)
+- COFFE ☕️ (+R$ 0,00)
+- PEPERMINT 🍵 (+R$ 0,00)
+- WINTEGRIN 🍵🧊 (+R$ 0,00)
+
+Produto: ZYN 6 M.G
+Grupo: SABORES ZYN
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- MENTHOL🍵 (+R$ 0,00)
+- CITRUS 🍋🍋‍🟩 🍊 (+R$ 0,00)
+
+Produto: KIT ELFBAR 9.000 PUFFS 1 REFIL - 1 BATERIA
+Grupo: SABORES ELFBAR EW 9.000
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- DRAGON STRAWNANA 🍌 (+R$ 0,00)
+- BLUE RAZZ ICE 🫐❄️ (+R$ 0,00)
+- STRAWBERRY KIWI 🍓🥝 (+R$ 0,00)
+- MANGO PEACH ICE 🥭🍑 (+R$ 0,00)
+
+Produto: MASKKING FLAVOR X 50.000
+Grupo: SABORES MASKKING 50.000 PULLFS
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- BLUEBERY ICE 🫐 (+R$ 0,00)
+- GRAPE ICE🍇 (+R$ 0,00)
+- MENTHOL🍵 (+R$ 0,00)
+- STRAWBERY ICE 🍓 (+R$ 0,00)
+
+Produto: LANCAMENTO COMBO IGNITE V-300 / 30.000 PUFFS
+Grupo: COMBO IGNITE V-300
+Regra: Escolha até 3 Opções (Obrigatório)
+Opções: 
+- MENTHOL🍵 (+R$ 0,00)
+- ICY MINT 🌱❄️ (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY ICE🍓 (+R$ 0,00)
+- STRAWBERY KIWI🍓🥝 (+R$ 0,00)
+- MINTY MELON 🌱🍈 (+R$ 0,00)
+- GREEN APPLE🍏 (+R$ 0,00)
+- GRAPE ICE🍇 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- BANANA ICE🍌 (+R$ 0,00)
+- BANANA COCONUT WATER🍌🥥 (+R$ 0,00)
+
+Produto: COMBO IGNITE FROZEN V-2000 / 20.000 PULLPS
+Grupo: SABORES COMBO IGNITE V-2000
+Regra: Escolha até 3 Opções (Opcional)
+Opções: 
+- ICY MINT 🍵🥶 (+R$ 0,00)
+- MENTHOL 🍵❄️ (+R$ 0,00)
+- GRAPE 🍇 (+R$ 0,00)
+- STRAWBERRY ICE 🍓 (+R$ 0,00)
+- STRAWBERRY KIWI 🍓🥝 (+R$ 0,00)
+- STRAWBERRY BANANA 🍓🍌 (+R$ 0,00)
+- WATERMELON ICE 🍉 (+R$ 0,00)
+- PINEAPPLE ICE 🍍 (+R$ 0,00)
+
+Produto: LANCAMENTO COMBO IGNITE V - 155 ULTRA SLIM 15.500
+Grupo: COMBO IGNITE V-155
+Regra: Escolha até 3 Opções (Obrigatório)
+Opções: 
+- GRAPE🍇 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- BLUEBERY ICE 🫐 (+R$ 0,00)
+- STRAWBERY ICE🍓 (+R$ 0,00)
+- STRAWBERY KIWi🍓🥝 (+R$ 0,00)
+- BANANA ICE 🍌 (+R$ 0,00)
+- STRAWBERRY WATERMELON ICE🍓🍉 (+R$ 0,00)
+- GREEN APPLE 🍏 (+R$ 0,00)
+- KIWI PASSION FRUIT GUAVA 🥝 (+R$ 0,00)
+
+Produto: LANCAMENTO COMBO IGNITE V80 ULTRA SLIM
+Grupo: SABORES IGNITE V80 ULTRA SLIM
+Regra: Escolha até 3 Opções (Opcional)
+Opções: 
+- ICY MINT 🍵❄️ (+R$ 0,00)
+- MENTHOL 🍵🧊 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY ICE 🍓 (+R$ 0,00)
+- BANANA ICE 🍌❄️ (+R$ 0,00)
+- BANANA CHERRY 🍌🍒 (+R$ 0,00)
+- BLUEBERY ICE 🫐❄️ (+R$ 0,00)
+- BLUEBERY LEMON 🫐🍋‍🟩 (+R$ 0,00)
+- STRAWBERY KIWI 🍓🥝 (+R$ 0,00)
+- PASSION FRUIT SOUR KIWI 🥝🍈 (+R$ 0,00)
+- GRAPE ICE 🍇 (+R$ 0,00)
+
+Produto: LANCAMENTO COMBO IGNITE V - 55 ULTRA THIN 5500 PULLP
+Grupo: COMBO IGNITE V-55 ULTRA THIM
+Regra: Escolha até 3 Opções (Obrigatório)
+Opções: 
+- GRAPE ICE🍇 (+R$ 0,00)
+- MENTHOL🍵 (+R$ 0,00)
+- ICE MINT❄️🍵 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- STRAWBERY KIWI🍓🥝 (+R$ 0,00)
+- MIAMI MINT 🌱 (+R$ 0,00)
+- STRAWBERRY WATERMELON 🍉🍓 (+R$ 0,00)
+- MELON MIX🍈 (+R$ 0,00)
+
+Produto: COMBO ELFBAR TURBC BC 15.000 PULLPS
+Grupo: SABORES ELFBAR BC 15.000
+Regra: Escolha até 3 Opções (Obrigatório)
+Opções: 
+- BLUE RAZZ ICE 🫐 (+R$ 0,00)
+- MIAMI MINT🍵❄️🧊 (+R$ 0,00)
+- SAKURA GRAPE🍇🍒 (+R$ 0,00)
+- STRAWBERY KIWI🍓🥝 (+R$ 0,00)
+- STRAWBERY ICE🍓 (+R$ 0,00)
+- PEACH MANGO WATERMELON🍑🍉 (+R$ 0,00)
+- ICY MINT🍵❄️ (+R$ 0,00)
+- AMERICANO ICE ☕️ (+R$ 0,00)
+- GRENN APPLE ICE 🍏 (+R$ 0,00)
+- PINEAPPLE ICE 🍍 (+R$ 0,00)
+- KIWI PASSION FRUIT GUAVA 🥝 (+R$ 0,00)
+- STRAWBERY WATERMELON 🍓🍉 (+R$ 0,00)
+- PASSION FRUIT ORANGE GUAVA 🍐🍋🧡 (+R$ 0,00)
+- MANGO MAGIC🥭 (+R$ 0,00)
+
+Produto: COMBO ELFBAR GH 23.000 PULLPS
+Grupo: COMBO ELFBAR GH 23,000
+Regra: Escolha até 3 Opções (Obrigatório)
+Opções: 
+- ICY MINT🍵❄️ (+R$ 0,00)
+- BLUE RAZZ ICE 🫐❄️ (+R$ 0,00)
+- PEACH MANGO WATERMELON🍑🥭🍉 (+R$ 0,00)
+- MIAMI MINT❄️🍵🧊 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- GREEN APPLE ICE🍏 (+R$ 0,00)
+- SAKURA GRAPE🍇🍒 (+R$ 0,00)
+- GRAPE ICE🍇 (+R$ 0,00)
+- STRAWBERY ICE🍓 (+R$ 0,00)
+- LIME GRAPEFRUIT ICE🍋‍🟩 (+R$ 0,00)
+- SPRING MINT 🍵❄️ (+R$ 0,00)
+
+Produto: COMBO ELFBAR TE 30.000 PULLPS
+Grupo: SABORES COMBO ELFBAR TE 30.000
+Regra: Escolha até 3 Opções (Obrigatório)
+Opções: 
+- MENTHOL🍵 (+R$ 0,00)
+- MIAMI MINT❄️🍵🧊 (+R$ 0,00)
+- DRAGON STRAWNANA🍌 (+R$ 0,00)
+- GUAVA PASSION FRUIT KIWI 🌻🥝 (+R$ 0,00)
+- BABALOO GRAPE🍇 (+R$ 0,00)
+- GREEN APPLE🍏 (+R$ 0,00)
+- STRAWBERY WATERMELON ICE🍉🍓 (+R$ 0,00)
+- STRAWBERY ICE🍉 (+R$ 0,00)
+- STRAWMELON PEACH ICE🍓🍉🍑 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- COCONUT STRAWBERRY 🥥🍓 (+R$ 0,00)
+- BUBALLO TUTIFRUT 🧡🍍🍓🍨 (+R$ 0,00)
+- BLUEBERY ICE 🫐🧊 (+R$ 0,00)
+- PEACH MANGO WATERMELON 🍑🥭🍉 (+R$ 0,00)
+
+Produto: COMBO ELFBAR DUKE 35.000 PULLPS
+Grupo: SABORES ELFBAR DUKE 35,000
+Regra: Escolha até 3 Opções (Opcional)
+Opções: 
+- BLUE RAZZ ICE 🫐🥶 (+R$ 0,00)
+- GRAPE ICE 🍇 (+R$ 0,00)
+- COCONUT STRAWBERY 🍉🥥 (+R$ 0,00)
+- KIWI PASSION FRUIT GUAVA 🥝 (+R$ 0,00)
+- PEACH MANGO WATERMELON 🍑🥭🍉 (+R$ 0,00)
+- WATERMELON LEMON ICE 🍉🍈 (+R$ 0,00)
+- MENTHOL🥶 (+R$ 0,00)
+- STRAWBERRY KIWI ICE 🍓🥝 (+R$ 0,00)
+- WATERMELON ICE 🍉 (+R$ 0,00)
+
+Produto: LANCAMENTO COMBO ELFBAR ICE KING 40.000 PULLPS
+Grupo: SABORES COMBO ELFBAR ICE KING 40,000
+Regra: Escolha até 3 Opções (Obrigatório)
+Opções: 
+- GRAPE ICE🍇 (+R$ 0,00)
+- DRAGON STRAWNANA🍌 (+R$ 0,00)
+- BLUE RAZZ ICE 🫐 (+R$ 0,00)
+- MIAMI MINT🧊🍵❄️ (+R$ 0,00)
+- SOUR APPLE ICE🍏 (+R$ 0,00)
+- STRAWBERY WATERMELON🍉🍓 (+R$ 0,00)
+- MANGO MAGIC🥭 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+
+Produto: IGNITE V - 400 MIX DUAL TANK 40.000 PULLPS
+Grupo: SABORES IGNITE DUAL TANK
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- BANANA ICE + STRAWBERY ICE🍓🍌 (+R$ 0,00)
+- GRAPE ICE + STRAWBERY🍇🍓 (+R$ 0,00)
+- WATERMELON ICE + GRAPE ICE🍉🍓 (+R$ 0,00)
+- ICY MINT + PEACH GRAPE🍵🍑🍇 (+R$ 0,00)
+- MENTHOL + MINT MELON🍵🍈 (+R$ 0,00)
+- STRAWBERY MANGO ICE + BANANA ICE 🥭🍌 (+R$ 0,00)
+- PINEAPPLE ICE + PASSION FRUIT SOUR KIWI 🍍🥝 (+R$ 0,00)
+- STRAWBERY MANGO ICE + BANANA ICE 🍓🥭🍌 (+R$ 0,00)
+- CHERRY ICE + WATERMELON ICE 🍒🍉 (+R$ 0,00)
+- MANGO ICE + PEACH WATERMELON ICE🥭🍑🍉 (+R$ 0,00)
+- MENTHOL + MIGHTY MELON 🍵🍈 (+R$ 0,00)
+- WATERMELON ICE + GRAPE ICE 🍉🍇 (+R$ 0,00)
+
+Produto: IGNITE V - 300 / 30.000 PUFFS
+Grupo: SABORES IGNITE V-300
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- MENTHOL🍵 (+R$ 0,00)
+- ICY MINT🍵❄️ (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY ICE🍓 (+R$ 0,00)
+- STRAWBERY KIWI🍓🥝 (+R$ 0,00)
+- z (+R$ 0,00)
+- GREEN APPLE🍏 (+R$ 0,00)
+- GRAPE ICE🍇 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- BANANA ICE🍌❄️ (+R$ 0,00)
+- BANANA COCONUT WATER🍌🥥 (+R$ 0,00)
+
+Produto: IGNITE V - 250 / 25.000 PULLPS
+Grupo: SABORES V-250
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- Aloe grape 🌿🍇 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- WATERMELOM ICE🍉 (+R$ 0,00)
+- ICY MINT🍵❄️ (+R$ 0,00)
+- MENTHOL🍵 (+R$ 0,00)
+- BLUEBERY ICE 🫐❄️ (+R$ 0,00)
+- GREEN APPLE🍏 (+R$ 0,00)
+- WATERMELON MIX🍓🍒🍑🍉 (+R$ 0,00)
+- BANANA COCONUT WATERMELON🍌🥥 (+R$ 0,00)
+- Strawbery Ice🍓 (+R$ 0,00)
+- GRAPE ICE🍇 (+R$ 0,00)
+- BANANA ICE🍌 (+R$ 0,00)
+- STRAWBERY KIIWI🍓🥝 (+R$ 0,00)
+- PINEAPPLE MANGO🍍🥭 (+R$ 0,00)
+
+Produto: IGNITE FROZEN V-200 20.000 PULLPS
+Grupo: SABORES IGNITE FROZEN 20,000 PULLFS
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- ICY MINT 🍵🥶 (+R$ 0,00)
+- MENTHOL 🍵❄️ (+R$ 0,00)
+- GRAPE 🍇 (+R$ 0,00)
+- STRAWBERRY ICE 🍓 (+R$ 0,00)
+- STRAWBERRY KIWI 🍓🥝 (+R$ 0,00)
+- STRAWBERRY BANANA 🍓🍌 (+R$ 0,00)
+- WATERMELON ICE 🍉 (+R$ 0,00)
+- PINEAPPLE ICE 🍍 (+R$ 0,00)
+
+Produto: IGNITE V - 155 ULTRA SLIM / 15500 PUFFS
+Grupo: SABORES IGNITE V-155
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- STRAWBERY ICE🍓 (+R$ 0,00)
+- STRAWBERY KIWI🍓🥝 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- GRAPE🍇 (+R$ 0,00)
+- BLUEBERY ICE 🫐❄️ (+R$ 0,00)
+- MENTHOL🍵 (+R$ 0,00)
+- BANANA ICE🍌 (+R$ 0,00)
+- STRAWBERRY WATERMELON ICE🍓🍉 (+R$ 0,00)
+- GRREN APPLE 🍏 (+R$ 0,00)
+
+Produto: LANCAMENTO IGNITE V80 ULTRA SLIM
+Grupo: SABORES IGNITE V80 ULTRA SLIM
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- ICY MINT 🍵❄️ (+R$ 0,00)
+- MENTHOL 🍵🧊 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY ICE 🍓 (+R$ 0,00)
+- BANANA ICE 🍌❄️ (+R$ 0,00)
+- BANANA CHERRY 🍌🍒 (+R$ 0,00)
+- BLUEBERY ICE 🫐❄️ (+R$ 0,00)
+- BLUEBERY LEMON 🫐🍋‍🟩 (+R$ 0,00)
+- STRAWBERY KIWI 🍓🥝 (+R$ 0,00)
+- PASSION FRUIT SOUR KIWI 🥝🍈 (+R$ 0,00)
+- GRAPE ICE 🍇 (+R$ 0,00)
+
+Produto: IGNITE V - 55 ULTRA THIN 5.500 PULLPS
+Grupo: SABORES IGNITE V-55 ULTRA THIM
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- GRAPE ICE🍇 (+R$ 0,00)
+- MENTHOL🍵 (+R$ 0,00)
+- ICY MINT❄️🍵 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍉 (+R$ 0,00)
+- STRAWBERY KIWI🍉🥝 (+R$ 0,00)
+- MIAMI MINT🍵🧊❄️ (+R$ 0,00)
+- STRAWBERY ICE🍉 (+R$ 0,00)
+- STRAWBERRY WATERMELON 🍉🍓 (+R$ 0,00)
+- MELON MIX (+R$ 0,00)
+
+Produto: ELFBAR ICE KING 40.000 PUPFFS
+Grupo: SABORES ELFBAR 40,000
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- GREEN APPLE ICE 🍏 (+R$ 0,00)
+- DRAGON STAWNANA 🍌 (+R$ 0,00)
+- GRAPE ICE 🍇 (+R$ 0,00)
+- STRAWBERY ICE 🍓 (+R$ 0,00)
+- BLUE RAZZ ICE 🫐 ❄ (+R$ 0,00)
+- MIAMI MINT ❄🧊 (+R$ 0,00)
+- SOUR APPLE ICE 🍏 (+R$ 0,00)
+- STRAWBERY WATERMELON 🍉 🍓 (+R$ 0,00)
+- MANGO MAGIC🥭 (+R$ 0,00)
+- WATERMELON ICE 🍉 (+R$ 0,00)
+
+Produto: LANCAMENTOS ELFBAR DUKE 35.000 PULLPS
+Grupo: SABORES ELFBAR 35,000 PULLFS
+Regra: Escolha 1 Opção (Opcional)
+Opções: 
+- BLUE RAZZ ICE 🫐🥶 (+R$ 0,00)
+- GRAPE ICE 🍇 (+R$ 0,00)
+- ICY MINT 🍵❄️ (+R$ 0,00)
+- COCONUT STRAWBERY 🍉🥥 (+R$ 0,00)
+- KIWI PASSION FRUIT GUAVA 🥝 (+R$ 0,00)
+- PEACH MANGO WATERMELON 🍑🥭🍉 (+R$ 0,00)
+- WATERMELON LEMON ICE 🍉🍈 (+R$ 0,00)
+- MENTHOL 🥶 (+R$ 0,00)
+- STRAWBERRY KIWI ICE 🍓🥝 (+R$ 0,00)
+- MANGO MAGIC 🥭 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+
+Produto: LANCAMENTO ELFBAR TE 30.000 PUFFS
+Grupo: SABORES TE 30.000
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- MIAMI MINT❄️🍵🧊 (+R$ 0,00)
+- MENTHOL🍵 (+R$ 0,00)
+- GUAVA PASSION FRUIT KIWI 🌻🥝 (+R$ 0,00)
+- DRAGON STRAWNANA🍌 (+R$ 0,00)
+- GREEN APPLE ICE🍏❄️ (+R$ 0,00)
+- STRAWBERY WATERMELON ICE🍓🍉 (+R$ 0,00)
+- STRAWBERY ICE🍉 (+R$ 0,00)
+- BUBALOO GRAPE🍇 (+R$ 0,00)
+- WATERMELON ICE🍓 (+R$ 0,00)
+- STRAWMELON PEACH🍓🍉🍑 (+R$ 0,00)
+- COCONUT STRAWBERRY 🥥🍓 (+R$ 0,00)
+- BUBALLO TUTIFRUT 🧡🍍🍓🍨 (+R$ 0,00)
+- BLUEBERY ICE 🫐 (+R$ 0,00)
+- PEACH MANGO WATERMELON 🍑🥭🍉 (+R$ 0,00)
+
+Produto: ELFBAR GH 23.000 PUFFS
+Grupo: Sabores
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- Sakura Grape🍇🍒 (+R$ 0,00)
+- icy Mint🍵❄️ (+R$ 0,00)
+- Blue Razz ice 🫐❄️ (+R$ 0,00)
+- Peach mango Watermelon🍑🥭🍉 (+R$ 0,00)
+- Grenn Apple Ice🍏❄️ (+R$ 0,00)
+- Miami mint❄️🍵🧊 (+R$ 0,00)
+- STRAWBERY BANANA🍓🍌 (+R$ 0,00)
+- Grape Ice🍇 (+R$ 0,00)
+- WATERMELON ICE🍉 (+R$ 0,00)
+- STRAWBERY ICE🍓 (+R$ 0,00)
+- SPLING MINT 🍵❄️ (+R$ 0,00)
+
+Produto: LANCAMENTO ELFBAR BC TURBO 15.000 PUFFS
+Grupo: SABORES ELFBAR BC 15.000
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- BLUE RAZZ ICE 🫐❄️ (+R$ 0,00)
+- MIAMI MINT🍵❄️🧊 (+R$ 0,00)
+- SAKURA GRAPE🍒🍇 (+R$ 0,00)
+- STRAWBERY KIWI🍓🥝 (+R$ 0,00)
+- STRAWBERY ICE🍉 (+R$ 0,00)
+- PEACH MANGO WATERMELON🍑🍉 (+R$ 0,00)
+- ICY MINT🍵❄️ (+R$ 0,00)
+- AMERICANO ICE ☕️ (+R$ 0,00)
+- GRENN APPLE ICE 🍏 (+R$ 0,00)
+- PINEAPPLE ICE 🍍 (+R$ 0,00)
+- KIWI PASSION FRUIT GUAVA 🥝 (+R$ 0,00)
+- STRAWBERY WATERMELON 🍓🍉 (+R$ 0,00)
+- PASSION FRUIT ORANGE GUAVA 🍐🍋🧡 (+R$ 0,00)
+- MANGO MAGIC 🥭 (+R$ 0,00)
+
+Produto: ALUMINIO PARA NARGUILE SMYRNA
+Grupo: ESCOLHA O ALUMINIO
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- ALUMINIO PARA NARGUILE 50 FOLHAS (+R$ 35,99)
+- ALUMINIO PARA NARGUILE 2 UNIDADES (+R$ 3,90)
+
+Produto: KIT MANGUEIRA ANTI CHAMAS SMOKE
+Grupo: MANGUEIRA ANTI CHAMAS CORES DISPONIVEIS
+Regra: Escolha 1 Opção (Obrigatório)
+Opções: 
+- MANGUEIRA AZUL PONTA AZUL ESCURA (+R$ 0,00)
+- MANGUEIRA PRETA PONTA PRETA (+R$ 0,00)
+- MANGUEIRA PRETA PONTA VERMELHA (+R$ 0,00)

@@ -1,0 +1,30 @@
+# ==========================
+# Credenciais e Ambiente
+# ==========================
+.env
+.env.*
+
+# ==========================
+# Dependências
+# ==========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ==========================
+# Scripts de Rascunho / Migração
+# ==========================
+scratch_*.js
+test_*.js
+fix_*.js
+insert_*.js
+update_*.js
+recategorize.js
+
+# ==========================
+# Sistema Operacional
+# ==========================
+.DS_Store
+Thumbs.db
+desktop.ini

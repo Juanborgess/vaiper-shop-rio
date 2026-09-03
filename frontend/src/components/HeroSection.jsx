@@ -1,23 +1,41 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Zap, ShieldCheck, CreditCard } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import supabase from '../supabaseClient';
+import useSearchStore from '../store/useSearchStore';
 
 const HeroSection = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [heroPromos, setHeroPromos] = useState([]);
+  const [localSearch, setLocalSearch] = useState('');
+  const setSearchTerm = useSearchStore(state => state.setSearchTerm);
   const heroRef = useRef(null);
 
-  const desktopImages = [
+  // Fallback images in case the database fetch fails or has no active promos
+  const fallbackImages = [
     '/images/banner_desktop_homen.jpg',
     '/images/banner_desktop_mulher.jpg'
   ];
 
-  const mobileImages = [
-    '/images/banner_mobile_homen.jpg',
-    '/images/banner_mobile_mulher.jpg'
-  ];
+  useEffect(() => {
+    const fetchPromos = async () => {
+      const { data, error } = await supabase
+        .from('promocoes')
+        .select('*')
+        .eq('secao', 'hero')
+        .eq('ativo', true);
+
+      if (!error && data && data.length > 0) {
+        setHeroPromos(data);
+      }
+    };
+    fetchPromos();
+  }, []);
+
+  const desktopImages = heroPromos.length > 0 
+    ? heroPromos.map(p => p.imagem_url || fallbackImages[0])
+    : fallbackImages;
+
+  const mobileImages = desktopImages; // using same logic for now, object-fit handles cropping
 
   // Alterna as imagens a cada 5 segundos
   useEffect(() => {
@@ -27,8 +45,27 @@ const HeroSection = () => {
     return () => clearInterval(interval);
   }, [desktopImages.length]);
 
+  const handleSearch = () => {
+    if (localSearch.trim() !== '') {
+      setSearchTerm(localSearch);
+    }
+    const element = document.getElementById('catalogo');
+    if (element) {
+      const y = element.getBoundingClientRect().top + window.scrollY - 100;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  };
+
+  const handleScrollToCatalog = () => {
+    const element = document.getElementById('catalogo');
+    if (element) {
+      const y = element.getBoundingClientRect().top + window.scrollY - 100;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  };
+
   return (
-    <section ref={heroRef} className="hero-section min-h-[85dvh] md:min-h-dvh w-full flex flex-col justify-end md:justify-between px-4 md:px-5 pt-28 pb-6 md:pt-24 md:pb-8 relative z-10">
+    <section id="hero" ref={heroRef} className="hero-section min-h-[85dvh] md:min-h-dvh w-full flex flex-col justify-end md:justify-between px-4 md:px-5 pt-28 pb-6 md:pt-24 md:pb-8 relative z-10">
       
       {/* FIXED Background layer for Parallax */}
       <div className="fixed top-0 left-0 w-full h-[100dvh] -z-10 bg-[#0A0A0A] overflow-hidden">
@@ -41,7 +78,7 @@ const HeroSection = () => {
               className="absolute inset-0 w-full h-full pointer-events-none"
               style={{
                 opacity: activeIndex === idx ? 1 : 0,
-                transition: 'opacity 1s ease-in-out',
+                transition: 'opacity 1.5s ease-in-out',
                 zIndex: activeIndex === idx ? 1 : 0
               }}
             >
@@ -50,8 +87,8 @@ const HeroSection = () => {
                 alt="Banner" 
                 className="w-full h-full object-cover contrast-125 saturate-110"
                 style={{
-                  transform: activeIndex === idx ? 'scale(1)' : 'scale(1.10)',
-                  transition: activeIndex === idx ? 'transform 6s linear' : 'none'
+                  transform: activeIndex === idx ? 'scale(1)' : 'scale(1.05)',
+                  transition: 'transform 8s ease-out'
                 }}
               />
             </div>
@@ -66,7 +103,7 @@ const HeroSection = () => {
               className="absolute inset-0 w-full h-full pointer-events-none"
               style={{
                 opacity: activeIndex === idx ? 1 : 0,
-                transition: 'opacity 1s ease-in-out',
+                transition: 'opacity 1.5s ease-in-out',
                 zIndex: activeIndex === idx ? 1 : 0
               }}
             >
@@ -75,8 +112,8 @@ const HeroSection = () => {
                 alt="Banner" 
                 className="w-full h-full object-cover object-[center_top] contrast-125 saturate-110"
                 style={{
-                  transform: activeIndex === idx ? 'scale(1)' : 'scale(1.10)',
-                  transition: activeIndex === idx ? 'transform 6s linear' : 'none'
+                  transform: activeIndex === idx ? 'scale(1)' : 'scale(1.05)',
+                  transition: 'transform 8s ease-out'
                 }}
               />
             </div>
@@ -100,21 +137,27 @@ const HeroSection = () => {
           </div>
 
           {/* Título H1 */}
-          <h1 className="text-[2.25rem] sm:text-5xl md:text-7xl lg:text-[5.5rem] font-black font-display text-white text-center leading-[1.2] md:leading-[1.05] tracking-tighter w-full drop-shadow-2xl mb-3 md:mb-6">
-            Entregas Expressas <br className="hidden md:block"/> 
-            em até <span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-neon to-purple-electric">1 Hora</span> no Rio!
+          <h1 className="text-[2.25rem] sm:text-5xl md:text-7xl lg:text-[5.5rem] font-black font-display text-white text-center leading-[1.2] md:leading-[1.05] tracking-tighter w-full drop-shadow-2xl mb-3 md:mb-6 uppercase">
+            {heroPromos.length > 0 ? (
+              <span dangerouslySetInnerHTML={{ __html: heroPromos[activeIndex]?.titulo?.replace(/\n/g, '<br/>') || '' }} />
+            ) : (
+              <>
+                Entregas Expressas <br className="hidden md:block"/> 
+                em até <span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-neon to-purple-electric">1 Hora</span> no Rio!
+              </>
+            )}
           </h1>
 
           {/* Subtítulo */}
           <p className="text-xs md:text-xl text-zinc-300 md:text-gray-200 text-center font-medium leading-relaxed max-w-[280px] sm:max-w-md md:max-w-3xl mx-auto mb-6 md:mb-10 drop-shadow-md">
-            Não arrisque. Compre os melhores pods e descartáveis 100% originais sem sair de casa.
+            {heroPromos.length > 0 
+              ? heroPromos[activeIndex]?.descricao 
+              : 'Não arrisque. Compre os melhores pods e descartáveis 100% originais sem sair de casa.'}
           </p>
 
           {/* CTA Principal */}
-          <button className="group relative overflow-hidden inline-flex justify-center items-center p-[2px] rounded-full active:scale-95 transition-all w-full md:w-auto shadow-[0_0_30px_rgba(0,229,255,0.2)] hover:shadow-[0_0_40px_rgba(176,38,255,0.4)]">
-            <span className="absolute inset-[-100%] animate-[spin_3s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,transparent_0%,transparent_75%,#B026FF_100%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
+          <button onClick={handleScrollToCatalog} className="group relative overflow-hidden inline-flex justify-center items-center p-[2px] rounded-full active:scale-95 transition-all w-full md:w-auto">
             <span className="absolute inset-0 rounded-full bg-linear-to-r from-cyan-neon to-purple-electric transition-opacity duration-300 group-hover:opacity-0"></span>
-            
             <span className="flex items-center justify-center w-full h-full bg-linear-to-r from-cyan-neon to-purple-electric group-hover:bg-[#0A0A0A] text-black group-hover:text-white font-black font-display text-xs md:text-lg uppercase tracking-[0.2em] py-3.5 md:py-5 px-8 md:px-12 rounded-full relative z-10 transition-colors duration-300 gap-2">
               Ver Catálogo Completo
             </span>
@@ -140,10 +183,15 @@ const HeroSection = () => {
             </div>
             <input 
               type="text" 
-              className="w-full bg-[#121212]/90 backdrop-blur-xl border border-white/10 rounded-full py-4 pl-12 pr-24 md:py-5 md:pl-16 md:pr-36 text-sm md:text-lg text-white placeholder-zinc-500 font-body outline-none focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon transition-all"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSearch();
+              }}
+              className="w-full bg-[#121212] border border-white/10 rounded-full py-4 pl-12 pr-[100px] md:py-5 md:pl-16 md:pr-36 text-sm md:text-lg text-white placeholder-zinc-500 font-body outline-none focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon transition-all"
               placeholder="Qual marca você procura?"
             />
-            <button className="absolute inset-y-1.5 md:inset-y-1.5 right-1.5 md:right-1.5 text-black bg-cyan-neon font-bold font-display uppercase tracking-widest text-[10px] md:text-sm px-5 md:px-8 py-2 md:py-3.5 rounded-full hover:bg-white transition-colors">
+            <button onClick={handleSearch} className="absolute top-1/2 -translate-y-1/2 right-2 flex items-center justify-center text-black bg-cyan-neon font-bold font-display uppercase tracking-widest text-[11px] md:text-sm px-4 md:px-8 h-10 md:h-[calc(100%-12px)] rounded-full hover:bg-white transition-colors">
               Buscar
             </button>
           </div>

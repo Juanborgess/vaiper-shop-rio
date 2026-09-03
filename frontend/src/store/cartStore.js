@@ -8,30 +8,37 @@ const useCartStore = create((set, get) => ({
   openCart: () => set({ isOpen: true }),
   closeCart: () => set({ isOpen: false }),
   
-  addItem: (product, variation, quantity = 1) => set((state) => {
-    const existingItemIndex = state.items.findIndex(
-      item => item.id === product.id && item.variation === variation
-    );
+  addItem: (product, variations = [], quantity = 1, observation = '') => set((state) => {
+    // Para simplificar a comparação de variações complexas, vamos gerar um ID único para cada item do carrinho baseado nas escolhas
+    const variationsKey = JSON.stringify(variations) + observation;
+    const cartItemId = `${product.id}_${btoa(encodeURIComponent(variationsKey)).slice(0, 15)}`;
+
+    const existingItemIndex = state.items.findIndex(item => item.cartItemId === cartItemId);
 
     if (existingItemIndex >= 0) {
-      // Atualiza a quantidade do item existente
       const updatedItems = [...state.items];
       updatedItems[existingItemIndex].quantity += quantity;
-      return { items: updatedItems, isOpen: true }; // Sempre abre ao adicionar
+      return { items: updatedItems, isOpen: true };
     } else {
-      // Adiciona um novo item
-      return { items: [...state.items, { ...product, variation, quantity }], isOpen: true }; // Sempre abre ao adicionar
+      const newItem = {
+        ...product,
+        cartItemId,
+        variacoes_selecionadas: variations,
+        observacao: observation,
+        quantity
+      };
+      return { items: [...state.items, newItem], isOpen: true };
     }
   }),
   
-  removeItem: (productId, variation) => set((state) => ({
-    items: state.items.filter(item => !(item.id === productId && item.variation === variation))
+  removeItem: (cartItemId) => set((state) => ({
+    items: state.items.filter(item => item.cartItemId !== cartItemId)
   })),
   
-  updateQuantity: (productId, variation, change) => set((state) => {
+  updateQuantity: (cartItemId, change) => set((state) => {
     return {
       items: state.items.map(item => {
-        if (item.id === productId && item.variation === variation) {
+        if (item.cartItemId === cartItemId) {
           const newQuantity = Math.max(1, item.quantity + change);
           return { ...item, quantity: newQuantity };
         }
@@ -44,7 +51,8 @@ const useCartStore = create((set, get) => ({
 
   // Helpers derivados (computados)
   getTotalItems: () => get().items.reduce((total, item) => total + item.quantity, 0),
-  getSubtotal: () => get().items.reduce((total, item) => total + (item.valor * item.quantity), 0),
+  // O valor total já vem computado no product.valor_final ou product.valor se não houver adicionais.
+  getSubtotal: () => get().items.reduce((total, item) => total + ((item.valor_final || item.valor) * item.quantity), 0),
 }));
 
 export default useCartStore;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User, Send } from 'lucide-react';
 import useCartStore from '../store/cartStore';
 import { useNavigate } from 'react-router-dom';
-import taxasFrete from '../data/taxasFrete.json';
+import api from '../services/api';
 
 const MINIMUM_ORDER_VALUE = 50.00;
 const WHATSAPP_NUMBER = "5521984338537"; // Conforme Roadmap
@@ -13,32 +13,96 @@ const Cart = () => {
 
   // Estados do Checkout
   const [isCheckoutMode, setIsCheckoutMode] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     nome: '',
+    telefone: '',
+    cep: '',
     bairro: '',
     endereco: '',
+    complemento: '',
     pagamento: '',
     troco: ''
   });
+  const [cepLoading, setCepLoading] = useState(false);
 
+  // Estados de Cupom
+  const [cupomInput, setCupomInput] = useState('');
+  const [cupomAtivo, setCupomAtivo] = useState(null); // { codigo, porcentagem_desconto }
+  const [cupomLoading, setCupomLoading] = useState(false);
+  const [cupomError, setCupomError] = useState('');
+
+  // Cí¡lculos Financeiros
   const subtotal = getSubtotal();
   const amountToMinimum = Math.max(0, MINIMUM_ORDER_VALUE - subtotal);
   const progressPercentage = Math.min(100, (subtotal / MINIMUM_ORDER_VALUE) * 100);
   const isMinimumMet = subtotal >= MINIMUM_ORDER_VALUE;
 
-  // Frete
-  const selectedBairroObj = taxasFrete.find(b => b.bairro === formData.bairro);
-  const frete = selectedBairroObj ? selectedBairroObj.valor : 0;
-  const totalGeral = subtotal + frete;
+  const [bairrosOrdenados, setBairrosOrdenados] = useState([]);
 
-  // Ordena os bairros alfabeticamente
-  const bairrosOrdenados = [...taxasFrete].sort((a, b) => a.bairro.localeCompare(b.bairro));
+  React.useEffect(() => {
+    if (isOpen) {
+      const fetchFretes = async () => {
+        try {
+          const { data } = await api.get('/fretes');
+          if (data) setBairrosOrdenados(data);
+        } catch (error) {
+          console.error('Erro ao buscar fretes:', error);
+        }
+      };
+      fetchFretes();
+    }
+  }, [isOpen]);
+
+  // Frete
+  const selectedBairroObj = bairrosOrdenados.find(b => b.bairro === formData.bairro);
+  const frete = selectedBairroObj ? selectedBairroObj.valor : 0;
+  
+  // Cupom
+  const valorDesconto = cupomAtivo ? subtotal * (cupomAtivo.porcentagem_desconto / 100) : 0;
+  
+  const totalGeral = subtotal - valorDesconto + frete;
 
   if (!isOpen && items.length === 0) return null;
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleCepChange = async (e) => {
+    let value = e.target.value.replace(/\D/g, '');
+    
+    // Mask CEP: 00000-000
+    let masked = value;
+    if (value.length > 5) {
+      masked = value.replace(/^(\d{5})(\d)/, '$1-$2');
+    }
+    
+    setFormData(prev => ({ ...prev, cep: masked }));
+
+    if (value.length === 8) {
+      setCepLoading(true);
+      try {
+        const response = await fetch(`https://viacep.com.br/ws/${value}/json/`);
+        const data = await response.json();
+        
+        if (!data.erro) {
+          // Attempt to match Bairro
+          const matchedBairro = bairrosOrdenados.find(b => b.bairro.toLowerCase() === (data.bairro || '').toLowerCase());
+          
+          setFormData(prev => ({
+            ...prev,
+            endereco: data.logradouro || prev.endereco,
+            bairro: matchedBairro ? matchedBairro.bairro : prev.bairro
+          }));
+        }
+      } catch (error) {
+        console.error("Erro ao buscar CEP:", error);
+      } finally {
+        setCepLoading(false);
+      }
+    }
   };
 
   const closeAndResetCart = () => {
@@ -50,31 +114,100 @@ const Cart = () => {
     if (isMinimumMet) setIsCheckoutMode(true);
   };
 
-  const sendOrderToWhatsApp = (e) => {
-    e.preventDefault();
-    
-    let itemsText = items.map(item => `▪ ${item.quantity}x ${item.nome} ${item.variation ? `(${item.variation})` : ''} - R$ ${(item.valor * item.quantity).toFixed(2).replace('.', ',')}`).join('\n');
-    
-    let text = `📦 *NOVO PEDIDO - VAIPER SHOP RIO*\n\n`;
-    text += `*Cliente:* ${formData.nome}\n`;
-    text += `*Bairro:* ${formData.bairro} (Frete: R$ ${frete.toFixed(2).replace('.', ',')})\n`;
-    text += `*Endereço:* ${formData.endereco}\n\n`;
-    text += `*🛒 ITENS DO PEDIDO:*\n${itemsText}\n\n`;
-    text += `*💰 RESUMO FINANCEIRO:*\n`;
-    text += `Subtotal: R$ ${subtotal.toFixed(2).replace('.', ',')}\n`;
-    text += `Frete: R$ ${frete.toFixed(2).replace('.', ',')}\n`;
-    text += `*TOTAL A PAGAR: R$ ${totalGeral.toFixed(2).replace('.', ',')}*\n\n`;
-    text += `*💳 Forma de Pagamento:* ${formData.pagamento}`;
-    if (formData.pagamento === 'Dinheiro' && formData.troco) {
-      text += ` (Troco para R$ ${formData.troco})`;
+  const validateCoupon = async () => {
+    if (!cupomInput.trim()) return;
+    setCupomLoading(true);
+    setCupomError('');
+    try {
+      const response = await api.get(`/coupons/validate?code=${cupomInput.trim().toUpperCase()}`);
+      setCupomAtivo(response.data);
+      setCupomInput('');
+    } catch (error) {
+      setCupomError(error.response?.data?.error || 'Cupom inví¡lido');
+    } finally {
+      setCupomLoading(false);
     }
+  };
 
-    const encodedText = encodeURIComponent(text);
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
+  const removeCoupon = () => {
+    setCupomAtivo(null);
+    setCupomError('');
+  };
+
+  const sendOrderToWhatsApp = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
     
-    window.open(url, '_blank');
-    clearCart();
-    closeAndResetCart();
+    try {
+      // 1. Dispara POST para API salvar o pedido
+      const payload = {
+        cliente_nome: formData.nome,
+        cliente_telefone: formData.telefone || "Não informado",
+        bairro: formData.bairro,
+        endereco_completo: `${formData.endereco}${formData.complemento ? ' - ' + formData.complemento : ''} (CEP: ${formData.cep})`,
+        metodo_pagamento: formData.pagamento,
+        subtotal: subtotal,
+        taxa_entrega: frete,
+        total: totalGeral,
+        cupom_aplicado: cupomAtivo ? cupomAtivo.codigo : null,
+        itens: items.map(item => ({
+          produto_id: item.id,
+          quantidade: item.quantity,
+          preco_unitario: item.valor_final || item.valor,
+          variacoes: item.variacoes_selecionadas,
+          observacao: item.observacao
+        }))
+      };
+
+      const { data: orderData } = await api.post('/orders', payload);
+      const codigoPedido = orderData.codigo_pedido || "000";
+
+      // 2. Monta mensagem pro WhatsApp
+      let itemsText = items.map(item => {
+        let txt = `- ${item.quantity}x ${item.nome} - R$ ${((item.valor_final || item.valor) * item.quantity).toFixed(2).replace('.', ',')}`;
+        if (item.variacoes_selecionadas && item.variacoes_selecionadas.length > 0) {
+          item.variacoes_selecionadas.forEach(v => {
+            txt += `\n  [${v.grupo_nome}]`;
+            v.opcoes.forEach(o => {
+              txt += `\n   • ${o.nome}`;
+            });
+          });
+        }
+        if (item.observacao) {
+          txt += `\n  Obs: ${item.observacao}`;
+        }
+        return txt;
+      }).join('\n\n');
+      
+      let text = `*NOVO PEDIDO #${codigoPedido} - VAIPER SHOP RIO*\n\n`;
+      text += `*Cliente:* ${formData.nome}\n`;
+      text += `*Bairro:* ${formData.bairro} (Frete: R$ ${frete.toFixed(2).replace('.', ',')})\n`;
+      text += `*Endereco:* ${formData.endereco}${formData.complemento ? ' - ' + formData.complemento : ''} (CEP: ${formData.cep})\n\n`;
+      text += `*ITENS DO PEDIDO:*\n${itemsText}\n\n`;
+      text += `*RESUMO FINANCEIRO:*\n`;
+      text += `Subtotal: R$ ${subtotal.toFixed(2).replace('.', ',')}\n`;
+      if (valorDesconto > 0) {
+        text += `Desconto (${cupomAtivo.codigo}): -R$ ${valorDesconto.toFixed(2).replace('.', ',')}\n`;
+      }
+      text += `Frete: R$ ${frete.toFixed(2).replace('.', ',')}\n`;
+      text += `*TOTAL A PAGAR: R$ ${totalGeral.toFixed(2).replace('.', ',')}*\n\n`;
+      text += `*Forma de Pagamento:* ${formData.pagamento}`;
+      if (formData.pagamento === 'DINHEIRO' && formData.troco) {
+        text += ` (Troco para R$ ${formData.troco})`;
+      }
+
+      const encodedText = encodeURIComponent(text);
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
+      
+      window.open(url, '_blank');
+      clearCart();
+      closeAndResetCart();
+    } catch (error) {
+      console.error("Erro ao fechar pedido:", error);
+      alert("Houve um erro ao processar seu pedido. Tente novamente.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderCartItems = () => (
@@ -83,8 +216,8 @@ const Cart = () => {
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-zinc-500">
             <ShoppingBag size={80} className="mb-6 opacity-20" />
-            <p className="text-xl md:text-2xl font-display font-bold text-white mb-3">Sua sacola está vazia</p>
-            <p className="text-sm md:text-base">Adicione produtos incríveis para continuar.</p>
+            <p className="text-xl md:text-2xl font-display font-bold text-white mb-3">Sua sacola estí¡ vazia</p>
+            <p className="text-sm md:text-base">Adicione produtos incrí­veis para continuar.</p>
             <button 
               onClick={() => { closeAndResetCart(); navigate('/'); }}
               className="mt-8 text-cyan-neon font-bold uppercase tracking-wider text-sm md:text-base hover:underline"
@@ -94,28 +227,42 @@ const Cart = () => {
           </div>
         ) : (
           items.map((item, index) => (
-            <div key={`${item.id}-${item.variation}-${index}`} className="flex gap-4 md:gap-5 bg-[#121212] p-4 rounded-2xl border border-white/5">
-              <div className="w-20 h-20 md:w-24 md:h-24 bg-[#1E1E1E] rounded-xl flex items-center justify-center p-2 shrink-0">
+            <div key={`${item.cartItemId}-${index}`} className="flex gap-4 md:gap-5 bg-eerie-black p-4 rounded-2xl border border-white/5">
+              <div className="w-20 h-20 md:w-24 md:h-24 bg-surface-dark rounded-xl flex items-center justify-center p-2 shrink-0">
                 <img src={item.imagem} alt={item.nome} className="w-full h-full object-contain" />
               </div>
               <div className="flex flex-col flex-1 py-1">
                 <div className="flex justify-between items-start gap-2">
                   <div>
                     <h4 className="text-white font-display font-bold text-base md:text-lg line-clamp-2 leading-tight">{item.nome}</h4>
-                    <p className="text-sm md:text-base text-zinc-500 mt-1">{item.variation || item.categoria}</p>
+                    {item.variacoes_selecionadas && item.variacoes_selecionadas.length > 0 ? (
+                      <div className="mt-2 space-y-1">
+                        {item.variacoes_selecionadas.map((v, i) => (
+                          <div key={i} className="text-xs text-zinc-400">
+                            <span className="font-semibold text-zinc-300">{v.grupo_nome}:</span>{' '}
+                            {v.opcoes.map(o => o.nome).join(', ')}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm md:text-base text-zinc-500 mt-1">{item.categoria}</p>
+                    )}
+                    {item.observacao && (
+                      <p className="text-xs text-zinc-500 mt-1 italic">Obs: {item.observacao}</p>
+                    )}
                   </div>
-                  <button onClick={() => removeItem(item.id, item.variation)} className="text-zinc-500 hover:text-red-500 transition-colors p-2 -mr-2 -mt-2">
+                  <button onClick={() => removeItem(item.cartItemId)} className="text-zinc-500 hover:text-red-500 transition-colors p-2 -mr-2 -mt-2 shrink-0">
                     <Trash2 size={20} />
                   </button>
                 </div>
-                <div className="mt-auto flex items-center justify-between pt-3">
-                  <span className="text-cyan-neon font-black font-display text-base md:text-lg">
-                    R$ {item.valor.toFixed(2).replace('.', ',')}
+                <div className="mt-auto flex flex-col sm:flex-row sm:items-center justify-between pt-3 gap-3 sm:gap-2">
+                  <span className="text-cyan-neon font-black font-display text-base md:text-lg shrink-0">
+                    R$ {(item.valor_final || item.valor).toFixed(2).replace('.', ',')}
                   </span>
-                  <div className="flex items-center gap-4 bg-[#1E1E1E] rounded-full px-3 py-1.5 md:py-2 border border-white/10">
-                    <button onClick={() => updateQuantity(item.id, item.variation, -1)} className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-lg font-medium">-</button>
+                  <div className="flex items-center gap-4 bg-surface-dark rounded-full px-3 py-1 md:py-1.5 border border-white/10 shrink-0 self-start sm:self-auto">
+                    <button onClick={() => updateQuantity(item.cartItemId, -1)} className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-lg font-medium">-</button>
                     <span className="text-white font-bold text-sm md:text-base w-6 text-center">{item.quantity}</span>
-                    <button onClick={() => updateQuantity(item.id, item.variation, 1)} className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-lg font-medium">+</button>
+                    <button onClick={() => updateQuantity(item.cartItemId, 1)} className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-lg font-medium">+</button>
                   </div>
                 </div>
               </div>
@@ -125,7 +272,7 @@ const Cart = () => {
       </div>
 
       {items.length > 0 && (
-        <div className="p-5 md:p-6 border-t border-white/10 bg-[#121212] shrink-0">
+        <div className="p-5 md:p-6 border-t border-white/10 bg-eerie-black shrink-0">
           <div className="mb-6 md:mb-8">
             <div className="flex justify-between items-end mb-3">
               <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-zinc-400">Progresso do Pedido</span>
@@ -135,37 +282,84 @@ const Cart = () => {
                 <span className="text-xs md:text-sm font-medium text-purple-electric">Faltam R$ {amountToMinimum.toFixed(2).replace('.', ',')}</span>
               )}
             </div>
-            <div className="w-full h-2 md:h-3 bg-[#1E1E1E] rounded-full overflow-hidden">
+            <div className="w-full h-2 md:h-3 bg-surface-dark rounded-full overflow-hidden">
               <div 
                 className={`h-full transition-all duration-500 ${isMinimumMet ? 'bg-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.5)]' : 'bg-purple-electric'}`}
                 style={{ width: `${progressPercentage}%` }}
               />
             </div>
             {!isMinimumMet && (
-              <p className="text-xs md:text-sm text-zinc-500 mt-3 text-center">Valor mínimo para entrega: R$ 50,00</p>
+              <p className="text-xs md:text-sm text-zinc-500 mt-3 text-center">Valor mí­nimo para entrega: R$ 50,00</p>
             )}
           </div>
 
-          <div className="flex justify-between items-center mb-6 md:mb-8">
-            <span className="text-base md:text-lg text-zinc-400 font-medium">Subtotal</span>
-            <span className="text-white font-display font-black text-2xl md:text-4xl">
-              R$ {subtotal.toFixed(2).replace('.', ',')}
-            </span>
+          <div className="flex flex-col gap-2 mb-6 md:mb-8 border-t border-white/5 pt-4">
+            <div className="flex justify-between items-center text-sm md:text-base text-zinc-400 font-medium">
+              <span>Subtotal Itens</span>
+              <span>R$ {subtotal.toFixed(2).replace('.', ',')}</span>
+            </div>
+            
+            {/* Bloco de Cupom de Desconto */}
+            <div className="mt-2 flex flex-col gap-2">
+              {cupomAtivo ? (
+                <div className="flex justify-between items-center p-3 rounded-lg bg-cyan-neon/10 border border-cyan-neon/30">
+                  <div className="flex flex-col">
+                    <span className="text-cyan-neon font-bold text-sm uppercase">Cupom: {cupomAtivo.codigo}</span>
+                    <span className="text-cyan-neon/70 text-xs">-{cupomAtivo.porcentagem_desconto}% de desconto</span>
+                  </div>
+                  <button onClick={removeCoupon} className="text-cyan-neon hover:text-white p-1">
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input 
+                    type="text" 
+                    value={cupomInput}
+                    onChange={(e) => setCupomInput(e.target.value)}
+                    placeholder="Código de desconto"
+                    className="flex-1 bg-surface-dark border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:border-cyan-neon outline-none"
+                  />
+                  <button 
+                    onClick={validateCoupon}
+                    disabled={cupomLoading || !cupomInput.trim()}
+                    className="px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm font-bold hover:bg-white/10 disabled:opacity-50 transition-colors"
+                  >
+                    {cupomLoading ? '...' : 'Aplicar'}
+                  </button>
+                </div>
+              )}
+              {cupomError && <span className="text-red-500 text-xs mt-1">{cupomError}</span>}
+            </div>
+
+            {cupomAtivo && (
+              <div className="flex justify-between items-center text-sm md:text-base text-cyan-neon font-medium mt-1">
+                <span>Desconto</span>
+                <span>- R$ {valorDesconto.toFixed(2).replace('.', ',')}</span>
+              </div>
+            )}
+            
+            <div className="flex justify-between items-center mt-2 pt-2 border-t border-white/5">
+              <span className="text-base md:text-lg text-white font-bold">Total Parcial</span>
+              <span className="text-white font-display font-black text-xl md:text-3xl">
+                R$ {(subtotal - valorDesconto).toFixed(2).replace('.', ',')}
+              </span>
+            </div>
           </div>
 
           <button 
             onClick={handleCheckoutClick}
             disabled={!isMinimumMet}
-            className={`w-full h-14 md:h-16 rounded-full font-display font-bold uppercase tracking-widest text-sm md:text-base flex items-center justify-center gap-3 transition-all duration-300 ${
+            className={`w-full min-h-[56px] py-4 px-2 rounded-full font-display font-bold uppercase tracking-widest text-[11px] xs:text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 text-center transition-all duration-300 ${
               isMinimumMet 
                 ? 'bg-linear-to-r from-cyan-neon to-purple-electric text-white hover:opacity-90 shadow-[0_0_20px_rgba(176,38,255,0.3)]' 
-                : 'bg-[#1E1E1E] text-zinc-500 cursor-not-allowed border border-white/5'
+                : 'bg-surface-dark text-zinc-500 cursor-not-allowed border border-white/5'
             }`}
           >
             {isMinimumMet ? (
-              <>Preencher Dados da Entrega <ArrowRight size={20} /></>
+              <span className="flex items-center justify-center gap-2 flex-wrap">Preencher Dados da Entrega <ArrowRight size={18} className="shrink-0" /></span>
             ) : (
-              'Valor Mínimo Não Atingido'
+              <span className="flex items-center justify-center gap-2 flex-wrap">Valor Mínimo não Atingido <ArrowRight size={18} className="shrink-0" /></span>
             )}
           </button>
         </div>
@@ -190,8 +384,20 @@ const Cart = () => {
                 name="nome"
                 value={formData.nome}
                 onChange={handleInputChange}
-                className="w-full bg-[#121212] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
+                className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
                 placeholder="Ex: João da Silva"
+              />
+            </div>
+            <div>
+              <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">Telefone (WhatsApp) *</label>
+              <input 
+                required
+                type="tel" 
+                name="telefone"
+                value={formData.telefone}
+                onChange={handleInputChange}
+                className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
+                placeholder="Ex: 21 99999-9999"
               />
             </div>
           </div>
@@ -201,34 +407,69 @@ const Cart = () => {
               <MapPin size={18} /> Endereço de Entrega
             </h3>
             
-            <div>
-              <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">Selecione seu Bairro *</label>
-              <select 
-                required
-                name="bairro"
-                value={formData.bairro}
-                onChange={handleInputChange}
-                className="w-full bg-[#121212] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm md:text-base"
-              >
-                <option value="">Selecione o bairro...</option>
-                {bairrosOrdenados.map(b => (
-                  <option key={b.bairro} value={b.bairro}>
-                    {b.bairro} (R$ {b.valor.toFixed(2).replace('.', ',')})
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">CEP *</label>
+                <div className="relative">
+                  <input 
+                    required
+                    type="text" 
+                    name="cep"
+                    value={formData.cep}
+                    onChange={handleCepChange}
+                    maxLength="9"
+                    className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
+                    placeholder="00000-000"
+                  />
+                  {cepLoading && (
+                    <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
+                      <span className="w-4 h-4 border-2 border-cyan-neon border-t-transparent rounded-full animate-spin"></span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">Selecione seu Bairro *</label>
+                <select 
+                  required
+                  name="bairro"
+                  value={formData.bairro}
+                  onChange={handleInputChange}
+                  className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm md:text-base"
+                >
+                  <option value="">Selecione o bairro...</option>
+                  {bairrosOrdenados.map(b => (
+                    <option key={b.bairro} value={b.bairro}>
+                      {b.bairro} (R$ {b.valor.toFixed(2).replace('.', ',')})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">Endereço Completo *</label>
+              <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">Endereço Completo (Rua e Níºmero) *</label>
               <input 
                 required
                 type="text" 
                 name="endereco"
                 value={formData.endereco}
                 onChange={handleInputChange}
-                className="w-full bg-[#121212] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
-                placeholder="Rua, Número, Complemento"
+                className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
+                placeholder="Ex: Rua Mirataia, 123"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">Complemento / Referíªncia</label>
+              <input 
+                type="text" 
+                name="complemento"
+                value={formData.complemento}
+                onChange={handleInputChange}
+                className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
+                placeholder="Ex: Apto 202, Bloco B / Perto do mercado"
               />
             </div>
           </div>
@@ -245,16 +486,17 @@ const Cart = () => {
                 name="pagamento"
                 value={formData.pagamento}
                 onChange={handleInputChange}
-                className="w-full bg-[#121212] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm md:text-base"
+                className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm md:text-base"
               >
                 <option value="">Selecione...</option>
-                <option value="Pix Online">Pix (Chave via WhatsApp)</option>
-                <option value="Cartão">Cartão (Maquininha na Entrega)</option>
-                <option value="Dinheiro">Dinheiro (Na Entrega)</option>
+                <option value="PIX">Pix (Chave via WhatsApp)</option>
+                <option value="CREDITO">Cartão de Crédito (Maquininha)</option>
+                <option value="DEBITO">Cartão de Débito (Maquininha)</option>
+                <option value="DINHEIRO">Dinheiro (Na Entrega)</option>
               </select>
             </div>
 
-            {formData.pagamento === 'Dinheiro' && (
+            {formData.pagamento === 'DINHEIRO' && (
               <div>
                 <label className="block text-xs md:text-sm font-medium text-zinc-400 mb-1">Troco para quanto?</label>
                 <input 
@@ -262,7 +504,7 @@ const Cart = () => {
                   name="troco"
                   value={formData.troco}
                   onChange={handleInputChange}
-                  className="w-full bg-[#121212] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
+                  className="w-full bg-eerie-black border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors text-sm md:text-base"
                   placeholder="Ex: 100"
                 />
               </div>
@@ -271,7 +513,7 @@ const Cart = () => {
         </form>
       </div>
 
-      <div className="p-5 md:p-6 border-t border-white/10 bg-[#121212] shrink-0">
+      <div className="p-5 md:p-6 border-t border-white/10 bg-eerie-black shrink-0">
         
         {/* Resumo Final */}
         <div className="space-y-2 mb-6">
@@ -279,6 +521,12 @@ const Cart = () => {
             <span>Subtotal:</span>
             <span>R$ {subtotal.toFixed(2).replace('.', ',')}</span>
           </div>
+          {cupomAtivo && (
+            <div className="flex justify-between items-center text-cyan-neon text-sm md:text-base">
+              <span>Desconto ({cupomAtivo.porcentagem_desconto}%):</span>
+              <span>- R$ {valorDesconto.toFixed(2).replace('.', ',')}</span>
+            </div>
+          )}
           <div className="flex justify-between items-center text-zinc-400 text-sm md:text-base">
             <span>Frete:</span>
             <span>R$ {frete.toFixed(2).replace('.', ',')}</span>
@@ -294,10 +542,10 @@ const Cart = () => {
         <button 
           type="submit"
           form="checkout-form"
-          disabled={!formData.bairro || !formData.nome || !formData.endereco || !formData.pagamento}
+          disabled={!formData.bairro || !formData.nome || !formData.telefone || !formData.endereco || !formData.pagamento || isSubmitting}
           className="w-full h-14 md:h-16 rounded-full font-display font-bold uppercase tracking-widest text-sm md:text-base flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed bg-green-500 text-white hover:bg-green-600 shadow-[0_0_20px_rgba(34,197,94,0.3)]"
         >
-          Enviar Pedido <Send size={20} />
+          {isSubmitting ? 'Processando...' : 'Enviar Pedido'} <Send size={20} />
         </button>
       </div>
     </>
@@ -306,12 +554,12 @@ const Cart = () => {
   return (
     <>
       <div 
-        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] transition-opacity duration-300 ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={closeAndResetCart}
       />
 
       <div 
-        className={`fixed top-0 right-0 h-full w-full sm:w-[450px] md:w-[500px] bg-[#0A0A0A] border-l border-white/10 z-[101] shadow-2xl flex flex-col transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 h-full w-full sm:w-[450px] md:w-[500px] bg-[#121212] z-[101] shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-white/5 flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-5 md:p-6 border-b border-white/10 shrink-0">

@@ -1,18 +1,16 @@
 import { useRef } from 'react';
-import { Link } from 'react-router-dom';
-import useCartStore from '../store/cartStore';
+import { Link, useNavigate } from 'react-router-dom';
 
 const ProductCard = ({ product }) => {
   const cardRef = useRef(null);
-  const addItem = useCartStore(state => state.addItem);
+  const navigate = useNavigate();
 
-  // Efeito Lanterna (Flashlight) no hover
+  // Efeito Lanterna (Flashlight) no hover - apenas desktop
   const handleMouseMove = (e) => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || window.matchMedia('(hover: none)').matches) return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    
     cardRef.current.style.setProperty('--mouse-x', `${x}px`);
     cardRef.current.style.setProperty('--mouse-y', `${y}px`);
   };
@@ -20,13 +18,7 @@ const ProductCard = ({ product }) => {
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    // Mock variation based on category
-    const defaultVariation = (product.categoria.toLowerCase().includes('pod') || product.categoria.toLowerCase().includes('juice'))
-      ? 'Mint Ice'
-      : (product.categoria.toLowerCase().includes('aparelho') ? 'Preto' : '');
-      
-    addItem(product, defaultVariation, 1);
+    navigate(`/produto/${product.id}`);
   };
 
   return (
@@ -54,6 +46,8 @@ const ProductCard = ({ product }) => {
           src={product.imagem} 
           alt={product.nome}
           className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500 relative z-10"
+          loading="lazy"
+          decoding="async"
         />
         
         {/* Background glow sutil atrás da imagem */}
@@ -73,11 +67,27 @@ const ProductCard = ({ product }) => {
         </Link>
         
         <div className="mt-auto flex flex-col items-start gap-4">
-          <div className="flex flex-col">
-            <span className="text-[10px] text-neutral-500 uppercase tracking-wider font-medium">Preço</span>
-            <span className="text-cyan-neon font-display font-black text-xl md:text-2xl">
-              R$ {product.valor.toFixed(2).replace('.', ',')}
-            </span>
+          <div className="flex flex-col w-full">
+            <span className="text-[10px] text-neutral-500 uppercase tracking-wider font-medium mb-1">Preço</span>
+            
+            {product.valorOriginal && product.valorOriginal > product.valor ? (
+              <div className="flex flex-col w-full">
+                {/* Chamativa Tag Promocional */}
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 rounded bg-purple-electric/20 border border-purple-electric/50 w-fit">
+                  <span className="text-[10px] md:text-xs font-bold text-zinc-300">
+                    De <span className="line-through text-zinc-400">R$ {product.valorOriginal.toFixed(2).replace('.', ',')}</span>
+                  </span>
+                  <span className="text-[10px] md:text-xs font-bold text-purple-electric">por</span>
+                </div>
+                <span className="text-cyan-neon font-display font-black text-xl md:text-2xl">
+                  R$ {product.valor.toFixed(2).replace('.', ',')}
+                </span>
+              </div>
+            ) : (
+              <span className="text-cyan-neon font-display font-black text-xl md:text-2xl mt-1">
+                R$ {product.valor.toFixed(2).replace('.', ',')}
+              </span>
+            )}
           </div>
 
           {/* Botão Border Beam CTA */}
@@ -85,8 +95,8 @@ const ProductCard = ({ product }) => {
             onClick={handleAddToCart}
             className="group/btn relative overflow-hidden inline-flex justify-center items-center p-[1.5px] rounded-full active:scale-95 transition-all w-full cursor-pointer z-30"
           >
-            {/* Spinning Border Beam */}
-            <span className="absolute inset-[-100%] animate-[spin_2.5s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,transparent_0%,transparent_75%,#00E5FF_100%)] opacity-0 transition-opacity duration-300 group-hover/btn:opacity-100"></span>
+            {/* Spinning Border Beam - only active on hover */}
+            <span className="absolute inset-[-100%] group-hover/btn:animate-[spin_2.5s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,transparent_0%,transparent_75%,#00E5FF_100%)] opacity-0 transition-opacity duration-300 group-hover/btn:opacity-100"></span>
             
             {/* Default Static Border */}
             <span className="absolute inset-0 rounded-full bg-white/10 transition-opacity duration-300 group-hover/btn:opacity-0"></span>

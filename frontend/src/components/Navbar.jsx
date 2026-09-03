@@ -1,20 +1,42 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ShoppingBag, Menu, MessageCircle } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, MessageCircle } from 'lucide-react';
 import useCartStore from '../store/cartStore';
 
 const Navbar = () => {
   const cartItemsCount = useCartStore(state => state.getTotalItems());
   const toggleCart = useCartStore(state => state.toggleCart);
+  
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogoClick = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    setIsMobileMenuOpen(false);
+  };
+
+  const scrollToSection = (e, id) => {
+    e.preventDefault();
+    setIsMobileMenuOpen(false);
+    
+    if (id === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (id === 'whatsapp') {
+      window.open('https://wa.me/5521999999999', '_blank'); // Substitua pelo número real
+    } else {
+      const element = document.getElementById(id);
+      if (element) {
+        // Offset de 100px para compensar a navbar fixa
+        const y = element.getBoundingClientRect().top + window.scrollY - 100;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }
   };
 
   return (
-    <nav className="sticky top-0 z-50 w-full bg-eerie-black/80 backdrop-blur-md border-b border-white/10 transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20">
+    <>
+      <nav className="sticky top-0 z-50 w-full bg-[#0A0A0A] border-b border-white/10 transition-all duration-300">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20">
           
           {/* Visão Mobile */}
           <div className="md:hidden flex items-center justify-between w-full">
@@ -30,8 +52,11 @@ const Navbar = () => {
                   </span>
                 )}
               </button>
-              <button className="text-white hover:text-cyan-neon transition-colors">
-                <Menu size={28} />
+              <button 
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="text-white hover:text-cyan-neon transition-colors z-[110] relative"
+              >
+                {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
               </button>
             </div>
           </div>
@@ -40,10 +65,9 @@ const Navbar = () => {
           <div className="hidden md:flex justify-between items-center w-full">
             
             <div className="flex items-center gap-10 font-body font-medium text-base lg:text-lg text-gray-300">
-              <a href="#" className="hover:text-cyan-neon transition-colors">Início</a>
-              <a href="#" className="hover:text-cyan-neon transition-colors">Pods Descartáveis</a>
-              <a href="#" className="hover:text-cyan-neon transition-colors">Aparelhos</a>
-              <a href="#" className="hover:text-cyan-neon transition-colors">Contato</a>
+              <a href="#" onClick={(e) => scrollToSection(e, 'top')} className="hover:text-cyan-neon transition-colors">Início</a>
+              <a href="#" onClick={(e) => scrollToSection(e, 'catalogo')} className="hover:text-cyan-neon transition-colors">Catálogo</a>
+              <a href="#" onClick={(e) => scrollToSection(e, 'whatsapp')} className="hover:text-cyan-neon transition-colors">Contato</a>
             </div>
 
             {/* Logo */}
@@ -53,10 +77,10 @@ const Navbar = () => {
 
             {/* Ações / Ícones */}
             <div className="flex items-center gap-8">
-              <button className="text-white hover:text-cyan-neon transition-colors">
+              <button onClick={(e) => scrollToSection(e, 'hero')} className="text-white hover:text-cyan-neon transition-colors" title="Buscar">
                 <Search size={26} />
               </button>
-              <a href="#" className="text-white hover:text-cyan-neon transition-colors flex items-center gap-2">
+              <a href="#" onClick={(e) => scrollToSection(e, 'whatsapp')} className="text-white hover:text-cyan-neon transition-colors flex items-center gap-2">
                 <MessageCircle size={26} />
                 <span className="text-base lg:text-lg font-medium hidden lg:block">WhatsApp</span>
               </a>
@@ -69,11 +93,23 @@ const Navbar = () => {
                 )}
               </button>
             </div>
-            
+          </div>
           </div>
         </div>
+      </nav>
+      {/* Mobile Menu Drawer */}
+      <div 
+        className={`md:hidden fixed inset-0 z-40 bg-[#0A0A0A] transform transition-transform duration-300 ease-in-out flex flex-col pt-32 px-6 ${isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}
+      >
+        <div className="flex flex-col gap-8 text-2xl font-display font-bold text-white">
+          <a href="#" onClick={(e) => scrollToSection(e, 'top')} className="hover:text-cyan-neon transition-colors border-b border-white/10 pb-4">Início</a>
+          <a href="#" onClick={(e) => scrollToSection(e, 'catalogo')} className="hover:text-cyan-neon transition-colors border-b border-white/10 pb-4">Catálogo</a>
+          <a href="#" onClick={(e) => scrollToSection(e, 'whatsapp')} className="hover:text-cyan-neon transition-colors border-b border-white/10 pb-4 flex items-center gap-3">
+            <MessageCircle size={28} /> WhatsApp
+          </a>
+        </div>
       </div>
-    </nav>
+    </>
   );
 };
 

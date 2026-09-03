@@ -1,7 +1,6 @@
 import React from 'react';
 import HeroSection from '../components/HeroSection';
 import IgniteHighlight from '../components/IgniteHighlight';
-import FeaturedCarousel from '../components/FeaturedCarousel';
 import ProductGrid from '../components/ProductGrid';
 
 const Home = () => {
@@ -9,7 +8,6 @@ const Home = () => {
     <>
       <HeroSection />
       <IgniteHighlight />
-      <FeaturedCarousel />
       <ProductGrid />
     </>
   );

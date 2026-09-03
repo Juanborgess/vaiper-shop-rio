@@ -90,7 +90,9 @@ app.post('/api/orders', async (req, res) => {
         pedido_id: pedido.id,
         produto_id: item.produto_id,
         quantidade: item.quantidade,
-        preco_unitario: item.preco_unitario
+        preco_unitario: item.preco_unitario,
+        variacoes: item.variacoes,
+        observacao: item.observacao
       }));
 
       const { error: itensError } = await supabase
@@ -261,8 +263,9 @@ app.get('/api/reports/financial', authMiddleware, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('pedidos')
-      .select('metodo_pagamento, total')
-      .gte('created_at', dateFilter.toISOString());
+      .select('metodo_pagamento, total, status')
+      .gte('created_at', dateFilter.toISOString())
+      .in('status', ['PREPARANDO', 'SAIU_ENTREGA', 'ENTREGUE']);
 
     if (error) throw error;
 
@@ -298,7 +301,67 @@ app.get('/api/reports/financial', authMiddleware, async (req, res) => {
 // Exporta o App Express empacotado para a Vercel Serverless Functions
 module.exports = app;
 
-// Suporte para rodar localmente (npm start ou node index.js)
+  // 11. Endpoints para Gerenciamento de Fretes (taxas_frete)
+  app.get('/api/fretes', async (req, res) => {
+    try {
+      const { data, error } = await supabase
+        .from('taxas_frete')
+        .select('*')
+        .order('bairro', { ascending: true });
+      if (error) throw error;
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/fretes', authMiddleware, async (req, res) => {
+    const { bairro, valor } = req.body;
+    try {
+      const { data, error } = await supabase
+        .from('taxas_frete')
+        .insert([{ bairro, valor }])
+        .select()
+        .single();
+      if (error) throw error;
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.put('/api/fretes/:id', authMiddleware, async (req, res) => {
+    const { id } = req.params;
+    const { bairro, valor } = req.body;
+    try {
+      const { data, error } = await supabase
+        .from('taxas_frete')
+        .update({ bairro, valor })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete('/api/fretes/:id', authMiddleware, async (req, res) => {
+    const { id } = req.params;
+    try {
+      const { error } = await supabase
+        .from('taxas_frete')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Suporte para rodar localmente (npm start ou node index.js)
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => console.log(`🚀 API rodando localmente na porta ${PORT}`));

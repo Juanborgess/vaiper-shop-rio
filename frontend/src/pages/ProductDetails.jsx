@@ -1,31 +1,158 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, ShoppingBag, ShieldCheck, Zap } from 'lucide-react';
-import productsData from '../data/products.json';
+import api from '../services/api';
 import useCartStore from '../store/cartStore';
 
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const addItem = useCartStore(state => state.addItem);
+  
   const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('descricao');
   
-  // Mock para variações dependendo da categoria
-  const [selectedVariation, setSelectedVariation] = useState('');
+  // Variações e adicionais
+  const [selectedVariations, setSelectedVariations] = useState({}); // { groupId: [opId1, opId2] }
+  const [priceAddons, setPriceAddons] = useState(0);
+  const [observation, setObservation] = useState('');
   
   useEffect(() => {
-    const foundProduct = productsData.find(p => p.id === id);
-    if (foundProduct) {
-      setProduct(foundProduct);
+    const fetchProduct = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get('/products');
+        const foundProductData = response.data.find(p => p.id === id || p.codigo === id);
+        
+        if (foundProductData) {
+          const mappedProduct = {
+            ...foundProductData,
+            valor: foundProductData.valor_promocional ? Number(foundProductData.valor_promocional) : Number(foundProductData.valor),
+            valorOriginal: Number(foundProductData.valor),
+            imagem: foundProductData.imagem_url,
+            desconto: foundProductData.badge,
+            badge: foundProductData.badge,
+            variacoes: Array.isArray(foundProductData.variacoes) ? foundProductData.variacoes : []
+          };
+          setProduct(mappedProduct);
+          
+          // Pre-select if there are groups with min=1 and max=1 and only 1 option
+          const initialSelections = {};
+          mappedProduct.variacoes.forEach(group => {
+            if (group.min === 1 && group.max === 1 && group.opcoes && group.opcoes.length === 1 && group.opcoes[0].ativo) {
+              initialSelections[group.id] = [group.opcoes[0].id];
+            }
+          });
+          setSelectedVariations(initialSelections);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar detalhes do produto:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchProduct();
+  }, [id]);
+
+  // Atualiza preço adicional quando seleções mudam
+  useEffect(() => {
+    if (!product || !product.variacoes) return;
+    let addons = 0;
+    product.variacoes.forEach(group => {
+      const selectedIds = selectedVariations[group.id] || [];
+      selectedIds.forEach(id => {
+        const opt = group.opcoes.find(o => o.id === id);
+        if (opt) addons += Number(opt.adicional || 0);
+      });
+    });
+    setPriceAddons(addons);
+  }, [selectedVariations, product]);
+
+  const handleSelectOption = (group, option) => {
+    if (!option.ativo) return;
+
+    setSelectedVariations(prev => {
+      const current = prev[group.id] || [];
+      const isSelected = current.includes(option.id);
       
-      // Auto-select variation se for pod ou juice
-      if (foundProduct.categoria.toLowerCase().includes('pod') || foundProduct.categoria.toLowerCase().includes('juice')) {
-        setSelectedVariation('Mint Ice');
+      let nextSelected;
+      if (isSelected) {
+        // Remover
+        nextSelected = current.filter(id => id !== option.id);
+      } else {
+        // Adicionar
+        if (current.length < group.max) {
+          nextSelected = [...current, option.id];
+        } else if (group.max === 1) {
+          // Auto-replace se o limite for 1
+          nextSelected = [option.id];
+        } else {
+          // Já atingiu o limite, ignorar clique
+          nextSelected = current;
+        }
+      }
+      return { ...prev, [group.id]: nextSelected };
+    });
+  };
+
+  const isFormValid = () => {
+    if (!product || !product.variacoes) return true;
+    for (const group of product.variacoes) {
+      const selectedIds = selectedVariations[group.id] || [];
+      if (selectedIds.length < group.min) return false;
+    }
+    return true;
+  };
+
+  const getValidationMessage = () => {
+    if (!product || !product.variacoes) return null;
+    for (const group of product.variacoes) {
+      const selectedIds = selectedVariations[group.id] || [];
+      if (selectedIds.length < group.min) {
+        if (group.min === 1 && group.max === 1) {
+          return `Por favor, selecione 1 opção em "${group.titulo}"`;
+        }
+        return `Faltam ${group.min - selectedIds.length} opção(ões) em "${group.titulo}"`;
       }
     }
-  }, [id]);
+    return null;
+  };
+
+  const handleAddToCart = () => {
+    if (!isFormValid()) return;
+    
+    const finalProduct = {
+      ...product,
+      valor_final: product.valor + priceAddons
+    };
+    
+    const cartVariations = [];
+    if (product.variacoes) {
+      product.variacoes.forEach(group => {
+        const selectedIds = selectedVariations[group.id] || [];
+        if (selectedIds.length > 0) {
+          const selectedOpts = selectedIds.map(id => group.opcoes.find(o => o.id === id));
+          cartVariations.push({
+            grupo_nome: group.titulo,
+            opcoes: selectedOpts
+          });
+        }
+      });
+    }
+
+    addItem(finalProduct, cartVariations, quantity, observation);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center bg-[#0A0A0A]">
+        <div className="w-16 h-16 border-4 border-cyan-neon border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -36,14 +163,8 @@ const ProductDetails = () => {
     );
   }
 
-  // Define mock variations
-  const variations = (product.categoria.toLowerCase().includes('pod') || product.categoria.toLowerCase().includes('juice')) 
-    ? ['Mint Ice', 'Strawberry Kiwi', 'Watermelon Ice', 'Blue Razz'] 
-    : (product.categoria.toLowerCase().includes('aparelho') ? ['Preto', 'Prata', 'Gunmetal'] : []);
-
-  const handleAddToCart = () => {
-    addItem(product, selectedVariation, quantity);
-  };
+  const validationMsg = getValidationMessage();
+  const totalPrice = product.valor + priceAddons;
 
   return (
     <div className="w-full bg-[#0A0A0A] min-h-screen pt-24 pb-20 relative z-10">
@@ -65,9 +186,8 @@ const ProductDetails = () => {
           
           {/* Coluna Esquerda: Imagem */}
           <div className="w-full relative">
-            <div className="aspect-[4/5] lg:aspect-square w-full bg-[#121212] rounded-3xl border border-white/5 p-8 flex items-center justify-center relative overflow-hidden group shadow-2xl">
-              {/* Background glow sutil atrás da imagem */}
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-cyan-neon/10 via-transparent to-transparent opacity-50"></div>
+            <div className="aspect-4/5 lg:aspect-square w-full bg-eerie-black rounded-3xl border border-white/5 p-8 flex items-center justify-center relative overflow-hidden group shadow-2xl">
+              <div className="absolute inset-0 bg-radial from-cyan-neon/10 via-transparent to-transparent opacity-50"></div>
               
               {product.badge && (
                 <div className="absolute top-6 left-6 z-20 bg-purple-electric text-white text-xs md:text-sm font-bold uppercase tracking-wider px-4 py-1.5 rounded-full shadow-[0_0_20px_rgba(176,38,255,0.4)]">
@@ -80,15 +200,6 @@ const ProductDetails = () => {
                 alt={product.nome}
                 className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105"
               />
-            </div>
-            
-            {/* Galeria de Miniaturas (Mock - usando a mesma foto) */}
-            <div className="flex gap-4 mt-4 overflow-x-auto hide-scrollbar pb-2">
-              {[1, 2, 3].map((item) => (
-                <div key={item} className={`w-20 h-20 shrink-0 bg-[#121212] rounded-xl border-2 ${item === 1 ? 'border-cyan-neon' : 'border-white/5 opacity-50'} p-2 cursor-pointer transition-all hover:opacity-100`}>
-                  <img src={product.imagem} alt="Thumbnail" className="w-full h-full object-contain" />
-                </div>
-              ))}
             </div>
           </div>
 
@@ -104,58 +215,125 @@ const ProductDetails = () => {
               {product.nome}
             </h1>
             
-            <div className="flex items-end gap-3 mb-8 pb-8 border-b border-white/10">
+            <div className="flex flex-col gap-1 mb-8 pb-8 border-b border-white/10">
+              {priceAddons > 0 && (
+                <span className="text-zinc-400 text-sm line-through">
+                  Base: R$ {product.valor.toFixed(2).replace('.', ',')}
+                </span>
+              )}
               <span className="text-4xl md:text-5xl font-black font-display text-cyan-neon drop-shadow-[0_0_15px_rgba(0,229,255,0.3)]">
-                R$ {product.valor.toFixed(2).replace('.', ',')}
+                R$ {totalPrice.toFixed(2).replace('.', ',')}
               </span>
             </div>
 
-            {/* Seletores de Variação (Mock) */}
-            {variations.length > 0 && (
-              <div className="mb-8">
-                <h3 className="text-sm font-medium text-zinc-400 uppercase tracking-wider mb-4">Escolha a Opção</h3>
-                <div className="flex flex-wrap gap-3">
-                  {variations.map(variation => (
-                    <button
-                      key={variation}
-                      onClick={() => setSelectedVariation(variation)}
-                      className={`px-5 py-2.5 rounded-full text-sm font-bold transition-all duration-300 border ${
-                        selectedVariation === variation 
-                          ? 'bg-cyan-neon/10 border-cyan-neon text-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.2)]'
-                          : 'bg-[#1E1E1E] border-white/5 text-zinc-400 hover:text-white hover:border-white/20'
-                      }`}
-                    >
-                      {variation}
-                    </button>
-                  ))}
-                </div>
+            {/* Variações */}
+            {product.variacoes && product.variacoes.length > 0 && (
+              <div className="mb-8 space-y-6">
+                {product.variacoes.map(group => {
+                  const selectedIds = selectedVariations[group.id] || [];
+                  const isSatisfied = selectedIds.length >= group.min;
+
+                  return (
+                    <div key={group.id} className="bg-surface-dark border border-white/5 rounded-2xl p-5">
+                      <div className="flex justify-between items-end mb-4">
+                        <div>
+                          <h3 className="text-white font-bold text-lg mb-1">{group.titulo}</h3>
+                          <span className="text-zinc-400 text-xs uppercase tracking-wider">
+                            {group.obrigatorio ? `Obrigatório (Escolha ${group.min === group.max ? group.min : `de ${group.min} até ${group.max}`})` : `Opcional (Até ${group.max})`}
+                          </span>
+                        </div>
+                        <span className={`text-xs font-bold px-2 py-1 rounded ${isSatisfied ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                          {selectedIds.length} / {group.max}
+                        </span>
+                      </div>
+                      
+                      <div className="flex flex-wrap gap-3">
+                        {group.opcoes.filter(opt => opt.ativo).map(option => {
+                          const isSelected = selectedIds.includes(option.id);
+                          const isDisabled = !isSelected && selectedIds.length >= group.max;
+
+                          return (
+                            <button
+                              key={option.id}
+                              disabled={isDisabled}
+                              onClick={() => handleSelectOption(group, option)}
+                              className={`relative px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 border text-left flex flex-col min-w-[140px]
+                                ${isSelected 
+                                  ? 'bg-cyan-neon/10 border-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.2)]' 
+                                  : isDisabled 
+                                    ? 'bg-white/5 border-transparent text-zinc-600 opacity-50 cursor-not-allowed'
+                                    : 'bg-white/5 border-white/10 text-zinc-300 hover:border-white/30 hover:bg-white/10'
+                                }`}
+                            >
+                              <span className={isSelected ? 'text-cyan-neon font-bold' : 'text-white'}>{option.nome}</span>
+                              {option.adicional > 0 && (
+                                <span className={`text-xs mt-1 ${isSelected ? 'text-cyan-neon/80' : 'text-zinc-500'}`}>
+                                  + R$ {Number(option.adicional).toFixed(2).replace('.', ',')}
+                                </span>
+                              )}
+                              
+                              {/* Selection Indicator */}
+                              {isSelected && (
+                                <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-cyan-neon animate-pulse"></div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
+            {/* Campo de Observação */}
+            <div className="mb-8">
+              <h3 className="text-sm font-medium text-zinc-400 uppercase tracking-wider mb-3">Observações (Opcional)</h3>
+              <textarea
+                value={observation}
+                onChange={e => setObservation(e.target.value)}
+                placeholder="Ex: Quero 2 de uva e 1 de menta, ou entregar na porta verde..."
+                className="w-full bg-surface-dark border border-white/10 rounded-xl p-4 text-white placeholder:text-zinc-600 focus:outline-none focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon resize-none h-24"
+              ></textarea>
+            </div>
+
             {/* Controles de Quantidade e CTA */}
-            <div className="flex flex-col sm:flex-row gap-4 mb-10">
-              <div className="flex items-center justify-between bg-[#1E1E1E] rounded-full px-4 h-14 border border-white/5 w-full sm:w-36 shrink-0">
-                <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">-</button>
-                <span className="text-white font-bold font-display text-lg">{quantity}</span>
-                <button onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">+</button>
-              </div>
+            <div className="flex flex-col gap-4 mb-10">
               
-              <button 
-                onClick={handleAddToCart}
-                className="group relative overflow-hidden inline-flex justify-center items-center h-14 flex-1 rounded-full active:scale-95 transition-all shadow-[0_0_20px_rgba(0,229,255,0.15)] hover:shadow-[0_0_30px_rgba(176,38,255,0.3)]"
-              >
-                <span className="absolute inset-[-100%] animate-[spin_2.5s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,transparent_0%,transparent_75%,#00E5FF_100%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
-                <span className="absolute inset-0 rounded-full bg-linear-to-r from-cyan-neon to-purple-electric transition-opacity duration-300 group-hover:opacity-0"></span>
+              {validationMsg && (
+                <div className="bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-sm px-4 py-3 rounded-lg flex items-center gap-2">
+                  <span className="animate-pulse">⚠️</span> {validationMsg}
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex items-center justify-between bg-surface-dark rounded-full px-4 h-14 border border-white/5 w-full sm:w-36 shrink-0">
+                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">-</button>
+                  <span className="text-white font-bold font-display text-lg">{quantity}</span>
+                  <button onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">+</button>
+                </div>
                 
-                <span className="flex items-center justify-center w-[calc(100%-3px)] h-[calc(100%-3px)] bg-[#121212] group-hover:bg-[#0A0A0A] text-white font-bold font-display text-sm md:text-base uppercase tracking-widest rounded-full relative z-10 transition-colors duration-300 gap-3">
-                  <ShoppingBag size={20} className="text-cyan-neon" />
-                  Adicionar ao Carrinho
-                </span>
-              </button>
+                <button 
+                  onClick={handleAddToCart}
+                  disabled={!isFormValid()}
+                  className={`group relative overflow-hidden flex justify-center items-center py-4 min-h-[56px] flex-1 rounded-full transition-all w-full
+                    ${isFormValid() 
+                      ? 'bg-linear-to-r from-cyan-neon to-purple-electric text-black shadow-[0_0_20px_rgba(0,229,255,0.2)] hover:shadow-[0_0_30px_rgba(176,38,255,0.4)] active:scale-95' 
+                      : 'bg-white/5 border border-white/10 text-zinc-500 cursor-not-allowed'}`}
+                >
+                  {isFormValid() && (
+                    <span className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+                  )}
+                  <span className="flex items-center justify-center font-bold font-display text-xs sm:text-sm md:text-base uppercase tracking-widest relative z-10 gap-2 md:gap-3">
+                    <ShoppingBag size={20} className={isFormValid() ? 'text-black' : 'text-zinc-500'} />
+                    {isFormValid() ? 'Adicionar ao Carrinho' : 'Selecione as Opções'}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {/* Atalho WhatsApp */}
-            <a href="#" className="flex items-center justify-center gap-3 w-full h-14 rounded-full bg-[#1E1E1E] border border-white/5 hover:border-green-500/50 hover:bg-green-500/10 text-zinc-300 hover:text-white font-medium transition-all duration-300 mb-10">
+            <a href="#" className="flex items-center justify-center gap-3 w-full h-14 rounded-full bg-surface-dark border border-white/5 hover:border-green-500/50 hover:bg-green-500/10 text-zinc-300 hover:text-white font-medium transition-all duration-300 mb-10">
               <MessageCircle size={22} className="text-green-500" />
               <span>Dúvidas? Compre direto pelo WhatsApp</span>
             </a>
@@ -188,45 +366,18 @@ const ProductDetails = () => {
             >
               Descrição Completa
             </button>
-            <button 
-              onClick={() => setActiveTab('especificacoes')}
-              className={`pb-4 text-sm md:text-base font-bold font-display uppercase tracking-wider transition-all duration-300 border-b-2 ${
-                activeTab === 'especificacoes' 
-                  ? 'border-cyan-neon text-cyan-neon drop-shadow-[0_0_8px_rgba(0,229,255,0.6)]' 
-                  : 'border-transparent text-zinc-500 hover:text-white'
-              }`}
-            >
-              Especificações
-            </button>
           </div>
 
           <div className="text-zinc-300 leading-relaxed font-medium max-w-4xl">
             {activeTab === 'descricao' && (
               <div className="space-y-4">
-                <p>Descubra a experiência premium com o {product.nome}. Desenvolvido para oferecer o máximo desempenho e satisfação, este produto se destaca pela qualidade impecável de construção e foco no sabor autêntico.</p>
-                <p>A linha Ignite e grandes marcas do mercado vaper se consagram por entregar clouds densas e um hit na garganta na medida certa. Essencial para quem busca praticidade sem abrir mão de alta performance.</p>
+                <p>Descubra a experiência premium com o {product.nome}.</p>
+                {product.descricao ? (
+                  <p className="whitespace-pre-wrap">{product.descricao}</p>
+                ) : (
+                  <p>A linha Ignite e grandes marcas do mercado vaper se consagram por entregar clouds densas e um hit na garganta na medida certa. Essencial para quem busca praticidade sem abrir mão de alta performance.</p>
+                )}
                 <p className="text-purple-electric font-semibold mt-6">⚠️ Produto original garantido. Venda proibida para menores de 18 anos.</p>
-              </div>
-            )}
-            
-            {activeTab === 'especificacoes' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex justify-between py-3 border-b border-white/5">
-                  <span className="text-zinc-500">Marca</span>
-                  <span className="text-white font-semibold">Vaiper Shop Padrão</span>
-                </div>
-                <div className="flex justify-between py-3 border-b border-white/5">
-                  <span className="text-zinc-500">Categoria</span>
-                  <span className="text-white font-semibold">{product.categoria}</span>
-                </div>
-                <div className="flex justify-between py-3 border-b border-white/5">
-                  <span className="text-zinc-500">Origem</span>
-                  <span className="text-white font-semibold">Importado (Original)</span>
-                </div>
-                <div className="flex justify-between py-3 border-b border-white/5">
-                  <span className="text-zinc-500">Disponibilidade</span>
-                  <span className="text-cyan-neon font-semibold">Pronta Entrega RJ</span>
-                </div>
               </div>
             )}
           </div>

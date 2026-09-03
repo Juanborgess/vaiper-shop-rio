@@ -1,27 +1,50 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Topbar from './components/Topbar';
-import Navbar from './components/Navbar';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
-import Cart from './components/Cart';
+import ShopLayout from './pages/ShopLayout';
 import Home from './pages/Home';
 import ProductDetails from './pages/ProductDetails';
+
+// Admin imports
+import Login from './pages/admin/Login';
+import ProtectedRoute from './components/ProtectedRoute';
+import AdminLayout from './pages/admin/AdminLayout';
+import Dashboard from './pages/admin/Dashboard';
+
+import Catalog from './pages/admin/Catalog';
+import Orders from './pages/admin/Orders';
+import Motoboys from './pages/admin/Motoboys';
+import Promos from './pages/admin/Promos';
+import Coupons from './pages/admin/Coupons';
+import Shipping from './pages/admin/Shipping';
 
 function App() {
   return (
     <Router>
       <ScrollToTop />
-      <Cart />
-      <div className="min-h-screen bg-eerie-black text-white font-inter flex flex-col">
-        <Topbar />
-        <Navbar />
+      
+      <Routes>
+        {/* --- Public Shop Routes --- */}
+        <Route path="/" element={<ShopLayout />}>
+          <Route index element={<Home />} />
+          <Route path="produto/:id" element={<ProductDetails />} />
+        </Route>
+
+        {/* --- Admin Routes --- */}
+        <Route path="/admin/login" element={<Login />} />
         
-        <main className="grow">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/produto/:id" element={<ProductDetails />} />
-          </Routes>
-        </main>
-      </div>
+        <Route path="/admin" element={<ProtectedRoute />}>
+          <Route element={<AdminLayout />}>
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="orders" element={<Orders />} />
+            <Route path="catalog" element={<Catalog />} />
+            <Route path="motoboys" element={<Motoboys />} />
+            <Route path="promos" element={<Promos />} />
+            <Route path="coupons" element={<Coupons />} />
+            <Route path="shipping" element={<Shipping />} />
+          </Route>
+        </Route>
+      </Routes>
     </Router>
   );
 }
