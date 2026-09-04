@@ -54,7 +54,7 @@ const Login = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="bg-surface-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors"
-              placeholder="admin@vaipershop.com"
+              placeholder="seu@email.com"
               required
             />
           </div>

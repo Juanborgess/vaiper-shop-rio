@@ -137,7 +137,7 @@ const HeroSection = () => {
           </div>
 
           {/* Título H1 */}
-          <h1 className="text-[2.25rem] sm:text-5xl md:text-7xl lg:text-[5.5rem] font-black font-display text-white text-center leading-[1.2] md:leading-[1.05] tracking-tighter w-full drop-shadow-2xl mb-3 md:mb-6 uppercase">
+          <h1 className="text-[2.25rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black font-display text-white text-center leading-[1.2] md:leading-[1.05] tracking-tighter w-full drop-shadow-2xl mb-3 md:mb-6 uppercase">
             {heroPromos.length > 0 ? (
               <span dangerouslySetInnerHTML={{ __html: heroPromos[activeIndex]?.titulo?.replace(/\n/g, '<br/>') || '' }} />
             ) : (
