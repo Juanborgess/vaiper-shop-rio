@@ -20,7 +20,8 @@ const Login = () => {
     });
 
     if (error) {
-      setError('Credenciais inválidas. Tente novamente.');
+      console.error("Supabase Login Error:", error);
+      setError(`Erro real: ${error.message}`);
     } else if (data.session) {
       navigate('/admin/dashboard');
     }
