@@ -67,7 +67,8 @@ app.get('/api/coupons/validate', async (req, res) => {
 app.post('/api/orders', async (req, res) => {
   const { 
     cliente_nome, cliente_telefone, bairro, endereco_completo, 
-    metodo_pagamento, subtotal, taxa_entrega, total, cupom_aplicado, itens
+    metodo_pagamento, subtotal, taxa_entrega, total, cupom_aplicado, itens,
+    is_agendado
   } = req.body;
 
   try {
@@ -77,6 +78,7 @@ app.post('/api/orders', async (req, res) => {
       .insert([{
         cliente_nome, cliente_telefone, bairro, endereco_completo, 
         metodo_pagamento, subtotal, taxa_entrega, total, cupom_aplicado,
+        is_agendado: is_agendado || false,
         status: 'RECEBIDO'
       }])
       .select()
@@ -298,8 +300,7 @@ app.get('/api/reports/financial', authMiddleware, async (req, res) => {
   }
 });
 
-// Exporta o App Express empacotado para a Vercel Serverless Functions
-module.exports = app;
+
 
   // 11. Endpoints para Gerenciamento de Fretes (taxas_frete)
   app.get('/api/fretes', async (req, res) => {
@@ -360,6 +361,69 @@ module.exports = app;
       res.status(500).json({ error: error.message });
     }
   });
+
+// 12. CRM: Obter lista de clientes da View
+app.get('/api/customers', authMiddleware, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('clientes_view')
+      .select('*')
+      .order('ultimo_pedido', { ascending: false });
+
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 13. Configurações da Loja (Público)
+app.get('/api/config', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('configuracoes_loja')
+      .select('*')
+      .limit(1)
+      .single();
+
+    if (error && error.code !== 'PGRST116') throw error;
+    res.json(data || {});
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 14. Atualizar Configurações (Protegido)
+app.put('/api/config', authMiddleware, async (req, res) => {
+  const { horario_abertura, horario_fechamento, dias_funcionamento } = req.body;
+  try {
+    const { data: current } = await supabase.from('configuracoes_loja').select('id').limit(1).single();
+    
+    let result;
+    if (current) {
+      result = await supabase
+        .from('configuracoes_loja')
+        .update({ horario_abertura, horario_fechamento, dias_funcionamento })
+        .eq('id', current.id)
+        .select()
+        .single();
+    } else {
+      result = await supabase
+        .from('configuracoes_loja')
+        .insert([{ horario_abertura, horario_fechamento, dias_funcionamento }])
+        .select()
+        .single();
+    }
+    
+    if (result.error) throw result.error;
+    res.json(result.data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Exporta o App Express empacotado para a Vercel Serverless Functions
+module.exports = app;
 
   // Suporte para rodar localmente (npm start ou node index.js)
 if (process.env.NODE_ENV !== 'production') {

@@ -16,6 +16,8 @@ import Motoboys from './pages/admin/Motoboys';
 import Promos from './pages/admin/Promos';
 import Coupons from './pages/admin/Coupons';
 import Shipping from './pages/admin/Shipping';
+import Customers from './pages/admin/Customers';
+import Schedule from './pages/admin/Schedule';
 
 function App() {
   return (
@@ -42,6 +44,8 @@ function App() {
             <Route path="promos" element={<Promos />} />
             <Route path="coupons" element={<Coupons />} />
             <Route path="shipping" element={<Shipping />} />
+            <Route path="customers" element={<Customers />} />
+            <Route path="schedule" element={<Schedule />} />
           </Route>
         </Route>
       </Routes>

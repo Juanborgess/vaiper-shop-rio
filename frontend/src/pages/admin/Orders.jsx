@@ -124,6 +124,9 @@ const Orders = () => {
                         <div className="flex flex-col">
                           <span className="font-bold text-white text-sm md:text-base">{pedido.cliente_nome}</span>
                           <span className="text-xs md:text-sm text-neutral-500">{pedido.cliente_telefone}</span>
+                          {pedido.is_agendado && (
+                            <span className="bg-purple-electric/20 text-purple-electric border border-purple-electric/30 text-[10px] font-bold px-2 py-0.5 rounded mt-1 max-w-max uppercase">Agendado</span>
+                          )}
                         </div>
                       </td>
                       <td className="p-4 text-sm md:text-base text-neutral-300">{pedido.bairro}</td>
@@ -137,7 +140,7 @@ const Orders = () => {
                         <select 
                           value={pedido.status}
                           onChange={(e) => handleStatusChange(pedido.id, e.target.value)}
-                          className="bg-surface-dark text-xs md:text-sm font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon min-w-[120px]"
+                          className="bg-surface-dark text-xs md:text-sm font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon min-w-[120px] transition-all duration-300 hover:border-white/30 cursor-pointer"
                         >
                           <option value="RECEBIDO">RECEBIDO</option>
                           <option value="PREPARANDO">PREPARANDO</option>
@@ -150,7 +153,7 @@ const Orders = () => {
                         <select 
                           value={pedido.motoboy_id || ''}
                           onChange={(e) => handleMotoboyChange(pedido.id, e.target.value)}
-                          className="bg-surface-dark text-xs md:text-sm font-bold text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon w-32 md:w-40"
+                          className="bg-surface-dark text-xs md:text-sm font-bold text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon w-32 md:w-40 transition-all duration-300 hover:border-white/30 cursor-pointer"
                         >
                           <option value="">Nenhum...</option>
                           {motoboys.map(mb => (
@@ -161,13 +164,13 @@ const Orders = () => {
                       <td className="p-4 text-right flex justify-end gap-2">
                         <button 
                           onClick={() => openPrintModal(pedido)}
-                          className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs md:text-sm font-bold uppercase border border-cyan-neon/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-cyan-neon/10 flex items-center justify-center gap-1"
+                          className="text-cyan-neon hover:text-cyan-400 transition-all duration-300 active:scale-95 text-xs md:text-sm font-bold uppercase border border-cyan-neon/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-cyan-neon/10 flex items-center justify-center gap-1"
                         >
                           🖨️ <span className="hidden md:inline">Imprimir</span>
                         </button>
                         <button 
                           onClick={() => handleDeleteOrder(pedido.id)}
-                          className="text-red-500 hover:text-red-400 transition-colors text-xs md:text-sm font-bold uppercase border border-red-500/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-red-500/10 flex items-center justify-center"
+                          className="text-red-500 hover:text-red-400 transition-all duration-300 active:scale-95 text-xs md:text-sm font-bold uppercase border border-red-500/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-red-500/10 flex items-center justify-center"
                           title="Excluir Permanentemente"
                         >
                           🗑️
@@ -189,7 +192,12 @@ const Orders = () => {
                   </div>
                   
                   <div className="flex flex-col">
-                    <span className="font-bold text-white">{pedido.cliente_nome}</span>
+                    <span className="font-bold text-white flex items-center gap-2">
+                      {pedido.cliente_nome}
+                      {pedido.is_agendado && (
+                        <span className="bg-purple-electric/20 text-purple-electric border border-purple-electric/30 text-[9px] font-bold px-2 py-0.5 rounded uppercase">Agendado</span>
+                      )}
+                    </span>
                     <span className="text-sm text-neutral-500">{pedido.cliente_telefone} • {pedido.bairro}</span>
                   </div>
 
@@ -203,7 +211,7 @@ const Orders = () => {
                       <select 
                         value={pedido.status}
                         onChange={(e) => handleStatusChange(pedido.id, e.target.value)}
-                        className="bg-surface-dark text-xs font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-full"
+                        className="bg-surface-dark text-xs font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-full transition-all duration-300 active:scale-[0.98]"
                       >
                         <option value="RECEBIDO">RECEBIDO</option>
                         <option value="PREPARANDO">PREPARANDO</option>
@@ -219,7 +227,7 @@ const Orders = () => {
                     <select 
                       value={pedido.motoboy_id || ''}
                       onChange={(e) => handleMotoboyChange(pedido.id, e.target.value)}
-                      className="bg-surface-dark text-xs font-bold text-white border border-white/10 rounded-lg px-2 py-2 focus:outline-none focus:border-cyan-neon w-full"
+                      className="bg-surface-dark text-xs font-bold text-white border border-white/10 rounded-lg px-2 py-2 focus:outline-none focus:border-cyan-neon w-full transition-all duration-300 active:scale-[0.98]"
                     >
                       <option value="">Nenhum...</option>
                       {motoboys.map(mb => (
@@ -231,13 +239,13 @@ const Orders = () => {
                   <div className="flex items-center justify-end gap-2 mt-2 border-t border-white/5 pt-3">
                     <button 
                       onClick={() => openPrintModal(pedido)}
-                      className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase border border-cyan-neon/30 px-3 py-1.5 rounded-lg flex-1 text-center"
+                      className="text-cyan-neon hover:text-cyan-400 transition-all duration-300 active:scale-95 text-xs font-bold uppercase border border-cyan-neon/30 px-3 py-1.5 rounded-lg flex-1 text-center"
                     >
                       🖨️ Imprimir
                     </button>
                     <button 
                       onClick={() => handleDeleteOrder(pedido.id)}
-                      className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase border border-red-500/30 px-3 py-1.5 rounded-lg"
+                      className="text-red-500 hover:text-red-400 transition-all duration-300 active:scale-95 text-xs font-bold uppercase border border-red-500/30 px-3 py-1.5 rounded-lg"
                       title="Excluir"
                     >
                       🗑️

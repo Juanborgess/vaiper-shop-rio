@@ -324,7 +324,7 @@ const ProductDetails = () => {
                   {isFormValid() && (
                     <span className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
                   )}
-                  <span className="flex items-center justify-center font-bold font-display text-xs sm:text-sm md:text-base uppercase tracking-widest relative z-10 gap-2 md:gap-3">
+                  <span className="flex items-center justify-center font-bold font-display text-[10px] sm:text-xs md:text-sm uppercase tracking-widest relative z-10 gap-2 md:gap-3">
                     <ShoppingBag size={20} className={isFormValid() ? 'text-black' : 'text-zinc-500'} />
                     {isFormValid() ? 'Adicionar ao Carrinho' : 'Selecione as Opções'}
                   </span>
@@ -333,8 +333,8 @@ const ProductDetails = () => {
             </div>
 
             {/* Atalho WhatsApp */}
-            <a href="#" className="flex items-center justify-center gap-3 w-full h-14 rounded-full bg-surface-dark border border-white/5 hover:border-green-500/50 hover:bg-green-500/10 text-zinc-300 hover:text-white font-medium transition-all duration-300 mb-10">
-              <MessageCircle size={22} className="text-green-500" />
+            <a href="https://wa.me/5521984338537" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 w-full min-h-[56px] h-auto py-3 px-4 rounded-full bg-surface-dark border border-white/5 hover:border-green-500/50 hover:bg-green-500/10 text-zinc-300 hover:text-white font-medium transition-all duration-300 mb-10 text-center text-sm md:text-base">
+              <MessageCircle size={22} className="text-green-500 shrink-0" />
               <span>Dúvidas? Compre direto pelo WhatsApp</span>
             </a>
 

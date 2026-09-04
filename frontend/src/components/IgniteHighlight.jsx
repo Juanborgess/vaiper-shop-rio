@@ -97,7 +97,7 @@ const IgniteHighlight = () => {
   if (loading || !highlightPromo) return null;
 
   return (
-    <section ref={sectionRef} className="w-full py-24 md:py-32 px-4 md:px-12 bg-[#0A0A0A] flex flex-col md:flex-row items-center justify-center gap-12 md:gap-24 relative z-20 overflow-hidden border-t border-white/5">
+    <section ref={sectionRef} className="w-full py-24 md:py-32 px-4 md:px-12 bg-[#0A0A0A] flex flex-col-reverse md:flex-row items-center justify-center gap-12 md:gap-24 relative z-20 overflow-hidden border-t border-white/5">
       
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-cyan-neon/10 rounded-full blur-[150px] pointer-events-none"></div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User, Send } from 'lucide-react';
+import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User, Send, Clock } from 'lucide-react';
 import useCartStore from '../store/cartStore';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -39,6 +39,8 @@ const Cart = () => {
   const isMinimumMet = subtotal >= MINIMUM_ORDER_VALUE;
 
   const [bairrosOrdenados, setBairrosOrdenados] = useState([]);
+  const [storeConfig, setStoreConfig] = useState(null);
+  const [isStoreOpen, setIsStoreOpen] = useState(true);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -50,9 +52,47 @@ const Cart = () => {
           console.error('Erro ao buscar fretes:', error);
         }
       };
+      const fetchConfig = async () => {
+        try {
+          const { data } = await api.get('/config');
+          if (data && data.horario_abertura) setStoreConfig(data);
+        } catch (error) {
+          console.error('Erro ao buscar config:', error);
+        }
+      };
       fetchFretes();
+      fetchConfig();
     }
   }, [isOpen]);
+
+  React.useEffect(() => {
+    if (storeConfig) {
+      const now = new Date();
+      const currentDay = now.getDay(); // 0-6
+      const currentHour = now.getHours();
+      const currentMinute = now.getMinutes();
+      
+      const currentTimeStr = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`;
+
+      // Verifica dias
+      const isOpenDay = (storeConfig.dias_funcionamento || []).includes(currentDay);
+      
+      let isOpenTime = false;
+      if (storeConfig.horario_abertura && storeConfig.horario_fechamento) {
+        const abre = storeConfig.horario_abertura.substring(0, 5);
+        const fecha = storeConfig.horario_fechamento.substring(0, 5);
+        
+        if (abre <= fecha) {
+            isOpenTime = currentTimeStr >= abre && currentTimeStr <= fecha;
+        } else {
+            isOpenTime = currentTimeStr >= abre || currentTimeStr <= fecha;
+        }
+      }
+
+      setIsStoreOpen(isOpenDay && isOpenTime);
+    }
+  }, [storeConfig, isOpen]);
+
 
   // Frete
   const selectedBairroObj = bairrosOrdenados.find(b => b.bairro === formData.bairro);
@@ -150,6 +190,7 @@ const Cart = () => {
         taxa_entrega: frete,
         total: totalGeral,
         cupom_aplicado: cupomAtivo ? cupomAtivo.codigo : null,
+        is_agendado: !isStoreOpen,
         itens: items.map(item => ({
           produto_id: item.id,
           quantidade: item.quantity,
@@ -179,7 +220,12 @@ const Cart = () => {
         return txt;
       }).join('\n\n');
       
-      let text = `*NOVO PEDIDO #${codigoPedido} - VAIPER SHOP RIO*\n\n`;
+      let text = '';
+      if (!isStoreOpen) {
+          text = `*PEDIDO AGENDADO #${codigoPedido} - VAIPER SHOP RIO*\n(Para quando a loja abrir)\n\n`;
+      } else {
+          text = `*NOVO PEDIDO #${codigoPedido} - VAIPER SHOP RIO*\n\n`;
+      }
       text += `*Cliente:* ${formData.nome}\n`;
       text += `*Bairro:* ${formData.bairro} (Frete: R$ ${frete.toFixed(2).replace('.', ',')})\n`;
       text += `*Endereco:* ${formData.endereco}${formData.complemento ? ' - ' + formData.complemento : ''} (CEP: ${formData.cep})\n\n`;
@@ -212,9 +258,9 @@ const Cart = () => {
 
   const renderCartItems = () => (
     <>
-      <div className="flex-1 overflow-y-auto p-5 md:p-6 space-y-4 md:space-y-6 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto p-5 md:p-6 space-y-4 md:space-y-6 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center text-zinc-500">
+          <div className="flex flex-col items-center justify-center h-[100dvh] text-center text-zinc-500">
             <ShoppingBag size={80} className="mb-6 opacity-20" />
             <p className="text-xl md:text-2xl font-display font-bold text-white mb-3">Sua sacola estí¡ vazia</p>
             <p className="text-sm md:text-base">Adicione produtos incrí­veis para continuar.</p>
@@ -543,9 +589,9 @@ const Cart = () => {
           type="submit"
           form="checkout-form"
           disabled={!formData.bairro || !formData.nome || !formData.telefone || !formData.endereco || !formData.pagamento || isSubmitting}
-          className="w-full h-14 md:h-16 rounded-full font-display font-bold uppercase tracking-widest text-sm md:text-base flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed bg-green-500 text-white hover:bg-green-600 shadow-[0_0_20px_rgba(34,197,94,0.3)]"
+          className={`w-full h-14 md:h-16 rounded-full font-display font-bold uppercase tracking-widest text-sm md:text-base flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed ${!isStoreOpen ? 'bg-purple-electric text-white hover:bg-purple-600 shadow-[0_0_20px_rgba(188,19,254,0.3)]' : 'bg-green-500 text-white hover:bg-green-600 shadow-[0_0_20px_rgba(34,197,94,0.3)]'}`}
         >
-          {isSubmitting ? 'Processando...' : 'Enviar Pedido'} <Send size={20} />
+          {isSubmitting ? 'Processando...' : (!isStoreOpen ? 'Agendar Pedido' : 'Enviar Pedido')} <Send size={20} />
         </button>
       </div>
     </>
@@ -559,7 +605,7 @@ const Cart = () => {
       />
 
       <div 
-        className={`fixed top-0 right-0 h-full w-full sm:w-[450px] md:w-[500px] bg-[#121212] z-[101] shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-white/5 flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 h-[100dvh] w-full sm:w-[450px] md:w-[500px] bg-[#121212] z-[101] shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-white/5 flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-5 md:p-6 border-b border-white/10 shrink-0">
@@ -582,6 +628,13 @@ const Cart = () => {
             <X size={24} />
           </button>
         </div>
+
+        {!isStoreOpen && storeConfig && !isCheckoutMode && (
+          <div className="mx-5 md:mx-6 mt-4 p-4 bg-purple-electric/20 border border-purple-electric/40 rounded-xl flex gap-3 text-sm md:text-base text-purple-100 items-start shrink-0">
+            <Clock size={24} className="shrink-0 text-purple-electric mt-0.5" />
+            <p><b>A loja está fechada.</b> Seu pedido será agendado para ser preparado assim que a loja abrir.</p>
+          </div>
+        )}
 
         {isCheckoutMode ? renderCheckoutForm() : renderCartItems()}
 

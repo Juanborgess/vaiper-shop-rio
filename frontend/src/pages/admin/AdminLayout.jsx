@@ -20,7 +20,9 @@ const AdminLayout = () => {
     { name: 'Promoções', path: '/admin/promos', icon: 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z' },
     { name: 'Cupons', path: '/admin/coupons', icon: 'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z' },
     { name: 'Motoboys', path: '/admin/motoboys', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
-    { name: 'Entregas', path: '/admin/shipping', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' }
+    { name: 'Clientes', path: '/admin/customers', icon: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M16 3.13a4 4 0 010 7.75M22 21v-2a4 4 0 00-3-3.87M10 11a4 4 0 100-8 4 4 0 000 8z' },
+    { name: 'Entregas', path: '/admin/shipping', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+    { name: 'Expediente', path: '/admin/schedule', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' }
   ];
 
   return (
@@ -40,9 +42,9 @@ const AdminLayout = () => {
               <Link 
                 key={item.name} 
                 to={item.path}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors font-medium text-sm lg:text-base ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 active:scale-[0.98] font-medium text-sm lg:text-base ${
                   isActive 
-                    ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20' 
+                    ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20 shadow-[0_4px_20px_rgba(0,229,255,0.05)]' 
                     : 'text-neutral-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -58,7 +60,7 @@ const AdminLayout = () => {
         <div className="p-4 border-t border-white/5">
           <button 
             onClick={handleLogout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-red-500 hover:bg-red-500/10 transition-colors font-medium text-sm lg:text-base"
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-red-500 hover:bg-red-500/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm lg:text-base"
           >
             <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -95,9 +97,9 @@ const AdminLayout = () => {
                 key={item.name} 
                 to={item.path}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors font-medium text-sm ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 active:scale-[0.98] font-medium text-sm ${
                   isActive 
-                    ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20' 
+                    ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20 shadow-[0_4px_20px_rgba(0,229,255,0.05)]' 
                     : 'text-neutral-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -113,7 +115,7 @@ const AdminLayout = () => {
         <div className="p-4 border-t border-white/5">
           <button 
             onClick={handleLogout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-red-500 hover:bg-red-500/10 transition-colors font-medium text-sm"
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-red-500 hover:bg-red-500/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm"
           >
             <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import supabase from '../../supabaseClient';
 import VariationsModal from './VariationsModal';
 
@@ -84,6 +84,47 @@ const Catalog = () => {
     setIsSubmitting(true);
 
     try {
+      // 1. Validação de Nomes Duplicados ou Parecidos
+      const nomeFormatado = nome.trim().toLowerCase();
+      let hasExactMatch = false;
+      let similarNames = [];
+
+      produtos.forEach(p => {
+        if (editItem && p.id === editItem.id) return; // Ignora a si mesmo na edição
+        
+        const pNome = p.nome.trim().toLowerCase();
+        
+        if (pNome === nomeFormatado) {
+          hasExactMatch = true;
+        } else {
+          // Checagem de similaridade básica
+          const words1 = nomeFormatado.split(' ').filter(w => w.length > 2);
+          const words2 = pNome.split(' ').filter(w => w.length > 2);
+          const intersection = words1.filter(w => words2.includes(w));
+          
+          const isSubstring = (pNome.includes(nomeFormatado) && nomeFormatado.length > 5) || 
+                              (nomeFormatado.includes(pNome) && pNome.length > 5);
+                              
+          if (intersection.length >= 2 || isSubstring) {
+             similarNames.push(p.nome);
+          }
+        }
+      });
+
+      if (hasExactMatch) {
+        alert('ERRO: Já existe um produto cadastrado EXATAMENTE com esse nome no sistema. Adicione opções a ele em vez de criar um novo.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (similarNames.length > 0) {
+        const proceed = window.confirm(`ALERTA: Encontramos produtos com nomes muito parecidos no sistema:\n\n- ${similarNames.slice(0,3).join('\n- ')}\n\nTem certeza que deseja cadastrar esse produto mesmo assim?`);
+        if (!proceed) {
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
       let imagem_url = editItem ? editItem.imagem_url : '';
 
       if (imagemFile) {
@@ -103,13 +144,21 @@ const Catalog = () => {
 
       if (editItem) {
         await supabase.from('produtos').update(payload).eq('id', editItem.id);
+        closeModal();
+        fetchProducts();
       } else {
         payload.ativo = true;
-        await supabase.from('produtos').insert([payload]);
+        const { data: newProd, error: insertErr } = await supabase.from('produtos').insert([payload]).select().single();
+        
+        if (insertErr) throw insertErr;
+        
+        closeModal();
+        fetchProducts();
+        
+        // Automatically open the Variations modal for the new product
+        openVariationsModal(newProd);
       }
 
-      closeModal();
-      fetchProducts();
     } catch (err) {
       alert('Erro ao salvar produto: ' + err.message);
     } finally {
@@ -148,10 +197,25 @@ const Catalog = () => {
 
   const categoriasUnicas = Array.from(new Set(produtos.map(p => p.categoria))).filter(Boolean).sort();
 
-  const filteredProdutos = produtos.filter(p => 
-    p.nome.toLowerCase().includes(search.toLowerCase()) || 
-    p.categoria.toLowerCase().includes(search.toLowerCase())
-  );
+  const searchLower = search.toLowerCase();
+  const filteredProdutos = produtos.filter(p => {
+    const n = p.nome ? p.nome.toLowerCase() : '';
+    const c = p.categoria ? p.categoria.toLowerCase() : '';
+    const d = p.descricao ? p.descricao.toLowerCase() : '';
+    return n.includes(searchLower) || c.includes(searchLower) || d.includes(searchLower);
+  });
+
+  const groupedProdutos = filteredProdutos.reduce((acc, produto) => {
+    const cat = produto.categoria || 'SEM CATEGORIA';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(produto);
+    return acc;
+  }, {});
+
+  const sortedCategories = Object.keys(groupedProdutos).sort((a, b) => a.localeCompare(b));
+  sortedCategories.forEach(cat => {
+    groupedProdutos[cat].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  });
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -197,54 +261,63 @@ const Catalog = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {filteredProdutos.map((p) => (
-                    <tr key={p.id} className={`transition-all duration-300 ${deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50 hover:bg-white/2' : 'hover:bg-white/2'}`}>
-                      <td className="p-4">
-                        {p.imagem_url ? (
-                          <img src={p.imagem_url} alt={p.nome} className="w-12 h-12 object-cover rounded-md bg-surface-dark" loading="lazy" decoding="async" />
-                        ) : (
-                          <div className="w-12 h-12 bg-white/5 rounded-md flex items-center justify-center text-xs text-neutral-500">S/F</div>
-                        )}
-                      </td>
-                      <td className="p-4 font-bold text-white max-w-xs truncate" title={p.nome}>{p.nome}</td>
-                      <td className="p-4 text-sm text-neutral-400 uppercase">{p.categoria}</td>
-                      <td className="p-4">
-                        <div className="flex flex-col">
-                          <span className="font-bold text-cyan-neon">R$ {Number(p.valor).toFixed(2).replace('.', ',')}</span>
-                          {p.valor_promocional && (
-                            <span className="text-xs text-green-400">Promo: R$ {Number(p.valor_promocional).toFixed(2).replace('.', ',')}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-4 text-center">
-                        <button 
-                          onClick={() => handleToggleAtivo(p.id, p.ativo)}
-                          className={`inline-flex items-center px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${p.ativo ? 'bg-green-500/10 text-green-500 hover:bg-green-500/20' : 'bg-neutral-500/10 text-neutral-500 hover:bg-neutral-500/20'}`}
-                        >
-                          {p.ativo ? 'Em Estoque' : 'Esgotado'}
-                        </button>
-                      </td>
-                      <td className="p-4 text-right space-x-3">
-                        <button 
-                          onClick={() => openVariationsModal(p)}
-                          className="text-purple-electric hover:text-purple-400 transition-colors text-xs font-bold uppercase"
-                        >
-                          Opções
-                        </button>
-                        <button 
-                          onClick={() => openModal(p)}
-                          className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase"
-                        >
-                          Editar
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(p.id)}
-                          className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase"
-                        >
-                          Excluir
-                        </button>
-                      </td>
-                    </tr>
+                  {sortedCategories.map(categoria => (
+                    <React.Fragment key={categoria}>
+                      <tr className="bg-[#141414]">
+                        <td colSpan="6" className="p-4 font-bold font-display text-cyan-neon uppercase tracking-wider text-sm border-b border-white/5">
+                          {categoria}
+                        </td>
+                      </tr>
+                      {groupedProdutos[categoria].map((p) => (
+                        <tr key={p.id} className={`transition-all duration-300 ${deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50 hover:bg-white/2' : 'hover:bg-white/2'}`}>
+                          <td className="p-4">
+                            {p.imagem_url ? (
+                              <img src={p.imagem_url} alt={p.nome} className="w-12 h-12 object-cover rounded-md bg-surface-dark" loading="lazy" decoding="async" />
+                            ) : (
+                              <div className="w-12 h-12 bg-white/5 rounded-md flex items-center justify-center text-xs text-neutral-500">S/F</div>
+                            )}
+                          </td>
+                          <td className="p-4 font-bold text-white max-w-xs truncate" title={p.nome}>{p.nome}</td>
+                          <td className="p-4 text-sm text-neutral-400 uppercase">{p.categoria}</td>
+                          <td className="p-4">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-cyan-neon">R$ {Number(p.valor).toFixed(2).replace('.', ',')}</span>
+                              {p.valor_promocional && (
+                                <span className="text-xs text-green-400">Promo: R$ {Number(p.valor_promocional).toFixed(2).replace('.', ',')}</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            <button 
+                              onClick={() => handleToggleAtivo(p.id, p.ativo)}
+                              className={`inline-flex items-center px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${p.ativo ? 'bg-green-500/10 text-green-500 hover:bg-green-500/20' : 'bg-neutral-500/10 text-neutral-500 hover:bg-neutral-500/20'}`}
+                            >
+                              {p.ativo ? 'Em Estoque' : 'Esgotado'}
+                            </button>
+                          </td>
+                          <td className="p-4 text-right space-x-3">
+                            <button 
+                              onClick={() => openVariationsModal(p)}
+                              className="text-purple-electric hover:text-purple-400 transition-colors text-xs font-bold uppercase"
+                            >
+                              Opções
+                            </button>
+                            <button 
+                              onClick={() => openModal(p)}
+                              className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase"
+                            >
+                              Editar
+                            </button>
+                            <button 
+                              onClick={() => handleDelete(p.id)}
+                              className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase"
+                            >
+                              Excluir
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>
@@ -254,38 +327,47 @@ const Catalog = () => {
             </div>
 
             {/* Mobile Card View */}
-            <div className="md:hidden flex flex-col divide-y divide-white/5">
-              {filteredProdutos.map((p) => (
-                <div key={`mob-${p.id}`} className={`p-4 flex flex-col gap-3 transition-all duration-300 ${deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50' : ''}`}>
-                  <div className="flex items-center gap-4">
-                    {p.imagem_url ? (
-                      <img src={p.imagem_url} alt={p.nome} className="w-16 h-16 object-cover rounded-lg bg-surface-dark shrink-0" loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="w-16 h-16 bg-white/5 rounded-lg flex items-center justify-center text-xs text-neutral-500 shrink-0">S/F</div>
-                    )}
-                    <div className="flex flex-col flex-1 min-w-0">
-                      <h3 className="font-bold text-white text-base truncate" title={p.nome}>{p.nome}</h3>
-                      <span className="text-xs text-neutral-400 uppercase">{p.categoria}</span>
-                      <div className="mt-1 flex items-baseline gap-2">
-                        <span className="font-bold text-cyan-neon text-sm">R$ {Number(p.valor).toFixed(2).replace('.', ',')}</span>
-                        {p.valor_promocional && (
-                          <span className="text-[10px] text-green-400">Promo: R$ {Number(p.valor_promocional).toFixed(2).replace('.', ',')}</span>
-                        )}
-                      </div>
-                    </div>
+            <div className="md:hidden flex flex-col">
+              {sortedCategories.map(categoria => (
+                <div key={categoria} className="flex flex-col">
+                  <div className="bg-[#141414] p-3 border-y border-white/5 font-bold font-display text-cyan-neon uppercase tracking-wider text-xs sticky top-0 z-10 shadow-md">
+                    {categoria}
                   </div>
-                  <div className="flex items-center justify-between mt-1 pt-3 border-t border-white/5">
-                    <button 
-                      onClick={() => handleToggleAtivo(p.id, p.ativo)}
-                      className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${p.ativo ? 'bg-green-500/10 text-green-500' : 'bg-neutral-500/10 text-neutral-500'}`}
-                    >
-                      {p.ativo ? 'Estoque' : 'Esgotado'}
-                    </button>
-                    <div className="flex gap-3">
-                      <button onClick={() => openVariationsModal(p)} className="text-purple-electric hover:text-purple-400 transition-colors text-xs font-bold uppercase">Opções</button>
-                      <button onClick={() => openModal(p)} className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase">Editar</button>
-                      <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase">Excluir</button>
-                    </div>
+                  <div className="flex flex-col divide-y divide-white/5">
+                    {groupedProdutos[categoria].map((p) => (
+                      <div key={`mob-${p.id}`} className={`p-4 flex flex-col gap-3 transition-all duration-300 ${deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50' : ''}`}>
+                        <div className="flex items-center gap-4">
+                          {p.imagem_url ? (
+                            <img src={p.imagem_url} alt={p.nome} className="w-16 h-16 object-cover rounded-lg bg-surface-dark shrink-0" loading="lazy" decoding="async" />
+                          ) : (
+                            <div className="w-16 h-16 bg-white/5 rounded-lg flex items-center justify-center text-xs text-neutral-500 shrink-0">S/F</div>
+                          )}
+                          <div className="flex flex-col flex-1 min-w-0">
+                            <h3 className="font-bold text-white text-base truncate" title={p.nome}>{p.nome}</h3>
+                            <span className="text-xs text-neutral-400 uppercase">{p.categoria}</span>
+                            <div className="mt-1 flex items-baseline gap-2">
+                              <span className="font-bold text-cyan-neon text-sm">R$ {Number(p.valor).toFixed(2).replace('.', ',')}</span>
+                              {p.valor_promocional && (
+                                <span className="text-[10px] text-green-400">Promo: R$ {Number(p.valor_promocional).toFixed(2).replace('.', ',')}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between mt-1 pt-3 border-t border-white/5">
+                          <button 
+                            onClick={() => handleToggleAtivo(p.id, p.ativo)}
+                            className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${p.ativo ? 'bg-green-500/10 text-green-500' : 'bg-neutral-500/10 text-neutral-500'}`}
+                          >
+                            {p.ativo ? 'Estoque' : 'Esgotado'}
+                          </button>
+                          <div className="flex gap-3">
+                            <button onClick={() => openVariationsModal(p)} className="text-purple-electric hover:text-purple-400 transition-colors text-xs font-bold uppercase">Opções</button>
+                            <button onClick={() => openModal(p)} className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase">Editar</button>
+                            <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase">Excluir</button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -396,9 +478,16 @@ const Catalog = () => {
                 )}
               </div>
 
-              <button type="submit" disabled={isSubmitting} className="mt-6 w-full bg-cyan-neon text-eerie-black px-6 py-4 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors disabled:opacity-50">
-                {isSubmitting ? 'Salvando...' : 'Salvar Produto'}
-              </button>
+              <div className="pt-4 border-t border-white/10 mt-2">
+                {!editItem && (
+                  <p className="text-xs text-neutral-400 text-center mb-4">
+                    As opções do produto (ex: Sabores, Resistências) poderão ser adicionadas na <strong>próxima etapa</strong>, logo após salvar.
+                  </p>
+                )}
+                <button type="submit" disabled={isSubmitting} className="w-full bg-cyan-neon text-eerie-black px-6 py-4 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors disabled:opacity-50">
+                  {isSubmitting ? 'Salvando...' : editItem ? 'Salvar Alterações' : 'Salvar e Adicionar Opções'}
+                </button>
+              </div>
             </form>
           </div>
         </div>
