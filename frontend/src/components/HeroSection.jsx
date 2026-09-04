@@ -65,10 +65,10 @@ const HeroSection = () => {
   };
 
   return (
-    <section id="hero" ref={heroRef} className="hero-section min-h-[85dvh] md:min-h-dvh w-full flex flex-col justify-end md:justify-between px-4 md:px-5 pt-28 pb-6 md:pt-24 md:pb-8 relative z-10">
+    <section id="hero" ref={heroRef} className="hero-section min-h-[100svh] md:min-h-screen w-full flex flex-col justify-end md:justify-between px-4 md:px-5 pt-28 pb-6 md:pt-24 md:pb-8 relative z-10">
       
       {/* FIXED Background layer for Parallax */}
-      <div className="fixed top-0 left-0 w-full h-[100dvh] -z-10 bg-[#0A0A0A] overflow-hidden">
+      <div className="absolute md:fixed inset-0 md:inset-auto md:top-0 md:left-0 w-full h-full md:h-[100lvh] -z-10 bg-[#0A0A0A] overflow-hidden">
         
         {/* Desktop Images */}
         <div className="hidden md:block w-full h-full">
