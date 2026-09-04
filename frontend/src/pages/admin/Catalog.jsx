@@ -185,7 +185,7 @@ const Catalog = () => {
           <div className="flex-1">
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left whitespace-nowrap">
+              <table className="w-full text-left">
                 <thead>
                   <tr className="bg-white/5 border-b border-white/5 text-neutral-400 text-sm uppercase tracking-widest">
                     <th className="p-4 font-medium w-16">Foto</th>

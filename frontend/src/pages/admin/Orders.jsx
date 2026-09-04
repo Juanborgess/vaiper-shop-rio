@@ -104,7 +104,7 @@ const Orders = () => {
             <div className="flex-1">
               {/* Desktop Table */}
               <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left whitespace-nowrap">
+              <table className="w-full text-left">
                 <thead>
                   <tr className="bg-white/5 border-b border-white/5 text-neutral-400 text-xs md:text-sm uppercase tracking-widest">
                     <th className="p-4 font-medium">Cod</th>
