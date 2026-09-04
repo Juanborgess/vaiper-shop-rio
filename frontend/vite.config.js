@@ -9,12 +9,14 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Vaiper Shop Rio',
-        short_name: 'Vaiper',
-        description: 'Loja Premium de Pods Descartáveis',
+        name: 'Vaiper Admin',
+        short_name: 'VaiperAdmin',
+        description: 'Painel de Gestão da Vaiper Shop Rio',
         theme_color: '#0A0A0A',
         background_color: '#0A0A0A',
         display: 'standalone',
+        start_url: '/admin/dashboard',
+        scope: '/',
         icons: [
           {
             src: 'pwa-64x64.png',

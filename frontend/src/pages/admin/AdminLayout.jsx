@@ -8,14 +8,34 @@ const AdminLayout = () => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [showIosInstructions, setShowIosInstructions] = useState(false);
+  
+  // Detecção de iOS e Standalone (se já está instalado)
+  const isIos = () => {
+    const userAgent = window.navigator.userAgent.toLowerCase();
+    return /iphone|ipad|ipod/.test(userAgent);
+  };
+  
+  const isStandalone = () => {
+    return ('standalone' in window.navigator && window.navigator.standalone) || window.matchMedia('(display-mode: standalone)').matches;
+  };
+
+  const [showInstallBtn, setShowInstallBtn] = useState(false);
 
   useEffect(() => {
+    // Para Android/Desktop (quando o navegador permite instalar)
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
+      setShowInstallBtn(true);
     };
     
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    
+    // Para iOS (já que a Apple não dispara o evento beforeinstallprompt)
+    if (isIos() && !isStandalone()) {
+      setShowInstallBtn(true);
+    }
     
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -24,11 +44,16 @@ const AdminLayout = () => {
 
   const handleInstallClick = async () => {
     if (deferredPrompt) {
+      // Fluxo Android/Desktop
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
         setDeferredPrompt(null);
+        setShowInstallBtn(false);
       }
+    } else if (isIos()) {
+      // Fluxo iOS (mostrar manual)
+      setShowIosInstructions(true);
     }
   };
 
@@ -57,7 +82,7 @@ const AdminLayout = () => {
           <h1 className="font-display font-black text-2xl uppercase tracking-wider">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
-          {deferredPrompt && (
+          {showInstallBtn && (
             <button 
               onClick={handleInstallClick}
               className="bg-linear-to-r from-cyan-neon to-purple-electric text-black font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)]"
@@ -166,13 +191,13 @@ const AdminLayout = () => {
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
           <div className="flex items-center gap-3">
-            {deferredPrompt && (
+            {showInstallBtn && (
               <button 
                 onClick={handleInstallClick}
-                className="bg-cyan-neon text-eerie-black font-bold text-[10px] uppercase px-3 py-2 rounded-lg flex items-center gap-1 active:scale-95 transition-all"
+                className="bg-cyan-neon text-eerie-black font-bold text-[10px] uppercase px-3 py-2 rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-[0_0_10px_rgba(0,229,255,0.3)]"
               >
                 <Download size={14} />
-                App
+                Instalar App
               </button>
             )}
             <button 
@@ -189,6 +214,43 @@ const AdminLayout = () => {
           <Outlet />
         </main>
       </div>
+
+      {/* iOS Install Instructions Modal */}
+      {showIosInstructions && (
+        <div className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setShowIosInstructions(false)}>
+          <div className="bg-eerie-black border border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative mb-4 sm:mb-0" onClick={e => e.stopPropagation()}>
+            <button onClick={() => setShowIosInstructions(false)} className="absolute top-4 right-4 text-neutral-500 hover:text-white transition-colors"><X size={20}/></button>
+            
+            <h3 className="text-lg font-display font-black uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Download className="text-cyan-neon" size={24} />
+              Instalar no iPhone
+            </h3>
+            
+            <p className="text-sm text-neutral-300 mb-6 leading-relaxed">
+              Para usar o sistema como um aplicativo nativo no seu iPhone:
+            </p>
+            
+            <ol className="space-y-4 text-sm text-neutral-400 mb-8">
+              <li className="flex items-start gap-3">
+                <span className="flex items-center justify-center bg-white/10 text-white rounded-full w-6 h-6 shrink-0 font-bold text-xs">1</span>
+                <span>Toque no botão <strong>Compartilhar</strong> (o quadrado com uma seta para cima) na barra inferior do Safari.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="flex items-center justify-center bg-white/10 text-white rounded-full w-6 h-6 shrink-0 font-bold text-xs">2</span>
+                <span>Deslize a lista para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="flex items-center justify-center bg-white/10 text-white rounded-full w-6 h-6 shrink-0 font-bold text-xs">3</span>
+                <span>Toque em <strong>Adicionar</strong> no canto superior direito.</span>
+              </li>
+            </ol>
+            
+            <button onClick={() => setShowIosInstructions(false)} className="w-full bg-cyan-neon text-eerie-black font-bold uppercase tracking-widest text-sm py-3 rounded-xl hover:bg-cyan-400 transition-colors">
+              Entendi
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
