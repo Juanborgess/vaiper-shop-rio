@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 import ScrollToTop from './components/ScrollToTop';
 import ShopLayout from './pages/ShopLayout';
 import Home from './pages/Home';
@@ -21,6 +22,7 @@ import Schedule from './pages/admin/Schedule';
 
 function App() {
   return (
+    <HelmetProvider>
     <Router>
       <ScrollToTop />
       
@@ -50,6 +52,7 @@ function App() {
         </Route>
       </Routes>
     </Router>
+    </HelmetProvider>
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, MessageCircle, ShoppingBag, ShieldCheck, Zap } from 'lucide-react';
 import api from '../services/api';
 import useCartStore from '../store/cartStore';
@@ -168,6 +169,12 @@ const ProductDetails = () => {
 
   return (
     <div className="w-full bg-[#0A0A0A] min-h-screen pt-24 pb-20 relative z-10">
+      <Helmet>
+        <title>{product.nome} | Comprar Vape no RJ - Barra e Zona Sul</title>
+        <meta name="description" content={`Compre ${product.nome} original na Vaiper Shop Rio. Entrega expressa na Barra da Tijuca, Recreio, Zona Sul e Centro do RJ.`} />
+        <link rel="canonical" href={`https://vaiper-shop-rio.vercel.app/produto/${product.id}`} />
+      </Helmet>
+      
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Breadcrumb & Back Button */}

@@ -8,24 +8,51 @@
     <!-- PWA Meta Tags -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0A0A0A" />
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <!-- Anti-SEO: Bloquear indexadores -->
-    <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="description" content="Vaiper Shop Rio - As melhores tendências com os melhores preços. Entrega super rápida para todo o Rio de Janeiro." />
-    <meta name="keywords" content="Vaiper, Shop, Rio, Eletrônicos, Vestuário, Entrega, Moda" />
+    <!-- SEO Primário -->
+    <meta name="description" content="Vaiper Shop Rio - Maior Delivery de Pod Descartável e Vape do Rio de Janeiro. Entrega expressa na Barra da Tijuca e Zona Sul." />
+    <meta name="keywords" content="Vape RJ, Comprar Pod RJ, Pod Descartável Rio de Janeiro, Vape Barra da Tijuca, Vape Zona Sul, Entrega de Pod" />
     
     <!-- Open Graph (WhatsApp, Facebook, Instagram) -->
-    <meta property="og:title" content="Vaiper Shop Rio" />
-    <meta property="og:description" content="As melhores tendências com os melhores preços. Compre e receba no mesmo dia!" />
+    <meta property="og:title" content="Vaiper Shop Rio | Delivery de Vape e Pod no RJ" />
+    <meta property="og:description" content="Compre Vapes e Pods Descartáveis com entrega super rápida na Barra da Tijuca, Zona Sul e todo Rio de Janeiro." />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vaiper Shop Rio" />
     
     <!-- Google Fonts: Montserrat e Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     
-    <title>Vaiper Shop Rio</title>
+    <title>Vaiper Shop Rio | Delivery de Pod e Vape RJ - Barra e Zona Sul</title>
+    
+    <!-- Schema Markup LocalBusiness (Rio de Janeiro) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Vaiper Shop Rio",
+      "description": "Delivery rápido de Pods Descartáveis e Vapes no Rio de Janeiro. Especializado na Barra da Tijuca e Zona Sul.",
+      "url": "https://vaiper-shop-rio.vercel.app",
+      "telephone": "+5521984338537",
+      "areaServed": [
+        {
+          "@type": "City",
+          "name": "Rio de Janeiro"
+        },
+        {
+          "@type": "Place",
+          "name": "Barra da Tijuca"
+        },
+        {
+          "@type": "Place",
+          "name": "Zona Sul"
+        }
+      ],
+      "priceRange": "$$"
+    }
+    </script>
   </head>
   <body class="bg-eerie-black text-white font-inter selection:bg-cyan-neon selection:text-eerie-black antialiased">
     <div id="root"></div>

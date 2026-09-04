@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Rotas Estáticas -->
+  <url>
+    <loc>https://vaiper-shop-rio.vercel.app/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <!-- 
+    Nota: Quando o backend estiver servindo produtos na raiz do domínio, 
+    é recomendado usar um sitemap generator dinâmico ou criar um script de build
+    para gerar URLs dos produtos automaticamente.
+  -->
+</urlset>
