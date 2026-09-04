@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ShoppingBag, Menu, X, MessageCircle } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, MessageCircle, Download } from 'lucide-react';
 import useCartStore from '../store/cartStore';
 
 const Navbar = () => {
@@ -8,6 +8,30 @@ const Navbar = () => {
   const toggleCart = useCartStore(state => state.toggleCart);
   
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    }
+  };
 
   const handleLogoClick = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -44,6 +68,15 @@ const Navbar = () => {
               <img src="/images/LOGAMARCA_VAPIER_RIO - Fundo Transparente.png" alt="Vaiper Shop Rio" className="h-12 w-auto object-contain" />
             </Link>
             <div className="flex items-center gap-4">
+              {deferredPrompt && (
+                <button 
+                  onClick={handleInstallClick}
+                  className="bg-cyan-neon text-eerie-black text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 hover:scale-105 active:scale-95 transition-all mr-2"
+                >
+                  <Download size={14} />
+                  Baixar App
+                </button>
+              )}
               <button onClick={toggleCart} className="text-white hover:text-cyan-neon transition-colors relative group">
                 <ShoppingBag size={24} className="transition-all group-hover:text-cyan-neon" />
                 {cartItemsCount > 0 && (
@@ -77,6 +110,15 @@ const Navbar = () => {
 
             {/* Ações / Ícones */}
             <div className="flex items-center gap-8">
+              {deferredPrompt && (
+                <button 
+                  onClick={handleInstallClick}
+                  className="bg-linear-to-r from-cyan-neon to-purple-electric text-black font-bold text-sm px-4 py-2 rounded-full flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.3)]"
+                >
+                  <Download size={18} />
+                  Baixar App
+                </button>
+              )}
               <button onClick={(e) => scrollToSection(e, 'hero')} className="text-white hover:text-cyan-neon transition-colors" title="Buscar">
                 <Search size={26} />
               </button>
