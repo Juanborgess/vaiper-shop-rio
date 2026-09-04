@@ -1,12 +1,36 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import supabase from '../../supabaseClient';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Download } from 'lucide-react';
 
 const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    }
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -29,10 +53,19 @@ const AdminLayout = () => {
     <div className="min-h-screen bg-[#0A0A0A] flex text-white font-sans">
       {/* Desktop Sidebar */}
       <div className="w-64 bg-eerie-black border-r border-white/5 hidden md:flex flex-col">
-        <div className="p-6 border-b border-white/5">
+        <div className="p-6 border-b border-white/5 flex flex-col gap-4">
           <h1 className="font-display font-black text-2xl uppercase tracking-wider">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
+          {deferredPrompt && (
+            <button 
+              onClick={handleInstallClick}
+              className="bg-linear-to-r from-cyan-neon to-purple-electric text-black font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)]"
+            >
+              <Download size={16} />
+              Instalar App
+            </button>
+          )}
         </div>
         
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
@@ -132,12 +165,23 @@ const AdminLayout = () => {
           <h1 className="font-display font-black text-xl uppercase tracking-wider">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
-          <button 
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="p-2 text-zinc-400 hover:text-white bg-white/5 rounded-lg border border-white/10"
-          >
-            <Menu size={24} />
-          </button>
+          <div className="flex items-center gap-3">
+            {deferredPrompt && (
+              <button 
+                onClick={handleInstallClick}
+                className="bg-cyan-neon text-eerie-black font-bold text-[10px] uppercase px-3 py-2 rounded-lg flex items-center gap-1 active:scale-95 transition-all"
+              >
+                <Download size={14} />
+                App
+              </button>
+            )}
+            <button 
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="p-2 text-zinc-400 hover:text-white bg-white/5 rounded-lg border border-white/10"
+            >
+              <Menu size={24} />
+            </button>
+          </div>
         </div>
 
         {/* Content Outlet */}
