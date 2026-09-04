@@ -138,9 +138,9 @@ const ProductGrid = () => {
     if (navRef.current && activeCategory) {
       const activeBtn = navRef.current.querySelector(`button[data-category="${activeCategory.replace(/"/g, '\\"')}"]`);
       if (activeBtn) {
-        // scrollIntoView com inline: 'center' resolve perfeitamente o alinhamento 
-        // em containers com scroll horizontal sem precisar de cálculos complexos.
-        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        const container = navRef.current;
+        const scrollLeft = activeBtn.offsetLeft - (container.offsetWidth / 2) + (activeBtn.offsetWidth / 2);
+        container.scrollTo({ left: scrollLeft, behavior: 'smooth' });
       }
     }
   }, [activeCategory]);
