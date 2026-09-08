@@ -172,7 +172,7 @@ const ProductDetails = () => {
       <Helmet>
         <title>{product.nome} | Comprar Vape no RJ - Barra e Zona Sul</title>
         <meta name="description" content={`Compre ${product.nome} original na Vaiper Shop Rio. Entrega expressa na Barra da Tijuca, Recreio, Zona Sul e Centro do RJ.`} />
-        <link rel="canonical" href={`https://vaiper-shop-rio.vercel.app/produto/${product.id}`} />
+        <link rel="canonical" href={`https://www.vaipershoprio.com.br/produto/${product.id}`} />
       </Helmet>
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

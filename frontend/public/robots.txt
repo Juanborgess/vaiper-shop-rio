@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: https://vaiper-shop-rio.vercel.app/sitemap.xml
+Sitemap: https://www.vaipershoprio.com.br/sitemap.xml

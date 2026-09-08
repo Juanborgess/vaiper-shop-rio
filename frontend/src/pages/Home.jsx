@@ -10,7 +10,7 @@ const Home = () => {
       <Helmet>
         <title>Vaiper Shop Rio | Pod Descartável e Vape no RJ</title>
         <meta name="description" content="A maior loja de Vapes e Pods Descartáveis do Rio de Janeiro. Entrega rápida na Barra da Tijuca, Recreio, Zona Sul e Centro." />
-        <link rel="canonical" href="https://vaiper-shop-rio.vercel.app" />
+        <link rel="canonical" href="https://www.vaipershoprio.com.br" />
       </Helmet>
       <HeroSection />
       <IgniteHighlight />
