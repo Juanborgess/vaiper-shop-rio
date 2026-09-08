@@ -167,12 +167,50 @@ const ProductDetails = () => {
   const validationMsg = getValidationMessage();
   const totalPrice = product.valor + priceAddons;
 
+  // Schema Product estruturado para Google Rich Snippets
+  const productSchema = product ? {
+    "@context": "https://schema.org/",
+    "@type": "Product",
+    "name": product.nome,
+    "image": [product.imagem],
+    "description": product.descricao || `Compre ${product.nome} 100% original na Vaiper Shop Rio. Delivery expresso de Pod Descartável, Vape e Cigarro Eletrônico no Rio de Janeiro.`,
+    "sku": product.id,
+    "brand": {
+      "@type": "Brand",
+      "name": product.categoria || "Vaiper Shop Rio"
+    },
+    "offers": {
+      "@type": "Offer",
+      "url": `https://www.vaipershoprio.com.br/produto/${product.id}`,
+      "priceCurrency": "BRL",
+      "price": (product.valor_promocional || product.valor || 0).toFixed(2),
+      "priceValidUntil": "2027-12-31",
+      "itemCondition": "https://schema.org/NewCondition",
+      "availability": product.ativo !== false ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      "seller": {
+        "@type": "Organization",
+        "name": "Vaiper Shop Rio"
+      }
+    }
+  } : null;
+
   return (
     <div className="w-full bg-[#0A0A0A] min-h-screen pt-24 pb-20 relative z-10">
       <Helmet>
-        <title>{product.nome} | Comprar Vape no RJ - Barra e Zona Sul</title>
-        <meta name="description" content={`Compre ${product.nome} original na Vaiper Shop Rio. Entrega expressa na Barra da Tijuca, Recreio, Zona Sul e Centro do RJ.`} />
+        <title>{product.nome} Original no RJ | Delivery Rápido - Vaiper Shop Rio</title>
+        <meta name="description" content={`Compre ${product.nome} 100% original com entrega expressa no Rio de Janeiro. Pod Descartável, Vape e Cigarro Eletrônico na Barra da Tijuca, Recreio, Zona Sul e Centro. Peça já pelo WhatsApp!`} />
+        <meta name="keywords" content={`${product.nome}, comprar ${product.nome} rj, ${product.nome} barra da tijuca, pod descartavel ${product.categoria}, vape ${product.nome}, cigarro eletronico rj, vaper ${product.categoria}, delivery pod rj`} />
         <link rel="canonical" href={`https://www.vaipershoprio.com.br/produto/${product.id}`} />
+        <meta property="og:title" content={`${product.nome} Original | Vaiper Shop Rio`} />
+        <meta property="og:description" content={`Compre ${product.nome} original com entrega expressa no Rio de Janeiro. Barra, Recreio e Zona Sul.`} />
+        <meta property="og:image" content={product.imagem} />
+        <meta property="og:type" content="product" />
+        <meta property="og:url" content={`https://www.vaipershoprio.com.br/produto/${product.id}`} />
+        {productSchema && (
+          <script type="application/ld+json">
+            {JSON.stringify(productSchema)}
+          </script>
+        )}
       </Helmet>
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
