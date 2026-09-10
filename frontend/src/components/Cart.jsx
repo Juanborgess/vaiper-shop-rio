@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 const MINIMUM_ORDER_VALUE = 50.00;
-const WHATSAPP_NUMBER = "5521984338537"; // Conforme Roadmap
+const WHATSAPP_NUMBER = "5521967085812"; // Conforme Roadmap
 
 const Cart = () => {
   const { items, isOpen, closeCart, updateQuantity, removeItem, getSubtotal, clearCart } = useCartStore();

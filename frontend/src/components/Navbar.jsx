@@ -21,7 +21,7 @@ const Navbar = () => {
     if (id === 'top') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (id === 'whatsapp') {
-      window.open('https://wa.me/5521984338537', '_blank');
+      window.open('https://wa.me/5521967085812', '_blank');
     } else {
       const element = document.getElementById(id);
       if (element) {

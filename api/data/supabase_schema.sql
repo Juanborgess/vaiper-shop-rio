@@ -69,7 +69,7 @@ CREATE TABLE public.configuracoes_loja (
     id INT PRIMARY KEY DEFAULT 1,
     banner_primeira_compra_ativo BOOLEAN DEFAULT true,
     texto_banner VARCHAR DEFAULT 'Ganhe 10% OFF na sua primeira compra!',
-    chave_pix VARCHAR DEFAULT '21984338537'
+    chave_pix VARCHAR DEFAULT '21967085812'
 );
 
 -- ==========================================
