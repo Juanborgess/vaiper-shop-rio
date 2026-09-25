@@ -136,8 +136,8 @@ const HeroSection = () => {
             </span>
           </div>
 
-          {/* Título H1 */}
-          <h1 className="text-[2.25rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black font-display text-white text-center leading-[1.2] md:leading-[1.05] tracking-tighter w-full drop-shadow-2xl mb-3 md:mb-6 uppercase">
+          {/* Título H2 */}
+          <h2 className="text-[2.25rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black font-display text-white text-center leading-[1.2] md:leading-[1.05] tracking-tighter w-full drop-shadow-2xl mb-3 md:mb-6 uppercase">
             {heroPromos.length > 0 ? (
               <span dangerouslySetInnerHTML={{ __html: heroPromos[activeIndex]?.titulo?.replace(/\n/g, '<br/>') || '' }} />
             ) : (
@@ -146,7 +146,7 @@ const HeroSection = () => {
                 em até <span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-neon to-purple-electric">1 Hora</span> no Rio!
               </>
             )}
-          </h1>
+          </h2>
 
           {/* Subtítulo */}
           <p className="text-xs md:text-xl text-zinc-300 md:text-gray-200 text-center font-medium leading-relaxed max-w-[280px] sm:max-w-md md:max-w-3xl mx-auto mb-6 md:mb-10 drop-shadow-md">

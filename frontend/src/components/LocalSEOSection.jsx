@@ -57,12 +57,6 @@ const LocalSEOSection = () => {
 
   return (
     <section className="relative z-20 py-16 px-4 md:px-8 max-w-7xl mx-auto border-t border-white/5">
-      {/* Injeção de Schema FAQPage para SEO no Google */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
-
       {/* Grid de Diferenciais de Tráfego e Confiança */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
         <div className="bg-surface-dark/60 border border-white/5 p-6 rounded-2xl backdrop-blur-sm hover:border-cyan-neon/40 transition-all duration-300">
@@ -114,11 +108,11 @@ const LocalSEOSection = () => {
           <span>Cobertura Expressa no Rio de Janeiro</span>
         </div>
         <h2 className="text-2xl md:text-4xl font-display font-black text-white uppercase tracking-tight mb-4">
-          Onde Entregamos seu Pod no RJ
+          Bairros Atendidos com Entrega no Mesmo Dia
         </h2>
         <p className="text-zinc-400 text-sm md:text-base leading-relaxed max-w-3xl mb-8">
           A Vaiper Shop Rio conta com base de motoboys estratégicos cobrindo as principais zonas da capital fluminense. 
-          Confira alguns dos bairros atendidos com frete expresso:
+          Confira alguns dos bairros atendidos com frete expresso para Leblon, Ipanema, Copacabana, Gávea, São Conrado, Jardim Botânico, Olegário Maciel, Barra da Tijuca, Recreio dos Bandeirantes e Zona Sul RJ.
         </p>
 
         <div className="flex flex-wrap gap-2.5">
@@ -144,7 +138,7 @@ const LocalSEOSection = () => {
             Dúvidas Frequentes
           </div>
           <h2 className="text-2xl md:text-4xl font-display font-black text-white uppercase tracking-tight">
-            Perguntas sobre Delivery de Pod e Vape
+            Dúvidas Frequentes sobre Pedidos e Entregas
           </h2>
           <p className="text-zinc-400 text-sm md:text-base mt-2">
             Tudo o que você precisa saber sobre prazos, marcas, pagamento e atendimento no RJ.
@@ -182,63 +176,43 @@ const LocalSEOSection = () => {
         </div>
 
         {/* Categorias de Buscas Reais do Usuário no RJ (SEO Semântico Avançado) */}
-        <div className="mt-14 pt-10 border-t border-white/5 space-y-6">
-          <div className="text-center">
-            <h3 className="text-zinc-300 font-display font-bold text-sm md:text-base uppercase tracking-wider mb-1">
-              Como Nossos Clientes Encontram a Vaiper Shop no Rio de Janeiro
-            </h3>
-            <p className="text-zinc-500 text-xs">
-              Pesquisas frequentes de quem busca entrega rápida, originalidade e o melhor atendimento do RJ:
+        <div className="mt-14 pt-10 border-t border-white/5 space-y-8">
+          
+          <div className="text-center mb-8">
+            <h2 className="text-2xl md:text-3xl font-display font-black text-white uppercase tracking-tight mb-4">
+              Delivery Expresso via Motoboy no Rio de Janeiro
+            </h2>
+            <p className="text-zinc-400 text-sm md:text-base leading-relaxed max-w-3xl mx-auto">
+              Somos especialistas em <strong className="text-white">entrega rápida</strong> e <strong className="text-white">delivery de tabacaria</strong>. Se você quer <strong className="text-white">pedir pelo WhatsApp</strong> com um <strong className="text-white">motoboy expresso</strong> para <strong className="text-white">pronta entrega</strong>, o melhor lugar para <strong className="text-white">comprar no Leblon</strong> e em toda a Zona Sul é aqui.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
-            {/* Bloco 1: Buscas por Urgência e Local */}
-            <div className="bg-white/[0.02] border border-white/5 p-4 rounded-xl">
-              <h4 className="text-cyan-neon font-bold text-xs uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                <Clock size={14} /> Buscas de Urgência & Bairros
-              </h4>
-              <ul className="text-xs text-zinc-400 space-y-1.5">
-                <li>• onde comprar pod rj hoje pronta entrega</li>
-                <li>• delivery de vape barra da tijuca em 1h</li>
-                <li>• pod descartavel perto de mim rio de janeiro</li>
-                <li>• vape entrega rapida recreio dos bandeirantes</li>
-                <li>• pod copacabana, ipanema e leblon motoboy</li>
-                <li>• entrega de pod botafogo, flamengo e tijuca</li>
-                <li>• delivery de pod 24 horas rio de janeiro</li>
-              </ul>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 text-left">
+            <div className="bg-white/[0.02] border border-white/5 p-6 rounded-xl">
+              <h2 className="text-purple-electric font-display font-black text-lg md:text-xl uppercase tracking-tight mb-4">
+                Nossos Produtos: Sedas, Artigos de Tabacaria e Conveniência
+              </h2>
+              <h3 className="text-zinc-300 font-bold text-sm md:text-base uppercase tracking-wider mb-2">
+                Artigos Importados, Charutos, Isqueiros e Cuias
+              </h3>
+              <p className="text-xs md:text-sm text-zinc-400 leading-relaxed mb-4">
+                Além de <strong className="text-zinc-300">vape rio de janeiro</strong> e <strong className="text-zinc-300">pod descartável leblon</strong>, oferecemos um catálogo completo de <strong className="text-zinc-300">essências, juicers, sedas premium, piteiras, charutos, artigos de conveniência</strong> e muito mais. Tudo 100% autêntico e com disponibilidade imediata.
+              </p>
             </div>
 
-            {/* Bloco 2: Marcas e Produtos */}
-            <div className="bg-white/[0.02] border border-white/5 p-4 rounded-xl">
-              <h4 className="text-purple-electric font-bold text-xs uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                <Zap size={14} /> Marcas & Modelos Mais Procurados
-              </h4>
-              <ul className="text-xs text-zinc-400 space-y-1.5">
-                <li>• pod ignite v80 / v150 / v250 / v300 rj</li>
-                <li>• elfbar 10.000, 20.000 e 40.000 puffs rj</li>
-                <li>• cigarro eletronico recarregavel com refil</li>
-                <li>• essencia salt nicotine nasty juice e blvk</li>
-                <li>• nicotine pouches zyn 6mg e velo 20mg rj</li>
-                <li>• pod descartavel maskking 50.000 puffs</li>
-                <li>• caneta pod descartavel com visor digital</li>
-              </ul>
-            </div>
-
-            {/* Bloco 3: Sinônimos e Variações Populares */}
-            <div className="bg-white/[0.02] border border-white/5 p-4 rounded-xl">
-              <h4 className="text-green-400 font-bold text-xs uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                <Award size={14} /> Sinônimos & Termos Populares
-              </h4>
-              <ul className="text-xs text-zinc-400 space-y-1.5">
-                <li>• vaper rj / veip rj / veiper entrega</li>
-                <li>• vaporizador de essencia rio de janeiro</li>
-                <li>• comprar pod pelo whatsapp rj</li>
-                <li>• tabacaria delivery barra e zona sul rj</li>
-                <li>• loja de cigarro eletronico confiavel rj</li>
-                <li>• sedas raw, piteiras e dichavador rj</li>
-                <li>• narguile, carvao e essencias rio de janeiro</li>
-              </ul>
+            <div className="bg-white/[0.02] border border-white/5 p-6 rounded-xl">
+              <h2 className="text-cyan-neon font-display font-black text-lg md:text-xl uppercase tracking-tight mb-4">
+                Loja Física no Leblon e Retirada Expressa
+              </h2>
+              <h3 className="text-zinc-300 font-bold text-sm md:text-base uppercase tracking-wider mb-2">
+                Entrega rápida em Leblon, Ipanema e Copacabana
+              </h3>
+              <h3 className="text-zinc-300 font-bold text-sm md:text-base uppercase tracking-wider mb-4">
+                Atendimento para Barra da Tijuca e Recreio dos Bandeirantes
+              </h3>
+              <p className="text-xs md:text-sm text-zinc-400 leading-relaxed">
+                Nossa operação logística garante agilidade na Zona Sul e Zona Oeste. Peça de forma segura e receba seus produtos no conforto de sua casa com a garantia da Vaiper Shop Rio.
+              </p>
             </div>
           </div>
         </div>
