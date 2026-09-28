@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import supabase from '../supabaseClient';
 import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
