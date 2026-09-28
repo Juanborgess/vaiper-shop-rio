@@ -363,40 +363,37 @@ const Catalog = () => {
         ) : (
           <div className="flex-1">
             <DragDropContext onDragEnd={handleDragEnd}>
-              {/* Desktop Table View */}
+              {/* Desktop Grid View (Replaces Table to fix Drag & Drop offset bug) */}
               <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="bg-white/5 border-b border-white/5 text-neutral-400 text-sm uppercase tracking-widest">
-                      <th className="p-4 font-medium w-10"></th>
-                      <th className="p-4 font-medium w-16">Foto</th>
-                      <th className="p-4 font-medium">Nome</th>
-                      <th className="p-4 font-medium">Categoria</th>
-                      <th className="p-4 font-medium">Preço (R$)</th>
-                      <th className="p-4 font-medium text-center">Estoque</th>
-                      <th className="p-4 font-medium text-right">Ações</th>
-                    </tr>
-                  </thead>
+                <div className="min-w-[900px] flex flex-col text-left">
+                  {/* Header */}
+                  <div className="grid grid-cols-[50px_80px_2.5fr_1.5fr_1.5fr_120px_200px] items-center bg-white/5 border-b border-white/5 text-neutral-400 text-sm uppercase tracking-widest">
+                    <div className="p-4 font-medium"></div>
+                    <div className="p-4 font-medium">Foto</div>
+                    <div className="p-4 font-medium">Nome</div>
+                    <div className="p-4 font-medium">Categoria</div>
+                    <div className="p-4 font-medium">Preço (R$)</div>
+                    <div className="p-4 font-medium text-center">Estoque</div>
+                    <div className="p-4 font-medium text-right">Ações</div>
+                  </div>
                   
                   {sortedCategories.map(categoria => (
                     <Droppable key={`desktop-${categoria}`} droppableId={categoria}>
                       {(provided) => (
-                        <tbody ref={provided.innerRef} {...provided.droppableProps} className="divide-y divide-white/5">
-                          <tr className="bg-[#141414]">
-                            <td colSpan="7" className="p-4 font-bold font-display text-cyan-neon uppercase tracking-wider text-sm border-b border-white/5">
-                              {categoria}
-                            </td>
-                          </tr>
+                        <div ref={provided.innerRef} {...provided.droppableProps} className="flex flex-col divide-y divide-white/5">
+                          <div className="bg-[#141414] p-4 font-bold font-display text-cyan-neon uppercase tracking-wider text-sm border-b border-white/5">
+                            {categoria}
+                          </div>
                           
                           {groupedProdutos[categoria].map((p, index) => (
                             <Draggable key={p.id} draggableId={p.id} index={index} isDragDisabled={isSearchActive}>
                               {(provided, snapshot) => (
-                                <tr 
+                                <div 
                                   ref={provided.innerRef} 
                                   {...provided.draggableProps}
-                                  className={`transition-colors ${snapshot.isDragging ? 'bg-white/10 shadow-[0_0_15px_rgba(0,229,255,0.1)]' : deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50 hover:bg-white/2' : 'hover:bg-white/2'}`}
+                                  className={`grid grid-cols-[50px_80px_2.5fr_1.5fr_1.5fr_120px_200px] items-center transition-colors ${snapshot.isDragging ? 'bg-white/10 shadow-[0_0_15px_rgba(0,229,255,0.1)] z-50 rounded-lg border border-cyan-neon/30' : deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50 hover:bg-white/2' : 'hover:bg-white/2'}`}
                                 >
-                                  <td className="p-4">
+                                  <div className="p-4 flex items-center justify-center">
                                     <div 
                                       {...provided.dragHandleProps} 
                                       className={`p-1 rounded transition-colors ${isSearchActive ? 'text-neutral-700 cursor-not-allowed' : 'text-neutral-500 hover:text-white cursor-grab active:cursor-grabbing hover:bg-white/5'}`}
@@ -404,33 +401,33 @@ const Catalog = () => {
                                     >
                                       <GripVertical size={18} />
                                     </div>
-                                  </td>
-                                  <td className="p-4">
+                                  </div>
+                                  <div className="p-4 flex items-center">
                                     {p.imagem_url ? (
                                       <img src={p.imagem_url} alt={p.nome} className="w-12 h-12 object-cover rounded-md bg-surface-dark" loading="lazy" decoding="async" />
                                     ) : (
                                       <div className="w-12 h-12 bg-white/5 rounded-md flex items-center justify-center text-xs text-neutral-500">S/F</div>
                                     )}
-                                  </td>
-                                  <td className="p-4 font-bold text-white max-w-xs truncate" title={p.nome}>{p.nome}</td>
-                                  <td className="p-4 text-sm text-neutral-400 uppercase">{p.categoria}</td>
-                                  <td className="p-4">
+                                  </div>
+                                  <div className="p-4 font-bold text-white max-w-xs truncate" title={p.nome}>{p.nome}</div>
+                                  <div className="p-4 text-sm text-neutral-400 uppercase truncate" title={p.categoria}>{p.categoria}</div>
+                                  <div className="p-4">
                                     <div className="flex flex-col">
                                       <span className="font-bold text-cyan-neon">R$ {Number(p.valor).toFixed(2).replace('.', ',')}</span>
                                       {p.valor_promocional && (
                                         <span className="text-xs text-green-400">Promo: R$ {Number(p.valor_promocional).toFixed(2).replace('.', ',')}</span>
                                       )}
                                     </div>
-                                  </td>
-                                  <td className="p-4 text-center">
+                                  </div>
+                                  <div className="p-4 flex items-center justify-center">
                                     <button 
                                       onClick={() => handleToggleAtivo(p.id, p.ativo)}
                                       className={`inline-flex items-center px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${p.ativo ? 'bg-green-500/10 text-green-500 hover:bg-green-500/20' : 'bg-neutral-500/10 text-neutral-500 hover:bg-neutral-500/20'}`}
                                     >
                                       {p.ativo ? 'Em Estoque' : 'Esgotado'}
                                     </button>
-                                  </td>
-                                  <td className="p-4 text-right space-x-3">
+                                  </div>
+                                  <div className="p-4 flex items-center justify-end space-x-3">
                                     <button 
                                       onClick={() => openVariationsModal(p)}
                                       className="text-purple-electric hover:text-purple-400 transition-colors text-xs font-bold uppercase"
@@ -449,25 +446,21 @@ const Catalog = () => {
                                     >
                                       Excluir
                                     </button>
-                                  </td>
-                                </tr>
+                                  </div>
+                                </div>
                               )}
                             </Draggable>
                           ))}
                           {provided.placeholder}
-                        </tbody>
+                        </div>
                       )}
                     </Droppable>
                   ))}
                   
                   {filteredProdutos.length === 0 && (
-                    <tbody>
-                      <tr>
-                        <td colSpan="7" className="p-8 text-center text-neutral-500 text-sm">Nenhum produto encontrado.</td>
-                      </tr>
-                    </tbody>
+                    <div className="p-8 text-center text-neutral-500 text-sm">Nenhum produto encontrado.</div>
                   )}
-                </table>
+                </div>
               </div>
 
               {/* Mobile Card View */}
