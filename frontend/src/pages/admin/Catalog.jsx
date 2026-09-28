@@ -588,14 +588,33 @@ const Catalog = () => {
               </div>
 
               <div className="pt-4 border-t border-white/10 mt-2">
-                {!editItem && (
-                  <p className="text-xs text-neutral-400 text-center mb-4">
-                    As opções do produto (ex: Sabores, Resistências) poderão ser adicionadas na <strong>próxima etapa</strong>, logo após salvar.
-                  </p>
+                {!editItem ? (
+                  <>
+                    <p className="text-xs text-neutral-400 text-center mb-4">
+                      As opções do produto (ex: Sabores, Resistências) poderão ser adicionadas na <strong>próxima etapa</strong>, logo após salvar.
+                    </p>
+                    <button type="submit" disabled={isSubmitting} className="w-full bg-cyan-neon text-eerie-black px-6 py-4 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors disabled:opacity-50">
+                      {isSubmitting ? 'Salvando...' : 'Salvar e Adicionar Opções'}
+                    </button>
+                  </>
+                ) : (
+                  <div className="flex flex-col md:flex-row gap-4 mt-2">
+                    <button 
+                      type="button" 
+                      onClick={() => openVariationsModal(editItem)} 
+                      className="w-full md:w-1/2 border border-purple-electric/50 text-purple-electric px-6 py-4 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-purple-electric hover:text-white transition-colors flex items-center justify-center gap-2"
+                    >
+                      Gerenciar Opções (Sabores)
+                    </button>
+                    <button 
+                      type="submit" 
+                      disabled={isSubmitting} 
+                      className="w-full md:w-1/2 bg-cyan-neon text-eerie-black px-6 py-4 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors disabled:opacity-50"
+                    >
+                      {isSubmitting ? 'Salvando...' : 'Salvar Alterações'}
+                    </button>
+                  </div>
                 )}
-                <button type="submit" disabled={isSubmitting} className="w-full bg-cyan-neon text-eerie-black px-6 py-4 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors disabled:opacity-50">
-                  {isSubmitting ? 'Salvando...' : editItem ? 'Salvar Alterações' : 'Salvar e Adicionar Opções'}
-                </button>
               </div>
             </form>
           </div>
