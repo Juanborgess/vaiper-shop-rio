@@ -9,19 +9,19 @@ const Home = () => {
   return (
     <>
       <Helmet>
-        <title>Vaiper Shop Rio | Tabacaria & Entrega Rápida na Zona Sul e Barra RJ</title>
-        <meta name="description" content="Tabacaria e conveniência com entrega expressa via motoboy no Leblon, Ipanema, Copacabana, Barra e Recreio. Peça pelo WhatsApp e receba em minutos!" />
+        <title>Vaiper Shop Rio | Pod Descartável, Vape e Tabacaria Delivery RJ</title>
+        <meta name="description" content="Delivery expresso de Pod Descartável, Vape, Nic Salt, Essências e Tabacaria no Rio de Janeiro. Compre Ignite, Elfbar, Waka, Zyn com entrega rápida (Barra, Recreio e Zona Sul)!" />
         <link rel="canonical" href="https://vaipershoprio.com.br/" />
-        <meta property="og:title" content="Vaiper Shop Rio | Tabacaria & Delivery Zona Sul e Barra" />
-        <meta property="og:description" content="Entrega rápida via motoboy de tabacaria, sedas e conveniência em todo o Rio de Janeiro. Faça seu pedido!" />
+        <meta property="og:title" content="Vaiper Shop Rio | Pod Descartável e Tabacaria Delivery RJ" />
+        <meta property="og:description" content="O melhor delivery de Pods, Vapes e Tabacaria do Rio. Marcas top: Ignite, Elfbar, Zyn. Entrega rápida via motoboy na Zona Sul e Barra da Tijuca!" />
         <meta property="og:url" content="https://vaipershoprio.com.br/" />
         <meta property="og:image" content="https://vaipershoprio.com.br/images/banner-compartilhamento.jpg" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Vaiper Shop Rio | Tabacaria & Entrega Rápida na Zona Sul e Barra RJ" />
-        <meta name="twitter:description" content="Tabacaria e conveniência com entrega expressa via motoboy no Leblon, Ipanema, Copacabana, Barra e Recreio." />
+        <meta name="twitter:title" content="Vaiper Shop Rio | Pod Descartável e Tabacaria Delivery RJ" />
+        <meta name="twitter:description" content="O melhor delivery de Pods, Vapes e Tabacaria do Rio. Marcas top: Ignite, Elfbar, Zyn. Entrega a jato!" />
         <meta name="twitter:image" content="https://vaipershoprio.com.br/images/banner-compartilhamento.jpg" />
       </Helmet>
-      <h1 className="sr-only">Vaiper Shop Rio: Tabacaria e Entrega Rápida na Zona Sul e Barra</h1>
+      <h1 className="sr-only">Vaiper Shop Rio: Delivery de Pod Descartável, Vape e Tabacaria no Rio de Janeiro</h1>
       <HeroSection />
       <IgniteHighlight />
       <ProductGrid />
