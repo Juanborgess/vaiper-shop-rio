@@ -1,8 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import supabase from '../../supabaseClient';
-import { Menu, X, Download, BellRing } from 'lucide-react';
+import { Menu, X, Download, BellRing, Volume2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+
+// Instância global para burlar o bloqueio de autoplay do navegador
+let globalAudioCtx = null;
+const initAudioContext = () => {
+  if (!globalAudioCtx) {
+    globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (globalAudioCtx.state === 'suspended') {
+    globalAudioCtx.resume();
+  }
+};
 
 const AdminLayout = () => {
   const location = useLocation();
@@ -43,6 +54,16 @@ const AdminLayout = () => {
     };
   }, []);
 
+  // Forçar inicialização do áudio no primeiro clique do usuário na tela
+  useEffect(() => {
+    window.addEventListener('click', initAudioContext, { once: true });
+    window.addEventListener('touchstart', initAudioContext, { once: true });
+    return () => {
+      window.removeEventListener('click', initAudioContext);
+      window.removeEventListener('touchstart', initAudioContext);
+    };
+  }, []);
+
   // Solicitar permissão de notificação nativa
   useEffect(() => {
     if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
@@ -54,24 +75,35 @@ const AdminLayout = () => {
   useEffect(() => {
     const playNotificationSound = () => {
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
+        if (!globalAudioCtx) return;
+        if (globalAudioCtx.state === 'suspended') globalAudioCtx.resume();
+
+        // Acorde agradável (Arpejo)
+        const playNote = (freq, startTime, duration) => {
+          const osc = globalAudioCtx.createOscillator();
+          const gain = globalAudioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(globalAudioCtx.destination);
+          
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, startTime);
+          
+          gain.gain.setValueAtTime(0, startTime);
+          gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+          
+          osc.start(startTime);
+          osc.stop(startTime + duration);
+        };
+
+        const now = globalAudioCtx.currentTime;
+        playNote(523.25, now, 0.4);        // Dó
+        playNote(659.25, now + 0.15, 0.4); // Mi
+        playNote(783.99, now + 0.3, 0.6);  // Sol
+        playNote(1046.50, now + 0.45, 1.0);// Dó agudo
         
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Nota lá (A5)
-        oscillator.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5); // Efeito de queda suave
-        
-        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
-        
-        oscillator.start();
-        oscillator.stop(audioCtx.currentTime + 0.5);
       } catch (err) {
-        console.log('Áudio bloqueado pelo navegador até primeira interação.');
+        console.log('Áudio bloqueado ou falhou.');
       }
     };
 
