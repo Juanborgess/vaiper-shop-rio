@@ -43,6 +43,13 @@ const AdminLayout = () => {
     };
   }, []);
 
+  // Solicitar permissão de notificação nativa
+  useEffect(() => {
+    if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+      Notification.requestPermission();
+    }
+  }, []);
+
   // Escutar novos pedidos em tempo real (Alerta Sonoro)
   useEffect(() => {
     const playNotificationSound = () => {
@@ -72,6 +79,15 @@ const AdminLayout = () => {
       .channel('admin-orders-alert')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pedidos' }, (payload) => {
         playNotificationSound();
+        
+        // Disparar notificação nativa do Windows/Mac/Android se permitido
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('Novo Pedido na Vaiper!', {
+            body: `Pedido #${String(payload.new.codigo_pedido).padStart(4, '0')} de R$ ${Number(payload.new.total).toFixed(2).replace('.', ',')}`,
+            icon: '/pwa-192x192.png'
+          });
+        }
+
         toast.custom((t) => (
           <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-eerie-black border border-cyan-neon/30 shadow-2xl rounded-xl pointer-events-auto flex ring-1 ring-black ring-opacity-5`}>
             <div className="flex-1 w-0 p-4">
