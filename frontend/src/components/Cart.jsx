@@ -244,8 +244,11 @@ const Cart = () => {
       text += `*TOTAL A PAGAR: R$ ${totalGeral.toFixed(2).replace('.', ',')}*\n\n`;
       text += `*Forma de Pagamento:* ${formData.pagamento}`;
       if (formData.pagamento === 'DINHEIRO' && formData.troco) {
-        text += ` (Troco para R$ ${formData.troco})`;
+        text += ` (Troco para R$ ${formData.troco})\n\n`;
+      } else {
+        text += `\n\n`;
       }
+      text += `*Acompanhe seu pedido pelo site usando o código:* ${codigoPedido}`;
 
       const encodedText = encodeURIComponent(text);
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
@@ -253,6 +256,7 @@ const Cart = () => {
       window.open(url, '_blank');
       clearCart();
       closeAndResetCart();
+      navigate(`/rastreio?codigo=${codigoPedido}`);
     } catch (error) {
       console.error("Erro ao fechar pedido:", error);
       alert("Houve um erro ao processar seu pedido. Tente novamente.");

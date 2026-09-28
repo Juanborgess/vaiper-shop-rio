@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import supabase from '../../supabaseClient';
-import { Menu, X, Download } from 'lucide-react';
+import { Menu, X, Download, BellRing } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const AdminLayout = () => {
   const location = useLocation();
@@ -41,6 +42,70 @@ const AdminLayout = () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, []);
+
+  // Escutar novos pedidos em tempo real (Alerta Sonoro)
+  useEffect(() => {
+    const playNotificationSound = () => {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Nota lá (A5)
+        oscillator.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5); // Efeito de queda suave
+        
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
+        
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.5);
+      } catch (err) {
+        console.log('Áudio bloqueado pelo navegador até primeira interação.');
+      }
+    };
+
+    const channel = supabase
+      .channel('admin-orders-alert')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pedidos' }, (payload) => {
+        playNotificationSound();
+        toast.custom((t) => (
+          <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-eerie-black border border-cyan-neon/30 shadow-2xl rounded-xl pointer-events-auto flex ring-1 ring-black ring-opacity-5`}>
+            <div className="flex-1 w-0 p-4">
+              <div className="flex items-start">
+                <div className="flex-shrink-0 pt-0.5">
+                  <BellRing className="h-10 w-10 text-cyan-neon animate-bounce" />
+                </div>
+                <div className="ml-3 flex-1">
+                  <p className="text-sm font-bold text-white uppercase tracking-wider">
+                    Novo Pedido Recebido!
+                  </p>
+                  <p className="mt-1 text-sm text-neutral-400">
+                    Pedido <span className="font-bold text-white">#{String(payload.new.codigo_pedido).padStart(4, '0')}</span> de R$ {Number(payload.new.total).toFixed(2).replace('.', ',')}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="flex border-l border-white/5">
+              <button
+                onClick={() => { toast.dismiss(t.id); navigate('/admin/orders'); }}
+                className="w-full border border-transparent rounded-none rounded-r-xl p-4 flex items-center justify-center text-sm font-bold text-cyan-neon hover:text-cyan-400 focus:outline-none"
+              >
+                Ver
+              </button>
+            </div>
+          </div>
+        ), { duration: 8000 });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [navigate]);
 
   const handleInstallClick = async () => {
     if (deferredPrompt) {

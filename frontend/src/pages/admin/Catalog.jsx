@@ -66,11 +66,24 @@ const Catalog = () => {
     if (window.confirm('Tem certeza que deseja excluir este produto?')) {
       setDeletingId(id);
       await new Promise(r => setTimeout(r, 350));
+      
+      const prodToDelete = produtos.find(p => p.id === id);
+      
       const { error } = await supabase.from('produtos').delete().eq('id', id);
       setDeletingId(null);
+      
       if (error) {
         alert('Não foi possível excluir o produto. Ele provavelmente já faz parte de um pedido existente. Por favor, desative-o clicando no botão "Em Estoque".');
       } else {
+        // Delete image from storage if exists
+        if (prodToDelete && prodToDelete.imagem_url) {
+          try {
+            const fileName = prodToDelete.imagem_url.split('/').pop();
+            await supabase.storage.from('produtos').remove([fileName]);
+          } catch (e) {
+            console.error("Erro ao deletar imagem antiga do storage:", e);
+          }
+        }
         fetchData();
       }
     }
@@ -124,6 +137,16 @@ const Catalog = () => {
 
       if (imagemFile) {
         imagem_url = await uploadImage(imagemFile);
+        
+        // Se já existia uma imagem antiga, vamos apagá-la do storage para otimizar espaço
+        if (editItem && editItem.imagem_url) {
+          try {
+            const oldFileName = editItem.imagem_url.split('/').pop();
+            await supabase.storage.from('produtos').remove([oldFileName]);
+          } catch (e) {
+            console.error("Erro ao limpar imagem antiga:", e);
+          }
+        }
       }
 
       const catObj = categoriasLista.find(c => c.nome === categoria);

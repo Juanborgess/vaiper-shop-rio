@@ -1,31 +1,32 @@
 import React, { useState } from 'react';
 import supabase from '../supabaseClient';
 import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
 const OrderTracking = () => {
-  const [orderCode, setOrderCode] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialCode = searchParams.get('codigo') || '';
+  const [orderCode, setOrderCode] = useState(initialCode);
   const [orderData, setOrderData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    if (!orderCode.trim()) return;
+  const performSearch = async (code) => {
+    if (!code.trim()) return;
 
     setLoading(true);
     setError('');
     setOrderData(null);
 
     try {
-      const { data, error } = await supabase
+      const { data, err } = await supabase
         .from('pedidos')
         .select('*, motoboys(nome, telefone)')
-        .eq('codigo_pedido', orderCode.trim().toUpperCase())
+        .eq('codigo_pedido', code.trim().toUpperCase())
         .single();
 
-      if (error || !data) {
+      if (err || !data) {
         setError('Pedido não encontrado. Verifique o código e tente novamente.');
       } else {
         setOrderData(data);
@@ -35,6 +36,18 @@ const OrderTracking = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    if (initialCode) {
+      performSearch(initialCode);
+    }
+  }, [initialCode]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    performSearch(orderCode);
+
   };
 
   const getStatusIndex = (status) => {
