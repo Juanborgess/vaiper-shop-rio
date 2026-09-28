@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, MessageCircle, ShoppingBag, ShieldCheck, Zap } from 'lucide-react';
 import api from '../services/api';
 import useCartStore from '../store/cartStore';
+import toast from 'react-hot-toast';
 
 const ProductDetails = () => {
   const { id } = useParams();
@@ -145,6 +146,7 @@ const ProductDetails = () => {
     }
 
     addItem(finalProduct, cartVariations, quantity, observation);
+    toast.success('Produto adicionado ao carrinho!');
   };
 
   if (loading) {

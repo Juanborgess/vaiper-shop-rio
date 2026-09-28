@@ -3,6 +3,7 @@ import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User
 import useCartStore from '../store/cartStore';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import toast from 'react-hot-toast';
 
 const MINIMUM_ORDER_VALUE = 50.00;
 const WHATSAPP_NUMBER = "5521967085812"; // Conforme Roadmap
@@ -162,8 +163,11 @@ const Cart = () => {
       const response = await api.get(`/coupons/validate?code=${cupomInput.trim().toUpperCase()}`);
       setCupomAtivo(response.data);
       setCupomInput('');
+      toast.success('Cupom aplicado com sucesso!');
     } catch (error) {
-      setCupomError(error.response?.data?.error || 'Cupom inví¡lido');
+      const errMsg = error.response?.data?.error || 'Cupom inválido';
+      setCupomError(errMsg);
+      toast.error(errMsg);
     } finally {
       setCupomLoading(false);
     }
@@ -172,6 +176,7 @@ const Cart = () => {
   const removeCoupon = () => {
     setCupomAtivo(null);
     setCupomError('');
+    toast('Cupom removido.', { icon: '🗑️' });
   };
 
   const sendOrderToWhatsApp = async (e) => {
@@ -260,15 +265,20 @@ const Cart = () => {
     <>
       <div className="flex-1 overflow-y-auto p-5 md:p-6 space-y-4 md:space-y-6 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-[100dvh] text-center text-zinc-500">
-            <ShoppingBag size={80} className="mb-6 opacity-20" />
-            <p className="text-xl md:text-2xl font-display font-bold text-white mb-3">Sua sacola estí¡ vazia</p>
-            <p className="text-sm md:text-base">Adicione produtos incrí­veis para continuar.</p>
+          <div className="flex flex-col items-center justify-center h-[100dvh] text-center text-zinc-500 animate-in fade-in zoom-in duration-500">
+            <div className="relative mb-8">
+              <div className="absolute inset-0 bg-cyan-neon/20 blur-3xl rounded-full"></div>
+              <ShoppingBag size={100} className="relative z-10 text-cyan-neon drop-shadow-[0_0_15px_rgba(0,229,255,0.5)] opacity-80" strokeWidth={1.5} />
+            </div>
+            <p className="text-2xl md:text-3xl font-display font-black text-white mb-4 tracking-wider uppercase">Vazio por aqui...</p>
+            <p className="text-sm md:text-base text-zinc-400 max-w-[250px] mx-auto mb-10">
+              Parece que seu carrinho está muito leve. Que tal adicionar alguns pods?
+            </p>
             <button 
               onClick={() => { closeAndResetCart(); navigate('/'); }}
-              className="mt-8 text-cyan-neon font-bold uppercase tracking-wider text-sm md:text-base hover:underline"
+              className="bg-cyan-neon text-eerie-black font-bold uppercase tracking-widest text-sm md:text-base px-8 py-4 rounded-full hover:bg-cyan-400 transition-colors shadow-[0_0_20px_rgba(0,229,255,0.3)] hover:shadow-[0_0_30px_rgba(0,229,255,0.5)] flex items-center gap-2"
             >
-              Continuar Comprando
+              Explorar Catálogo <ArrowRight size={18} />
             </button>
           </div>
         ) : (

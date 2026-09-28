@@ -64,10 +64,10 @@ const Navbar = () => {
           {/* Visão Desktop */}
           <div className="hidden md:flex justify-between items-center w-full">
             
-            <div className="flex items-center gap-10 font-body font-medium text-base lg:text-lg text-gray-300">
+            <div className="flex items-center gap-6 font-body font-medium text-sm lg:text-base text-gray-300">
               <a href="#" onClick={(e) => scrollToSection(e, 'top')} className="hover:text-cyan-neon transition-colors">Início</a>
               <a href="#" onClick={(e) => scrollToSection(e, 'catalogo')} className="hover:text-cyan-neon transition-colors">Catálogo</a>
-              <a href="#" onClick={(e) => scrollToSection(e, 'whatsapp')} className="hover:text-cyan-neon transition-colors">Contato</a>
+              <Link to="/rastreio" className="hover:text-cyan-neon transition-colors flex items-center gap-2 border border-white/10 px-3 py-1.5 rounded-full hover:border-cyan-neon/30">Rastrear</Link>
             </div>
 
             {/* Logo */}
@@ -104,6 +104,7 @@ const Navbar = () => {
         <div className="flex flex-col gap-8 text-2xl font-display font-bold text-white">
           <a href="#" onClick={(e) => scrollToSection(e, 'top')} className="hover:text-cyan-neon transition-colors border-b border-white/10 pb-4">Início</a>
           <a href="#" onClick={(e) => scrollToSection(e, 'catalogo')} className="hover:text-cyan-neon transition-colors border-b border-white/10 pb-4">Catálogo</a>
+          <Link to="/rastreio" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-cyan-neon transition-colors border-b border-white/10 pb-4">Rastrear Pedido</Link>
           <a href="#" onClick={(e) => scrollToSection(e, 'whatsapp')} className="hover:text-cyan-neon transition-colors border-b border-white/10 pb-4 flex items-center gap-3">
             <MessageCircle size={28} /> WhatsApp
           </a>

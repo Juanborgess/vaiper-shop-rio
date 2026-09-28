@@ -1,0 +1,177 @@
+import React, { useState } from 'react';
+import supabase from '../supabaseClient';
+import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+
+const OrderTracking = () => {
+  const [orderCode, setOrderCode] = useState('');
+  const [orderData, setOrderData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    if (!orderCode.trim()) return;
+
+    setLoading(true);
+    setError('');
+    setOrderData(null);
+
+    try {
+      const { data, error } = await supabase
+        .from('pedidos')
+        .select('*, motoboys(nome, telefone)')
+        .eq('codigo_pedido', orderCode.trim().toUpperCase())
+        .single();
+
+      if (error || !data) {
+        setError('Pedido não encontrado. Verifique o código e tente novamente.');
+      } else {
+        setOrderData(data);
+      }
+    } catch (err) {
+      setError('Ocorreu um erro ao buscar o pedido.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusIndex = (status) => {
+    switch (status) {
+      case 'RECEBIDO': return 0;
+      case 'PREPARANDO': return 1;
+      case 'SAIU_ENTREGA': return 2;
+      case 'ENTREGUE': return 3;
+      case 'CANCELADO': return -1;
+      default: return 0;
+    }
+  };
+
+  const statusSteps = [
+    { id: 'RECEBIDO', label: 'Pedido Recebido', icon: <Package size={24} /> },
+    { id: 'PREPARANDO', label: 'Em Separação', icon: <Clock size={24} /> },
+    { id: 'SAIU_ENTREGA', label: 'Saiu p/ Entrega', icon: <Truck size={24} /> },
+    { id: 'ENTREGUE', label: 'Entregue', icon: <CheckCircle2 size={24} /> }
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] pt-24 pb-12 flex flex-col items-center">
+      <Helmet>
+        <title>Rastreio de Pedido - Vaiper Shop Rio</title>
+      </Helmet>
+
+      <div className="w-full max-w-2xl px-5">
+        <Link to="/" className="inline-flex items-center gap-2 text-neutral-400 hover:text-cyan-neon transition-colors mb-8 text-sm font-bold uppercase tracking-wider">
+          <ChevronLeft size={16} /> Voltar para Loja
+        </Link>
+
+        <div className="text-center mb-10">
+          <h1 className="text-3xl md:text-5xl font-black font-display uppercase tracking-wider text-white mb-4">
+            Rastreio de <span className="text-cyan-neon">Pedido</span>
+          </h1>
+          <p className="text-neutral-400 text-sm md:text-base">
+            Digite o código do seu pedido abaixo para acompanhar o status da entrega em tempo real.
+          </p>
+        </div>
+
+        <form onSubmit={handleSearch} className="mb-12">
+          <div className="relative flex items-center">
+            <input
+              type="text"
+              value={orderCode}
+              onChange={(e) => setOrderCode(e.target.value)}
+              placeholder="Ex: VP-ABCD-1234"
+              className="w-full bg-[#141414] border-2 border-white/10 rounded-2xl py-4 pl-6 pr-16 text-white text-lg font-bold font-display uppercase tracking-wider focus:outline-none focus:border-cyan-neon transition-colors placeholder:text-neutral-600"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="absolute right-3 bg-cyan-neon text-black p-3 rounded-xl hover:bg-cyan-400 transition-colors disabled:opacity-50"
+            >
+              <Search size={24} />
+            </button>
+          </div>
+          {error && <p className="text-red-500 text-sm font-bold mt-4 text-center">{error}</p>}
+        </form>
+
+        {loading && (
+          <div className="flex justify-center my-12 animate-pulse">
+            <div className="w-12 h-12 border-4 border-cyan-neon/30 border-t-cyan-neon rounded-full animate-spin"></div>
+          </div>
+        )}
+
+        {orderData && (
+          <div className="bg-[#141414] border border-white/5 rounded-3xl p-6 md:p-10 shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-500 relative overflow-hidden">
+            {/* Glow background */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-cyan-neon/10 blur-[100px] rounded-full pointer-events-none"></div>
+
+            <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-center border-b border-white/10 pb-6 mb-8 gap-4">
+              <div>
+                <p className="text-neutral-500 text-sm font-bold uppercase tracking-widest mb-1">Código do Pedido</p>
+                <p className="text-white text-xl font-black font-display tracking-widest">{orderData.codigo_pedido}</p>
+              </div>
+              <div className="text-left md:text-right">
+                <p className="text-neutral-500 text-sm font-bold uppercase tracking-widest mb-1">Data</p>
+                <p className="text-white text-sm font-bold">
+                  {new Date(orderData.created_at).toLocaleDateString('pt-BR')} às {new Date(orderData.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                </p>
+              </div>
+            </div>
+
+            {orderData.status === 'CANCELADO' ? (
+              <div className="text-center py-8">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-500/20 text-red-500 mb-4">
+                  <X size={32} />
+                </div>
+                <h3 className="text-xl font-bold text-white uppercase tracking-wider mb-2">Pedido Cancelado</h3>
+                <p className="text-neutral-400">Este pedido foi cancelado. Se tiver dúvidas, contate o suporte.</p>
+              </div>
+            ) : (
+              <div className="relative">
+                {/* Desktop Line */}
+                <div className="hidden md:block absolute top-[28px] left-[10%] right-[10%] h-1 bg-white/10 rounded-full"></div>
+                {/* Mobile Line */}
+                <div className="md:hidden absolute top-[10%] bottom-[10%] left-[28px] w-1 bg-white/10 rounded-full"></div>
+
+                <div className="flex flex-col md:flex-row justify-between gap-8 md:gap-4 relative z-10">
+                  {statusSteps.map((step, index) => {
+                    const currentIndex = getStatusIndex(orderData.status);
+                    const isCompleted = index <= currentIndex;
+                    const isCurrent = index === currentIndex;
+
+                    return (
+                      <div key={step.id} className="flex md:flex-col items-center gap-4 md:gap-3 flex-1">
+                        <div 
+                          className={`w-14 h-14 shrink-0 rounded-full flex items-center justify-center border-4 transition-all duration-500 ${
+                            isCompleted 
+                              ? 'bg-cyan-neon border-cyan-neon/30 text-black shadow-[0_0_20px_rgba(0,229,255,0.4)]' 
+                              : 'bg-[#1E1E1E] border-white/10 text-neutral-500'
+                          }`}
+                        >
+                          {step.icon}
+                        </div>
+                        <div className="md:text-center">
+                          <p className={`font-bold font-display uppercase tracking-wider ${isCompleted ? 'text-white' : 'text-neutral-500'}`}>
+                            {step.label}
+                          </p>
+                          {isCurrent && step.id === 'SAIU_ENTREGA' && orderData.motoboys && (
+                            <p className="text-cyan-neon text-xs font-bold mt-1 animate-pulse">
+                              Seu motoboy {orderData.motoboys.nome} está a caminho!
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default OrderTracking;

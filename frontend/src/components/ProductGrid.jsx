@@ -200,6 +200,28 @@ const ProductGrid = () => {
               </div>
             ))}
           </div>
+        ) : categories.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center animate-in fade-in slide-in-from-bottom-8 duration-500">
+            <div className="relative mb-8">
+              <div className="absolute inset-0 bg-cyan-neon/20 blur-3xl rounded-full"></div>
+              <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="relative z-10 text-cyan-neon drop-shadow-[0_0_15px_rgba(0,229,255,0.5)] opacity-80">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+                <path d="M11 8v2"></path>
+                <path d="M11 14h.01"></path>
+              </svg>
+            </div>
+            <h3 className="text-2xl md:text-3xl font-display font-black text-white mb-4 tracking-wider uppercase">Nenhum Produto Encontrado</h3>
+            <p className="text-sm md:text-base text-zinc-400 max-w-md mx-auto mb-8">
+              Não conseguimos encontrar nenhum produto com o termo <strong className="text-cyan-neon">"{searchTerm}"</strong>. Que tal tentar outra palavra?
+            </p>
+            <button 
+              onClick={clearSearch} 
+              className="bg-cyan-neon text-eerie-black font-bold uppercase tracking-widest text-sm px-8 py-4 rounded-full hover:bg-cyan-400 transition-colors shadow-[0_0_20px_rgba(0,229,255,0.3)] hover:shadow-[0_0_30px_rgba(0,229,255,0.5)]"
+            >
+              Ver Catálogo Completo
+            </button>
+          </div>
         ) : (
           /* Categoria Sections */
           <div className="flex flex-col gap-16 md:gap-24">

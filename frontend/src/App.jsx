@@ -4,6 +4,8 @@ import ScrollToTop from './components/ScrollToTop';
 import ShopLayout from './pages/ShopLayout';
 import Home from './pages/Home';
 import ProductDetails from './pages/ProductDetails';
+import OrderTracking from './pages/OrderTracking';
+import { Toaster } from 'react-hot-toast';
 
 // Admin imports
 import Login from './pages/admin/Login';
@@ -26,12 +28,30 @@ function App() {
     <HelmetProvider>
     <Router>
       <ScrollToTop />
+      <Toaster 
+        position="bottom-center" 
+        toastOptions={{
+          style: {
+            background: '#1A1A1A',
+            color: '#fff',
+            border: '1px solid rgba(0, 229, 255, 0.3)',
+            borderRadius: '12px',
+          },
+          success: {
+            iconTheme: {
+              primary: '#00E5FF',
+              secondary: '#1A1A1A',
+            },
+          },
+        }} 
+      />
       
       <Routes>
         {/* --- Public Shop Routes --- */}
         <Route path="/" element={<ShopLayout />}>
           <Route index element={<Home />} />
           <Route path="produto/:id" element={<ProductDetails />} />
+          <Route path="rastreio" element={<OrderTracking />} />
         </Route>
 
         {/* --- Admin Routes --- */}
