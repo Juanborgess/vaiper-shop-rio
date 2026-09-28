@@ -272,6 +272,7 @@ const Catalog = () => {
   };
 
   const searchLower = search.toLowerCase();
+  const isSearchActive = searchLower.trim().length > 0;
   const filteredProdutos = produtos.filter(p => {
     const n = p.nome ? p.nome.toLowerCase() : '';
     const c = p.categoria ? p.categoria.toLowerCase() : '';
@@ -329,6 +330,9 @@ const Catalog = () => {
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-surface-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon transition-colors"
           />
+          {isSearchActive && (
+            <p className="text-xs text-amber-500 mt-2 font-medium">⚠️ A ordenação (arrastar e soltar) é desativada enquanto você está buscando.</p>
+          )}
         </div>
 
         {loading ? (
@@ -362,7 +366,7 @@ const Catalog = () => {
                           </tr>
                           
                           {groupedProdutos[categoria].map((p, index) => (
-                            <Draggable key={p.id} draggableId={p.id} index={index}>
+                            <Draggable key={p.id} draggableId={p.id} index={index} isDragDisabled={isSearchActive}>
                               {(provided, snapshot) => (
                                 <tr 
                                   ref={provided.innerRef} 
@@ -370,7 +374,11 @@ const Catalog = () => {
                                   className={`transition-colors ${snapshot.isDragging ? 'bg-white/10 shadow-[0_0_15px_rgba(0,229,255,0.1)]' : deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50 hover:bg-white/2' : 'hover:bg-white/2'}`}
                                 >
                                   <td className="p-4">
-                                    <div {...provided.dragHandleProps} className="text-neutral-500 hover:text-white cursor-grab active:cursor-grabbing p-1 rounded hover:bg-white/5">
+                                    <div 
+                                      {...provided.dragHandleProps} 
+                                      className={`p-1 rounded transition-colors ${isSearchActive ? 'text-neutral-700 cursor-not-allowed' : 'text-neutral-500 hover:text-white cursor-grab active:cursor-grabbing hover:bg-white/5'}`}
+                                      title={isSearchActive ? "Ordenação desativada durante a busca" : "Arraste para reordenar"}
+                                    >
                                       <GripVertical size={18} />
                                     </div>
                                   </td>
@@ -450,7 +458,7 @@ const Catalog = () => {
                         </div>
                         <div className="flex flex-col divide-y divide-white/5">
                           {groupedProdutos[categoria].map((p, index) => (
-                            <Draggable key={`mob-${p.id}`} draggableId={p.id} index={index}>
+                            <Draggable key={`mob-${p.id}`} draggableId={p.id} index={index} isDragDisabled={isSearchActive}>
                               {(provided, snapshot) => (
                                 <div 
                                   ref={provided.innerRef}
@@ -458,7 +466,10 @@ const Catalog = () => {
                                   className={`p-4 flex flex-col gap-3 transition-colors ${snapshot.isDragging ? 'bg-white/10 shadow-[0_0_15px_rgba(0,229,255,0.1)]' : deletingId === p.id ? 'opacity-0 scale-95' : !p.ativo ? 'opacity-50' : 'bg-eerie-black'}`}
                                 >
                                   <div className="flex items-center gap-3">
-                                    <div {...provided.dragHandleProps} className="text-neutral-500 hover:text-white cursor-grab active:cursor-grabbing p-2 -ml-2 rounded-lg bg-white/5">
+                                    <div 
+                                      {...provided.dragHandleProps} 
+                                      className={`p-2 -ml-2 rounded-lg transition-colors ${isSearchActive ? 'text-neutral-700 cursor-not-allowed bg-transparent' : 'text-neutral-500 hover:text-white cursor-grab active:cursor-grabbing bg-white/5'}`}
+                                    >
                                       <GripVertical size={20} />
                                     </div>
                                     {p.imagem_url ? (
