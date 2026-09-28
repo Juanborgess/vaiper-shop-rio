@@ -175,6 +175,33 @@ const AdminLayout = () => {
     navigate('/admin/login');
   };
 
+  const handleClearCache = () => {
+    toast.loading("Limpando cache e atualizando sistema...", { duration: 2000 });
+    
+    // Limpa caches do navegador (PWA)
+    if ('caches' in window) {
+      caches.keys().then((names) => {
+        for (let name of names) {
+          caches.delete(name);
+        }
+      });
+    }
+    
+    // Desregistra Service Workers presos
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for(let registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
+    
+    // Força recarregamento da página ignorando o cache
+    setTimeout(() => {
+      window.location.reload(true);
+    }, 1000);
+  };
+
   const menuItems = [
     { name: 'Visão Geral', path: '/admin/dashboard', icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
     { name: 'Pedidos', path: '/admin/orders', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01' },
@@ -229,7 +256,17 @@ const AdminLayout = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/5">
+        <div className="p-4 border-t border-white/5 space-y-2">
+          <button 
+            onClick={handleClearCache}
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-cyan-neon hover:bg-cyan-neon/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm lg:text-base"
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Atualizar Sistema
+          </button>
+
           <button 
             onClick={handleLogout}
             className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-red-500 hover:bg-red-500/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm lg:text-base"
@@ -284,7 +321,17 @@ const AdminLayout = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/5">
+        <div className="p-4 border-t border-white/5 space-y-2">
+          <button 
+            onClick={handleClearCache}
+            className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-cyan-neon hover:bg-cyan-neon/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm"
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Atualizar Sistema
+          </button>
+
           <button 
             onClick={handleLogout}
             className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-red-500 hover:bg-red-500/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm"
