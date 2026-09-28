@@ -27,7 +27,23 @@ app.get('/api/products', async (req, res) => {
       .from('produtos')
       .select('*')
       .eq('ativo', true)
+      .order('ordem', { ascending: true })
       .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 2.5 Get Categories
+app.get('/api/categories', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('categorias')
+      .select('*')
+      .order('ordem', { ascending: true });
 
     if (error) throw error;
     res.json(data);

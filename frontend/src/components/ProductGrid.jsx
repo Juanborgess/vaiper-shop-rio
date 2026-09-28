@@ -6,98 +6,82 @@ import useSearchStore from '../store/useSearchStore';
 const ProductGrid = () => {
   const [activeCategory, setActiveCategory] = useState('');
   const [productsData, setProductsData] = useState([]);
+  const [categoriesData, setCategoriesData] = useState([]);
   const [loading, setLoading] = useState(true);
   const categoryRefs = useRef({});
   const searchTerm = useSearchStore(state => state.searchTerm);
   const clearSearch = useSearchStore(state => state.clearSearch);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
-        const response = await api.get('/products');
-        const mappedProducts = response.data.map(p => ({
+        const [prodRes, catRes] = await Promise.all([
+          api.get('/products'),
+          api.get('/categories').catch(() => ({ data: [] }))
+        ]);
+        
+        const mappedProducts = prodRes.data.map(p => ({
           ...p,
           valor: p.valor_promocional ? Number(p.valor_promocional) : Number(p.valor),
           valorOriginal: Number(p.valor),
           imagem: p.imagem_url,
           desconto: p.badge,
           badge: p.badge
-        }));setProductsData(mappedProducts);
+        }));
+        
+        setProductsData(mappedProducts);
+        setCategoriesData(catRes.data || []);
       } catch (error) {
-        console.error("Erro ao buscar produtos:", error);
+        console.error("Erro ao buscar dados:", error);
       } finally {
         setLoading(false);
       }
     };
-    fetchProducts();
+    fetchData();
   }, []);
 
-  // Obter categorias únicas e agrupar produtos
+  // Obter categorias e agrupar produtos
   const { categories, groupedProducts } = useMemo(() => {
-    const cats = new Set();
     const groups = {};
     
     const filteredProducts = productsData.filter(p => {
       if (!searchTerm) return true;
       const term = searchTerm.toLowerCase();
-      return p.nome.toLowerCase().includes(term) || p.categoria.toLowerCase().includes(term);
+      return p.nome.toLowerCase().includes(term) || (p.categoria && p.categoria.toLowerCase().includes(term));
     });
 
     filteredProducts.forEach(p => {
-      cats.add(p.categoria);
-      if (!groups[p.categoria]) groups[p.categoria] = [];
-      groups[p.categoria].push(p);
+      const cat = p.categoria || 'Sem Categoria';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(p);
     });
     
-    const categoryOrder = [
-  "ELETRO E ELETRÔNICOS",
-  "NASTY JUICE SALT – SMOOTH 💨",
-  "ESSÊNCIA BLVK SALT",
-  "COIL",
-  "NICOTINE POUCHES PABLO 50 MG",
-  "NICOTINE POUCHES PABLO 25 MG",
-  "NICOTINE POUCHES VELO 20 MG",
-  "NICOTINE POUCHES VELO 17 MG",
-  "G-PULCE NiCOTINE POUCHES 6 MG",
-  "NICOTINE POUCHES ZYN 6 MG",
-  "ELFBAR EW 9.000 PUFFS KIT 1 REFIL + 1 BATERIA",
-  "MASKKING FLAVOR X 50.000 PULLFS",
-  "COMBOS APARTIR DE 3 UNIDADES",
-  "IGNITE",
-  "ELFBAR",
-  "CIGARROS",
-  "Tabacos",
-  "SEDAS KING SIZE",
-  "SEDAS MINI SIZE",
-  "PITEIRA",
-  "FILTRO",
-  "ALUMINIO PARA NARGUILE",
-  "KIT MANGUEIRA , PITEIRA E MOLA",
-  "BORRACHA MANGUEIRA PRETA",
-  "BORACHA DE VASO PEQUENO",
-  "BORRACHA PARA ROSH",
-  "ISQUEIRO",
-  "ACESSORIOS",
-  "BOLADORES",
-  "DICHAVADORES",
-  "CUIA DE SILICONE PEQUENA"
-];
+    const activeCats = Object.keys(groups);
     
-    // Sort the extracted categories based on the custom order array
-    const sortedCats = Array.from(cats).sort((a, b) => {
-      let indexA = categoryOrder.indexOf(a);
-      let indexB = categoryOrder.indexOf(b);
-      // If not in the list, push to bottom
-      if (indexA === -1) indexA = 999;
-      if (indexB === -1) indexB = 999;
-      return indexA - indexB;
+    // Sort categories based on the DB order from categoriesData
+    const sortedCats = activeCats.sort((a, b) => {
+      const catA = categoriesData.find(c => c.nome === a);
+      const catB = categoriesData.find(c => c.nome === b);
+      const orderA = catA && catA.ordem !== undefined ? catA.ordem : 999;
+      const orderB = catB && catB.ordem !== undefined ? catB.ordem : 999;
+      return orderA - orderB;
+    });
+
+    // Sort products inside groups based on the DB 'ordem' (already mostly sorted by API, but to be sure)
+    sortedCats.forEach(cat => {
+      groups[cat].sort((a, b) => {
+        const orderA = a.ordem !== undefined ? a.ordem : 999;
+        const orderB = b.ordem !== undefined ? b.ordem : 999;
+        if (orderA !== orderB) return orderA - orderB;
+        return a.nome.localeCompare(b.nome);
+      });
     });
 
     return { 
       categories: sortedCats, 
       groupedProducts: groups 
     };
-  }, [productsData, searchTerm]);
+  }, [productsData, categoriesData, searchTerm]);
 
   // Inicializar activeCategory
   useEffect(() => {

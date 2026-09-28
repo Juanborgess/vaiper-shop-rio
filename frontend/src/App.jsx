@@ -12,6 +12,7 @@ import AdminLayout from './pages/admin/AdminLayout';
 import Dashboard from './pages/admin/Dashboard';
 
 import Catalog from './pages/admin/Catalog';
+import Categories from './pages/admin/Categories';
 import Orders from './pages/admin/Orders';
 import Motoboys from './pages/admin/Motoboys';
 import Promos from './pages/admin/Promos';
@@ -42,6 +43,7 @@ function App() {
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="orders" element={<Orders />} />
             <Route path="catalog" element={<Catalog />} />
+            <Route path="categories" element={<Categories />} />
             <Route path="motoboys" element={<Motoboys />} />
             <Route path="promos" element={<Promos />} />
             <Route path="coupons" element={<Coupons />} />
