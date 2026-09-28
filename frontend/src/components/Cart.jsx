@@ -248,7 +248,7 @@ const Cart = () => {
       } else {
         text += `\n\n`;
       }
-      text += `*Acompanhe seu pedido pelo site usando o código:* ${codigoPedido}`;
+      text += `*Link de Rastreio do Pedido:*\nhttps://vaipershoprio.com.br/rastreio?codigo=${codigoPedido}`;
 
       const encodedText = encodeURIComponent(text);
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
