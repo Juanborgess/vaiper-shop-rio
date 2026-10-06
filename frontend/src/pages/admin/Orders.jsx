@@ -12,6 +12,7 @@ const Orders = () => {
   const previousOrdersRef = useRef([]);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [notificationStatus, setNotificationStatus] = useState('default');
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
 
   // Custom Calendar States
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -39,6 +40,26 @@ const Orders = () => {
       }
     }
   }, []);
+
+  // Escuta o evento de instalação do PWA para exibir nosso botão customizado
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault(); // Impede o navegador de mostrar a barrinha padrão
+      setDeferredPrompt(e); // Salva o evento para usarmos no nosso botão
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt(); // Mostra o popup nativo do Chrome pedindo para instalar
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      console.log('PWA instalado!');
+    }
+    setDeferredPrompt(null); // Limpa o evento, não dá pra usar de novo
+  };
 
   // Sistema de Auto-Refresh (Polling a cada 15 segundos)
   useEffect(() => {
@@ -266,16 +287,28 @@ const Orders = () => {
             </div>
             
             <div className="flex flex-col items-end gap-2">
-              <button 
-                onClick={() => setSoundEnabled(!soundEnabled)}
-                className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border w-fit ${soundEnabled ? 'border-cyan-neon/30 text-cyan-neon bg-cyan-neon/10' : 'border-white/10 text-neutral-500 hover:text-white'}`}
-                title="Ativar/Desativar alerta sonoro de novos pedidos"
-              >
-                {soundEnabled ? '🔊 Som Ativado' : '🔇 Som Mudo'}
-              </button>
+              <div className="flex gap-2">
+                {deferredPrompt && (
+                  <button 
+                    onClick={handleInstallApp}
+                    className="flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border border-green-500/50 text-green-400 bg-green-500/10 hover:bg-green-500/20 shadow-[0_0_15px_rgba(34,197,94,0.3)] animate-pulse"
+                    title="Instalar Painel como Aplicativo"
+                  >
+                    📲 Instalar App
+                  </button>
+                )}
+                
+                <button 
+                  onClick={() => setSoundEnabled(!soundEnabled)}
+                  className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border w-fit ${soundEnabled ? 'border-cyan-neon/30 text-cyan-neon bg-cyan-neon/10' : 'border-white/10 text-neutral-500 hover:text-white'}`}
+                  title="Ativar/Desativar alerta sonoro de novos pedidos"
+                >
+                  {soundEnabled ? '🔊 Som Ativado' : '🔇 Som Mudo'}
+                </button>
+              </div>
               
               {notificationStatus === 'denied' && (
-                <span className="text-[10px] text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-2 py-1 rounded-md animate-pulse">
+                <span className="text-[10px] text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-2 py-1 rounded-md">
                   ⚠️ Balões bloqueados (Ative no cadeado 🔒)
                 </span>
               )}

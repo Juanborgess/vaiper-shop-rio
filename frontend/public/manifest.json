@@ -2,21 +2,27 @@
   "name": "Vaiper Shop Admin",
   "short_name": "Vaiper Admin",
   "description": "Painel de Controle e Gestão de Pedidos da Vaiper Shop Rio",
-  "start_url": "/admin",
+  "start_url": "/admin/orders",
   "display": "standalone",
   "background_color": "#121212",
   "theme_color": "#00e5ff",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/vite.svg",
+      "src": "/pwa-192x192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/png"
     },
     {
-      "src": "/vite.svg",
+      "src": "/pwa-512x512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml"
+      "type": "image/png"
+    },
+    {
+      "src": "/maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
