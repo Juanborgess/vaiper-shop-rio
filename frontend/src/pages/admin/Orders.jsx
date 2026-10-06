@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import supabase from '../../supabaseClient';
 
 const Orders = () => {
@@ -7,6 +7,10 @@ const Orders = () => {
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('pendentes'); // 'pendentes', 'concluidos_hoje', 'historico', 'custom'
   const [customDate, setCustomDate] = useState('');
+
+  // Auto-refresh e Som
+  const previousOrdersRef = useRef([]);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Custom Calendar States
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -23,8 +27,44 @@ const Orders = () => {
     fetchOrdersAndMotoboys();
   }, [activeFilter, customDate]);
 
-  const fetchOrdersAndMotoboys = async () => {
-    setLoading(true);
+  // Sistema de Auto-Refresh (Polling a cada 15 segundos)
+  useEffect(() => {
+    if (activeFilter !== 'pendentes') return; // Só atualiza sozinho se estiver na tela de pendentes
+
+    const interval = setInterval(() => {
+      fetchOrdersAndMotoboys(true); // true = isSilent (não mostra a tela de carregamento)
+    }, 15000);
+    
+    return () => clearInterval(interval);
+  }, [activeFilter, customDate]);
+
+  const playNotificationSound = () => {
+    if (!soundEnabled) return;
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      // Frequência de "Ding" de sistema de caixa
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Nota A5
+      oscillator.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1); // Sobe para A6
+      
+      gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5); // Fade out suave
+
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.5);
+    } catch (error) {
+      console.warn('Áudio não suportado ou bloqueado pelo navegador', error);
+    }
+  };
+
+  const fetchOrdersAndMotoboys = async (isSilent = false) => {
+    if (!isSilent) setLoading(true);
     
     let query = supabase
       .from('pedidos')
@@ -61,10 +101,24 @@ const Orders = () => {
       .eq('ativo', true)
       .order('nome', { ascending: true });
 
-    if (pedidosData) setPedidos(pedidosData);
+    if (pedidosData) {
+      // Se for uma busca silenciosa de atualização, verificamos se tem pedido novo
+      if (isSilent && activeFilter === 'pendentes') {
+        const previousIds = previousOrdersRef.current.map(p => p.id);
+        const hasNew = pedidosData.some(p => !previousIds.includes(p.id) && p.status === 'RECEBIDO');
+        
+        if (hasNew) {
+          playNotificationSound();
+        }
+      }
+      
+      previousOrdersRef.current = pedidosData;
+      setPedidos(pedidosData);
+    }
+    
     if (motoboysData) setMotoboys(motoboysData);
     
-    setLoading(false);
+    if (!isSilent) setLoading(false);
   };
 
   const formatDateTime = (isoString) => {
@@ -176,10 +230,20 @@ const Orders = () => {
       
       {/* Hide standard UI when printing */}
       <div className="print:hidden space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold font-display uppercase tracking-wider mb-2">Pedidos Recentes</h2>
-            <p className="text-neutral-400">Gerencie o fluxo de entrega e despache com os motoboys.</p>
+        <div className="flex flex-col gap-6 mb-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h2 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tight font-display mb-2">Pedidos Recentes</h2>
+              <p className="text-neutral-400">Gerencie o fluxo de entrega e despache com os motoboys.</p>
+            </div>
+            
+            <button 
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border w-fit ${soundEnabled ? 'border-cyan-neon/30 text-cyan-neon bg-cyan-neon/10' : 'border-white/10 text-neutral-500 hover:text-white'}`}
+              title="Ativar/Desativar alerta sonoro de novos pedidos"
+            >
+              {soundEnabled ? '🔊 Som Ativado' : '🔇 Som Mudo'}
+            </button>
           </div>
           
           {/* Quick Filters e Calendário */}

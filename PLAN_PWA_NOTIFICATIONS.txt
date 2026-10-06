@@ -1,0 +1,40 @@
+=================================================
+ROADMAP: SISTEMA DE NOTIFICAÇÕES & PWA (VAIPER ADMIN)
+=================================================
+
+Objetivo: Criar um sistema profissional de alerta de pedidos que não falha, combinando Som, Notificação do Windows e instalação como App de Desktop (PWA) para contornar os bloqueios dos navegadores.
+
+[ ] FASE 1: Estabilização do Áudio Sintético (Web Audio API)
+    - Analisar e refinar o código atual do som gerado no navegador.
+    - Teste Local: Abrir painel, dar 1 clique em qualquer lugar (para liberar o áudio), gerar pedido falso e ouvir o "Ding" em até 15 segundos.
+    - Status: A testar.
+
+[ ] FASE 2: Balões de Notificação do Windows (Web Notifications API)
+    - Criar função que pede permissão ao usuário: "Vaiper Shop deseja enviar notificações".
+    - Acoplar o disparo da notificação junto com o som.
+    - Teste Local: O balão nativo do Windows/Mac deve saltar no canto inferior da tela mostrando "Novo Pedido de [Cliente]".
+    - Status: Pendente.
+
+[ ] FASE 3: Configuração do PWA (Manifest & Ícones)
+    - Criar o arquivo `manifest.json` na pasta public informando que o site é um aplicativo instalável.
+    - Definir cor do tema, nome do app ("Vaiper Admin") e atrelar os ícones.
+    - (Opcional/Manual) O Juan precisará criar dois logos (192x192 e 512x512) para os ícones do aplicativo.
+    - Status: Pendente.
+
+[ ] FASE 4: Service Worker (Rodando em Background)
+    - Criar o arquivo `sw.js` (Service Worker).
+    - Ele é o motor do PWA. É ele que impede que o Chrome faça a aba do painel "hibernar".
+    - Status: Pendente.
+
+[ ] FASE 5: Testes Integrados e Deploy
+    - Testar no localhost:5173 se o ícone de "Instalar Aplicativo" aparece na barra de endereço do Chrome.
+    - Instalar o app no PC.
+    - Fechar o Chrome, abrir o App "Vaiper Admin" instalado, e gerar um pedido falso para ver se o som e o balão do Windows funcionam fora do navegador.
+    - Commit e Push para a Vercel.
+    - Status: Pendente.
+
+-------------------------------------------------
+REGRAS DE OURO PARA ESTE DESENVOLVIMENTO:
+1. Sem gambiarras.
+2. Cada fase será construída, paralisada e testada no localhost antes de ir para a próxima.
+3. Nenhum pedido ou cliente real será apagado nos testes.
