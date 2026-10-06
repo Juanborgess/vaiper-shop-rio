@@ -11,6 +11,7 @@ const Orders = () => {
   // Auto-refresh e Som
   const previousOrdersRef = useRef([]);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [notificationStatus, setNotificationStatus] = useState('default');
 
   // Custom Calendar States
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -29,8 +30,13 @@ const Orders = () => {
 
   // FASE 2: Solicitar permissão para Notificações do Windows/Mac
   useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
+    if ('Notification' in window) {
+      setNotificationStatus(Notification.permission);
+      if (Notification.permission === 'default') {
+        Notification.requestPermission().then(permission => {
+          setNotificationStatus(permission);
+        });
+      }
     }
   }, []);
 
@@ -259,13 +265,21 @@ const Orders = () => {
               <p className="text-neutral-400">Gerencie o fluxo de entrega e despache com os motoboys.</p>
             </div>
             
-            <button 
-              onClick={() => setSoundEnabled(!soundEnabled)}
-              className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border w-fit ${soundEnabled ? 'border-cyan-neon/30 text-cyan-neon bg-cyan-neon/10' : 'border-white/10 text-neutral-500 hover:text-white'}`}
-              title="Ativar/Desativar alerta sonoro de novos pedidos"
-            >
-              {soundEnabled ? '🔊 Som Ativado' : '🔇 Som Mudo'}
-            </button>
+            <div className="flex flex-col items-end gap-2">
+              <button 
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border w-fit ${soundEnabled ? 'border-cyan-neon/30 text-cyan-neon bg-cyan-neon/10' : 'border-white/10 text-neutral-500 hover:text-white'}`}
+                title="Ativar/Desativar alerta sonoro de novos pedidos"
+              >
+                {soundEnabled ? '🔊 Som Ativado' : '🔇 Som Mudo'}
+              </button>
+              
+              {notificationStatus === 'denied' && (
+                <span className="text-[10px] text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-2 py-1 rounded-md animate-pulse">
+                  ⚠️ Balões bloqueados (Ative no cadeado 🔒)
+                </span>
+              )}
+            </div>
           </div>
           
           {/* Quick Filters e Calendário */}

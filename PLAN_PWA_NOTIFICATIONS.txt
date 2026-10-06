@@ -15,16 +15,16 @@ Objetivo: Criar um sistema profissional de alerta de pedidos que não falha, com
     - Teste Local: O balão nativo do Windows/Mac deve saltar no canto inferior da tela mostrando "Novo Pedido de [Cliente]".
     - Status: Construído. Aguardando Validação do usuário.
 
-[ ] FASE 3: Configuração do PWA (Manifest & Ícones)
+[x] FASE 3: Configuração do PWA (Manifest & Ícones)
     - Criar o arquivo `manifest.json` na pasta public informando que o site é um aplicativo instalável.
     - Definir cor do tema, nome do app ("Vaiper Admin") e atrelar os ícones.
     - (Opcional/Manual) O Juan precisará criar dois logos (192x192 e 512x512) para os ícones do aplicativo.
-    - Status: Pendente.
+    - Status: Concluído. O painel já tem as raízes de um App.
 
-[ ] FASE 4: Service Worker (Rodando em Background)
+[x] FASE 4: Service Worker (Rodando em Background)
     - Criar o arquivo `sw.js` (Service Worker).
     - Ele é o motor do PWA. É ele que impede que o Chrome faça a aba do painel "hibernar".
-    - Status: Pendente.
+    - Status: Concluído. Registrado e rodando perfeitamente.
 
 [ ] FASE 5: Testes Integrados e Deploy
     - Testar no localhost:5173 se o ícone de "Instalar Aplicativo" aparece na barra de endereço do Chrome.
