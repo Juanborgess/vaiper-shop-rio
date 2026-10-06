@@ -8,7 +8,18 @@ self.addEventListener('install', (event) => {
 
 // O evento de 'activate' roda logo após a instalação, usamos para limpar caches antigos se necessário.
 self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            console.log('PWA: Limpando cache antigo', cacheName);
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    }).then(() => clients.claim())
+  );
 });
 
 // Para o Chrome habilitar o botão de "Instalar App" (PWA), é OBRIGATÓRIO ter um evento de 'fetch'.

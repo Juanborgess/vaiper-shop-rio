@@ -31,12 +31,18 @@ Objetivo: Criar um sistema profissional de alerta de pedidos que não falha, com
     - Ele é o motor do PWA. É ele que impede que o Chrome faça a aba do painel "hibernar".
     - Status: Concluído. Registrado e rodando perfeitamente.
 
-[ ] FASE 5: Testes Integrados e Deploy
-    - Testar no localhost:5173 se o ícone de "Instalar Aplicativo" aparece na barra de endereço do Chrome.
-    - Instalar o app no PC.
-    - Fechar o Chrome, abrir o App "Vaiper Admin" instalado, e gerar um pedido falso para ver se o som e o balão do Windows funcionam fora do navegador.
-    - Commit e Push para a Vercel.
-    - Status: Pendente.
+[ ] FASE 5: Teste Final (App, Áudio e Balão)
+    COMO TESTAR TUDO:
+    1. Abra o painel Admin pelo site ao vivo (Vercel).
+    2. Teste da Instalação PWA: Clique no botão verde "📲 Instalar App" que criamos, ou no ícone da barra de endereço do Chrome.
+    3. Teste do App Independente: Feche o Google Chrome. Abra o "Vaiper Admin" que foi recém-instalado (ícone na sua Área de Trabalho ou menu Iniciar).
+    4. Teste de Permissão: Confira se não há um aviso vermelho "⚠️ Balões bloqueados" debaixo do botão de som. Se houver, clique nas configurações da barra superior do app e habilite "Notificações".
+    5. O Teste de Fogo: Minimize o app (deixe rolando em background). Pegue o celular, entre no site da loja e crie um pedido falso.
+    6. Validação do Triplo Alerta: Em até 15 segundos o PC deve disparar:
+       - O seu toque MP3 customizado alto e claro.
+       - O balão de notificação do Windows saltando no canto da tela (mesmo com o app minimizado).
+       - A tela atualizando automaticamente com o novo card do pedido quando você maximizar o app.
+    - Status: Aguardando o Juan fazer o Teste de Fogo.
 
 -------------------------------------------------
 REGRAS DE OURO PARA ESTE DESENVOLVIMENTO:

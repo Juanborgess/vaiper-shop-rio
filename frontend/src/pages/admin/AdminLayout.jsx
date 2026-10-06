@@ -216,7 +216,7 @@ const AdminLayout = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] flex text-white font-sans">
+    <div className="h-screen overflow-hidden bg-[#0A0A0A] flex text-white font-sans">
       {/* Desktop Sidebar */}
       <div className="w-64 bg-eerie-black border-r border-white/5 hidden md:flex flex-col">
         <div className="p-6 border-b border-white/5 flex flex-col gap-4">
