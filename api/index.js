@@ -126,6 +126,29 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
+// 4.5 Track Order (Public)
+app.get('/api/track/:codigo', async (req, res) => {
+  try {
+    const { codigo } = req.params;
+    const isNumeric = /^\d+$/.test(codigo.trim());
+    const queryValue = isNumeric ? parseInt(codigo.trim(), 10) : codigo.trim().toUpperCase();
+
+    const { data, error } = await supabase
+      .from('pedidos')
+      .select('*, motoboys(nome, telefone)')
+      .eq('codigo_pedido', queryValue)
+      .single();
+
+    if (error || !data) {
+      return res.status(404).json({ error: 'Pedido não encontrado' });
+    }
+    
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ==========================================
 // --- PROTECTED ROUTES (ADMIN) ---
 // ==========================================
