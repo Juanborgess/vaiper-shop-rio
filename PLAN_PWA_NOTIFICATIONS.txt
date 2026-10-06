@@ -9,6 +9,11 @@ Objetivo: Criar um sistema profissional de alerta de pedidos que não falha, com
     - Teste Local: Abrir painel, dar 1 clique em qualquer lugar (para liberar o áudio), gerar pedido falso e ouvir o "Ding" em até 15 segundos.
     - Status: Concluído e Validado na Nuvem.
 
+[x] FASE 1.5: Substituição do Áudio Sintético por MP3 Customizado
+    - Organizar arquivo MP3 na pasta `frontend/public/sounds/`.
+    - Trocar o código do Web Audio API para tocar o arquivo `notificacao_vaiper_shop.mp3` enviado pelo usuário.
+    - Status: Concluído. Som antigo removido.
+
 [x] FASE 2: Balões de Notificação do Windows (Web Notifications API)
     - Criar função que pede permissão ao usuário: "Vaiper Shop deseja enviar notificações".
     - Acoplar o disparo da notificação junto com o som.

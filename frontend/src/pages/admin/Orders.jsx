@@ -75,25 +75,13 @@ const Orders = () => {
   const playNotificationSound = () => {
     if (!soundEnabled) return;
     try {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const oscillator = audioCtx.createOscillator();
-      const gainNode = audioCtx.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioCtx.destination);
-
-      // Frequência de "Ding" de sistema de caixa
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Nota A5
-      oscillator.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1); // Sobe para A6
-      
-      gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5); // Fade out suave
-
-      oscillator.start(audioCtx.currentTime);
-      oscillator.stop(audioCtx.currentTime + 0.5);
+      const audio = new Audio('/sounds/notificacao_vaiper_shop.mp3');
+      audio.volume = 1.0;
+      audio.play().catch(error => {
+        console.warn('Áudio bloqueado pelo navegador até o usuário interagir.', error);
+      });
     } catch (error) {
-      console.warn('Áudio não suportado ou bloqueado pelo navegador', error);
+      console.warn('Erro ao reproduzir o áudio', error);
     }
   };
 
