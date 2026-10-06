@@ -4,16 +4,16 @@ ROADMAP: SISTEMA DE NOTIFICAÇÕES & PWA (VAIPER ADMIN)
 
 Objetivo: Criar um sistema profissional de alerta de pedidos que não falha, combinando Som, Notificação do Windows e instalação como App de Desktop (PWA) para contornar os bloqueios dos navegadores.
 
-[ ] FASE 1: Estabilização do Áudio Sintético (Web Audio API)
+[x] FASE 1: Estabilização do Áudio Sintético (Web Audio API)
     - Analisar e refinar o código atual do som gerado no navegador.
     - Teste Local: Abrir painel, dar 1 clique em qualquer lugar (para liberar o áudio), gerar pedido falso e ouvir o "Ding" em até 15 segundos.
-    - Status: A testar.
+    - Status: Concluído e Validado na Nuvem.
 
-[ ] FASE 2: Balões de Notificação do Windows (Web Notifications API)
+[x] FASE 2: Balões de Notificação do Windows (Web Notifications API)
     - Criar função que pede permissão ao usuário: "Vaiper Shop deseja enviar notificações".
     - Acoplar o disparo da notificação junto com o som.
     - Teste Local: O balão nativo do Windows/Mac deve saltar no canto inferior da tela mostrando "Novo Pedido de [Cliente]".
-    - Status: Pendente.
+    - Status: Construído. Aguardando Validação do usuário.
 
 [ ] FASE 3: Configuração do PWA (Manifest & Ícones)
     - Criar o arquivo `manifest.json` na pasta public informando que o site é um aplicativo instalável.
