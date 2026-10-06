@@ -48,6 +48,18 @@ const OrderTracking = () => {
     }
   }, [initialCode]);
 
+  // Checa se veio do carrinho de compras precisando abrir o WhatsApp
+  useEffect(() => {
+    const waUrl = sessionStorage.getItem('wa_redirect');
+    if (waUrl) {
+      sessionStorage.removeItem('wa_redirect');
+      // Pequeno delay para a tela de rastreio carregar primeiro e o usuário ver onde está antes de ir pro zap
+      setTimeout(() => {
+        window.location.href = waUrl;
+      }, 500);
+    }
+  }, []);
+
   const handleSearch = (e) => {
     e.preventDefault();
     performSearch(orderCode);

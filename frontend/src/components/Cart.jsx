@@ -253,9 +253,11 @@ const Cart = () => {
       const encodedText = encodeURIComponent(text);
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
       
-      window.open(url, '_blank');
       clearCart();
       closeAndResetCart();
+      
+      // Salva a URL do WhatsApp para redirecionar na próxima tela sem abrir aba em branco (bug de celular)
+      sessionStorage.setItem('wa_redirect', url);
       navigate(`/rastreio?codigo=${codigoPedido}`);
     } catch (error) {
       console.error("Erro ao fechar pedido:", error);
