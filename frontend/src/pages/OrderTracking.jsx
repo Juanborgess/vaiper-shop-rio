@@ -20,13 +20,17 @@ const OrderTracking = () => {
     setOrderData(null);
 
     try {
-      const { data, err } = await supabase
+      const rawCode = code.trim();
+      const isNumeric = /^\d+$/.test(rawCode);
+      const queryValue = isNumeric ? parseInt(rawCode, 10) : rawCode.toUpperCase();
+
+      const { data, error } = await supabase
         .from('pedidos')
         .select('*, motoboys(nome, telefone)')
-        .eq('codigo_pedido', code.trim().toUpperCase())
+        .eq('codigo_pedido', queryValue)
         .single();
 
-      if (err || !data) {
+      if (error || !data) {
         setError('Pedido não encontrado. Verifique o código e tente novamente.');
       } else {
         setOrderData(data);
@@ -139,6 +143,17 @@ const OrderTracking = () => {
                 </div>
                 <h3 className="text-xl font-bold text-white uppercase tracking-wider mb-2">Pedido Cancelado</h3>
                 <p className="text-neutral-400">Este pedido foi cancelado. Se tiver dúvidas, contate o suporte.</p>
+              </div>
+            ) : orderData.status === 'AGENDADO' ? (
+              <div className="text-center py-8 border border-orange-500/20 bg-orange-500/10 rounded-2xl relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500/0 via-orange-500 to-orange-500/0"></div>
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-orange-500/20 text-orange-400 mb-4 animate-pulse shadow-[0_0_20px_rgba(249,115,22,0.3)]">
+                  <Clock size={32} />
+                </div>
+                <h3 className="text-xl font-black font-display text-white uppercase tracking-wider mb-2">Pedido Agendado 🌙</h3>
+                <p className="text-neutral-300 px-4 max-w-md mx-auto leading-relaxed">
+                  Recebemos o seu pedido, mas nossa loja encontra-se fechada neste momento. <br className="hidden md:block"/> Ele será processado com <span className="text-orange-400 font-bold">prioridade máxima</span> assim que o expediente iniciar!
+                </p>
               </div>
             ) : (
               <div className="relative">

@@ -127,7 +127,7 @@ const Orders = () => {
       // Se for uma busca silenciosa de atualização, verificamos se tem pedido novo
       if (isSilent && activeFilter === 'pendentes') {
         const previousIds = previousOrdersRef.current.map(p => p.id);
-        const newOrders = pedidosData.filter(p => !previousIds.includes(p.id) && p.status === 'RECEBIDO');
+        const newOrders = pedidosData.filter(p => !previousIds.includes(p.id) && (p.status === 'RECEBIDO' || p.status === 'AGENDADO'));
         
         if (newOrders.length > 0) {
           playNotificationSound();
