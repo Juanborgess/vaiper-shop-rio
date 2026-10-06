@@ -130,22 +130,8 @@ const Orders = () => {
         const newOrders = pedidosData.filter(p => !previousIds.includes(p.id) && (p.status === 'RECEBIDO' || p.status === 'AGENDADO'));
         
         if (newOrders.length > 0) {
-          playNotificationSound();
-          
-          // FASE 2: Disparo do Balão Nativo do Sistema
-          if ('Notification' in window && Notification.permission === 'granted') {
-            const num = newOrders.length;
-            const title = num === 1 ? `🚨 Novo Pedido: ${newOrders[0].cliente_nome || 'Cliente'}` : `🚨 ${num} Novos Pedidos!`;
-            const body = num === 1 
-              ? `Bairro: ${newOrders[0].bairro || 'Não informado'}\nValor: R$ ${Number(newOrders[0].total).toFixed(2).replace('.', ',')}` 
-              : 'Acesse o painel para organizar os despachos.';
-            
-            new Notification(title, {
-              body,
-              icon: '/vite.svg',
-              vibrate: [200, 100, 200]
-            });
-          }
+          // A notificação visual/sonora agora é responsabilidade exclusiva do AdminLayout (Global)
+          // Aqui apenas mantemos o loop de atualização do React
         }
       }
       

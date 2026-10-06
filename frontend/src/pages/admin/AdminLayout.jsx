@@ -75,35 +75,12 @@ const AdminLayout = () => {
   useEffect(() => {
     const playNotificationSound = () => {
       try {
-        if (!globalAudioCtx) return;
-        if (globalAudioCtx.state === 'suspended') globalAudioCtx.resume();
-
-        // Acorde agradável (Arpejo)
-        const playNote = (freq, startTime, duration) => {
-          const osc = globalAudioCtx.createOscillator();
-          const gain = globalAudioCtx.createGain();
-          osc.connect(gain);
-          gain.connect(globalAudioCtx.destination);
-          
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, startTime);
-          
-          gain.gain.setValueAtTime(0, startTime);
-          gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
-          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-          
-          osc.start(startTime);
-          osc.stop(startTime + duration);
-        };
-
-        const now = globalAudioCtx.currentTime;
-        playNote(523.25, now, 0.4);        // Dó
-        playNote(659.25, now + 0.15, 0.4); // Mi
-        playNote(783.99, now + 0.3, 0.6);  // Sol
-        playNote(1046.50, now + 0.45, 1.0);// Dó agudo
-        
+        const audio = new Audio('/sounds/notificacao_vaiper_shop.mp3');
+        audio.play().catch(error => {
+          console.warn('Áudio bloqueado pelo navegador.', error);
+        });
       } catch (err) {
-        console.log('Áudio bloqueado ou falhou.');
+        console.log('Erro ao tocar áudio', err);
       }
     };
 
