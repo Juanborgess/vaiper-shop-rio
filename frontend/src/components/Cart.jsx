@@ -32,6 +32,11 @@ const Cart = () => {
   const [cupomLoading, setCupomLoading] = useState(false);
   const [cupomError, setCupomError] = useState('');
 
+  // Estados de Frete e Configurações da Loja
+  const [bairrosOrdenados, setBairrosOrdenados] = useState([]);
+  const [storeConfig, setStoreConfig] = useState(null);
+  const [isStoreOpen, setIsStoreOpen] = useState(true);
+
   // Cálculos Financeiros e Pedido Mínimo Dinâmico
   const subtotal = getSubtotal();
   const minimumOrderValue = storeConfig && storeConfig.pedido_minimo !== undefined && storeConfig.pedido_minimo !== null
@@ -41,10 +46,6 @@ const Cart = () => {
   const isMinimumMet = !hasMinimum || subtotal >= minimumOrderValue;
   const amountToMinimum = hasMinimum ? Math.max(0, minimumOrderValue - subtotal) : 0;
   const progressPercentage = hasMinimum ? Math.min(100, (subtotal / minimumOrderValue) * 100) : 100;
-
-  const [bairrosOrdenados, setBairrosOrdenados] = useState([]);
-  const [storeConfig, setStoreConfig] = useState(null);
-  const [isStoreOpen, setIsStoreOpen] = useState(true);
 
   React.useEffect(() => {
     if (isOpen) {
