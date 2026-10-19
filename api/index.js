@@ -434,22 +434,40 @@ app.get('/api/config', async (req, res) => {
 
 // 14. Atualizar Configurações (Protegido)
 app.put('/api/config', authMiddleware, async (req, res) => {
-  const { horario_abertura, horario_fechamento, dias_funcionamento } = req.body;
+  const { 
+    horario_abertura, 
+    horario_fechamento, 
+    dias_funcionamento,
+    pedido_minimo,
+    chave_pix,
+    texto_banner,
+    banner_primeira_compra_ativo
+  } = req.body;
+
   try {
     const { data: current } = await supabase.from('configuracoes_loja').select('id').limit(1).single();
     
+    const updateData = {};
+    if (horario_abertura !== undefined) updateData.horario_abertura = horario_abertura;
+    if (horario_fechamento !== undefined) updateData.horario_fechamento = horario_fechamento;
+    if (dias_funcionamento !== undefined) updateData.dias_funcionamento = dias_funcionamento;
+    if (pedido_minimo !== undefined) updateData.pedido_minimo = Math.max(0, parseFloat(pedido_minimo) || 0);
+    if (chave_pix !== undefined) updateData.chave_pix = chave_pix;
+    if (texto_banner !== undefined) updateData.texto_banner = texto_banner;
+    if (banner_primeira_compra_ativo !== undefined) updateData.banner_primeira_compra_ativo = banner_primeira_compra_ativo;
+
     let result;
     if (current) {
       result = await supabase
         .from('configuracoes_loja')
-        .update({ horario_abertura, horario_fechamento, dias_funcionamento })
+        .update(updateData)
         .eq('id', current.id)
         .select()
         .single();
     } else {
       result = await supabase
         .from('configuracoes_loja')
-        .insert([{ horario_abertura, horario_fechamento, dias_funcionamento }])
+        .insert([updateData])
         .select()
         .single();
     }
@@ -460,6 +478,7 @@ app.put('/api/config', authMiddleware, async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
 
 // Exporta o App Express empacotado para a Vercel Serverless Functions
 module.exports = app;

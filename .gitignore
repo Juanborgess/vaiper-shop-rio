@@ -35,8 +35,6 @@ test_*.js
 fix_*.js
 
 # ==========================
-# Sistema Operacional
+# Pastas de Referência
 # ==========================
-.DS_Store
-Thumbs.db
-desktop.ini
+referencias/

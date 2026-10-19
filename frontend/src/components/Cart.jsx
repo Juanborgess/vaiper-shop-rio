@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 
-const MINIMUM_ORDER_VALUE = 50.00;
 const WHATSAPP_NUMBER = "5521967085812"; // Conforme Roadmap
 
 const Cart = () => {
@@ -33,11 +32,15 @@ const Cart = () => {
   const [cupomLoading, setCupomLoading] = useState(false);
   const [cupomError, setCupomError] = useState('');
 
-  // Cí¡lculos Financeiros
+  // Cálculos Financeiros e Pedido Mínimo Dinâmico
   const subtotal = getSubtotal();
-  const amountToMinimum = Math.max(0, MINIMUM_ORDER_VALUE - subtotal);
-  const progressPercentage = Math.min(100, (subtotal / MINIMUM_ORDER_VALUE) * 100);
-  const isMinimumMet = subtotal >= MINIMUM_ORDER_VALUE;
+  const minimumOrderValue = storeConfig && storeConfig.pedido_minimo !== undefined && storeConfig.pedido_minimo !== null
+    ? Math.max(0, Number(storeConfig.pedido_minimo))
+    : 0;
+  const hasMinimum = minimumOrderValue > 0;
+  const isMinimumMet = !hasMinimum || subtotal >= minimumOrderValue;
+  const amountToMinimum = hasMinimum ? Math.max(0, minimumOrderValue - subtotal) : 0;
+  const progressPercentage = hasMinimum ? Math.min(100, (subtotal / minimumOrderValue) * 100) : 100;
 
   const [bairrosOrdenados, setBairrosOrdenados] = useState([]);
   const [storeConfig, setStoreConfig] = useState(null);
@@ -56,7 +59,7 @@ const Cart = () => {
       const fetchConfig = async () => {
         try {
           const { data } = await api.get('/config');
-          if (data && data.horario_abertura) setStoreConfig(data);
+          if (data) setStoreConfig(data);
         } catch (error) {
           console.error('Erro ao buscar config:', error);
         }
@@ -181,6 +184,10 @@ const Cart = () => {
 
   const sendOrderToWhatsApp = async (e) => {
     e.preventDefault();
+    if (!isMinimumMet) {
+      toast.error(`O valor mínimo para compras é de R$ ${minimumOrderValue.toFixed(2).replace('.', ',')}`);
+      return;
+    }
     setIsSubmitting(true);
     
     try {
@@ -245,6 +252,8 @@ const Cart = () => {
       text += `*Forma de Pagamento:* ${formData.pagamento}`;
       if (formData.pagamento === 'DINHEIRO' && formData.troco) {
         text += ` (Troco para R$ ${formData.troco})\n\n`;
+      } else if (formData.pagamento === 'PIX' && storeConfig?.chave_pix) {
+        text += `\n*Chave Pix da Loja:* ${storeConfig.chave_pix}\n\n`;
       } else {
         text += `\n\n`;
       }
@@ -338,10 +347,14 @@ const Cart = () => {
           <div className="mb-6 md:mb-8">
             <div className="flex justify-between items-end mb-3">
               <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-zinc-400">Progresso do Pedido</span>
-              {isMinimumMet ? (
-                <span className="text-xs md:text-sm font-bold text-cyan-neon">Pedido Liberado!</span>
+              {hasMinimum ? (
+                isMinimumMet ? (
+                  <span className="text-xs md:text-sm font-bold text-cyan-neon">Pedido Liberado!</span>
+                ) : (
+                  <span className="text-xs md:text-sm font-medium text-purple-electric">Faltam R$ {amountToMinimum.toFixed(2).replace('.', ',')}</span>
+                )
               ) : (
-                <span className="text-xs md:text-sm font-medium text-purple-electric">Faltam R$ {amountToMinimum.toFixed(2).replace('.', ',')}</span>
+                <span className="text-xs md:text-sm font-bold text-cyan-neon">✨ Sem valor mínimo!</span>
               )}
             </div>
             <div className="w-full h-2 md:h-3 bg-surface-dark rounded-full overflow-hidden">
@@ -350,8 +363,10 @@ const Cart = () => {
                 style={{ width: `${progressPercentage}%` }}
               />
             </div>
-            {!isMinimumMet && (
-              <p className="text-xs md:text-sm text-zinc-500 mt-3 text-center">Valor mí­nimo para entrega: R$ 50,00</p>
+            {hasMinimum && !isMinimumMet && (
+              <p className="text-xs md:text-sm text-zinc-500 mt-3 text-center">
+                Valor mínimo para entrega: R$ {minimumOrderValue.toFixed(2).replace('.', ',')}
+              </p>
             )}
           </div>
 
