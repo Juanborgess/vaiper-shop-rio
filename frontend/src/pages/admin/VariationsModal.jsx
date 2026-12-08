@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Save, GripVertical } from 'lucide-react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
 
 const VariationsModal = ({ product, onClose, onRefresh }) => {
   const [variacoes, setVariacoes] = useState([]);
@@ -88,17 +88,11 @@ const VariationsModal = ({ product, onClose, onRefresh }) => {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const { error } = await supabase
-        .from('produtos')
-        .update({ variacoes })
-        .eq('id', product.id);
-
-      if (error) throw error;
-      
-      onRefresh(); // fetch products again in parent
+      await api.put(`/admin/products/${product.id}`, { variacoes });
+      onRefresh();
       onClose();
     } catch (err) {
-      alert('Erro ao salvar as variações: ' + err.message);
+      alert('Erro ao salvar as variações: ' + (err.response?.data?.detail || err.message));
     } finally {
       setIsSaving(false);
     }

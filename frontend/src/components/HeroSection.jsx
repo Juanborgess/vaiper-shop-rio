@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Zap, ShieldCheck, CreditCard } from 'lucide-react';
-import supabase from '../supabaseClient';
+import api from '../services/api';
 import useSearchStore from '../store/useSearchStore';
 
 const HeroSection = () => {
@@ -18,14 +18,13 @@ const HeroSection = () => {
 
   useEffect(() => {
     const fetchPromos = async () => {
-      const { data, error } = await supabase
-        .from('promocoes')
-        .select('*')
-        .eq('secao', 'hero')
-        .eq('ativo', true);
-
-      if (!error && data && data.length > 0) {
-        setHeroPromos(data);
+      try {
+        const { data } = await api.get('/promos?secao=hero');
+        if (Array.isArray(data) && data.length > 0) {
+          setHeroPromos(data);
+        }
+      } catch {
+        // Fallback to static hero images
       }
     };
     fetchPromos();

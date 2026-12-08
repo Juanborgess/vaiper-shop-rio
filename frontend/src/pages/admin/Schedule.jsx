@@ -11,7 +11,7 @@ import {
   Megaphone,
   Sparkles
 } from 'lucide-react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
 import toast from 'react-hot-toast';
 
 const Schedule = () => {
@@ -53,12 +53,7 @@ const Schedule = () => {
   const fetchConfig = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('configuracoes_loja')
-        .select('*')
-        .limit(1)
-        .single();
-        
+      const { data } = await api.get('/config');
       if (data) {
         setConfig({
           horario_abertura: data.horario_abertura || '11:00:00',
@@ -66,8 +61,8 @@ const Schedule = () => {
           dias_funcionamento: data.dias_funcionamento || [0, 1, 2, 3, 4, 5, 6],
           chave_pix: data.chave_pix || '',
           texto_banner: data.texto_banner || '',
-          pedido_minimo: data.pedido_minimo !== undefined && data.pedido_minimo !== null 
-            ? Number(data.pedido_minimo) 
+          pedido_minimo: data.pedido_minimo !== undefined && data.pedido_minimo !== null
+            ? Number(data.pedido_minimo)
             : 0
         });
       }
@@ -96,9 +91,7 @@ const Schedule = () => {
     try {
       setSaving(true);
       setMessage('');
-      
-      const { data: current } = await supabase.from('configuracoes_loja').select('id').limit(1).single();
-      
+
       const payload = {
         horario_abertura: config.horario_abertura,
         horario_fechamento: config.horario_fechamento,
@@ -108,27 +101,13 @@ const Schedule = () => {
         pedido_minimo: Math.max(0, parseFloat(config.pedido_minimo) || 0)
       };
 
-      let saveError;
-      if (current) {
-        const res = await supabase
-          .from('configuracoes_loja')
-          .update(payload)
-          .eq('id', current.id);
-        saveError = res.error;
-      } else {
-        const res = await supabase
-          .from('configuracoes_loja')
-          .insert([payload]);
-        saveError = res.error;
-      }
-
-      if (saveError) throw saveError;
+      await api.put('/admin/config', payload);
 
       setMessage('Configurações salvas com sucesso!');
       toast.success('Configurações atualizadas com sucesso!');
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {
-      const errMsg = 'Erro ao salvar: ' + error.message;
+      const errMsg = 'Erro ao salvar: ' + (error.response?.data?.detail || error.message);
       setMessage(errMsg);
       toast.error(errMsg);
       console.error(error);

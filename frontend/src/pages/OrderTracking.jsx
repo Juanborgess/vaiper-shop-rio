@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import supabase from '../supabaseClient';
+import api from '../services/api';
 import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -21,17 +21,14 @@ const OrderTracking = () => {
 
     try {
       const rawCode = code.trim();
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-      const response = await fetch(`${apiUrl}/track/${rawCode}`);
-      
-      if (!response.ok) {
+      const { data } = await api.get(`/track/${encodeURIComponent(rawCode)}`);
+      setOrderData(data);
+    } catch (err) {
+      if (err.response?.status === 404) {
         setError('Pedido não encontrado. Verifique o código e tente novamente.');
       } else {
-        const data = await response.json();
-        setOrderData(data);
+        setError('Ocorreu um erro ao buscar o pedido.');
       }
-    } catch (err) {
-      setError('Ocorreu um erro ao buscar o pedido.');
     } finally {
       setLoading(false);
     }

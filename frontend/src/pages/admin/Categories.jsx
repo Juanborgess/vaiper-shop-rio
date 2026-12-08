@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { GripVertical, Edit2, Trash2, Plus } from 'lucide-react';
 
@@ -19,36 +19,35 @@ const Categories = () => {
 
   const fetchCategories = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('categorias')
-      .select('*, produtos(count)')
-      .order('ordem', { ascending: true });
-      
-    if (data) setCategories(data);
-    setLoading(false);
+    try {
+      const { data } = await api.get('/admin/categories');
+      if (data) setCategories(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDragEnd = async (result) => {
     if (!result.destination) return;
-    
+
     const items = Array.from(categories);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
-    
-    // Update local state immediately for fast feedback
+
     setCategories(items);
-    
-    // Prepare bulk update array for Supabase
+
     const updates = items.map((item, index) => ({
       id: item.id,
-      nome: item.nome,
       ordem: index
     }));
-    
-    const { error } = await supabase.from('categorias').upsert(updates);
-    if (error) {
+
+    try {
+      await api.patch('/admin/categories/reorder', updates);
+    } catch {
       alert('Erro ao salvar a nova ordem.');
-      fetchCategories(); // revert to db state
+      fetchCategories();
     }
   };
 
@@ -79,42 +78,33 @@ const Categories = () => {
       }
       
       if (editItem) {
-        // Update category name
-        const { error } = await supabase.from('categorias').update({ nome: nomeFormatado }).eq('id', editItem.id);
-        if (error) throw error;
-        
-        // Update backward compatible column in produtos
-        await supabase.from('produtos').update({ categoria: nomeFormatado }).eq('categoria_id', editItem.id);
-        
+        await api.put(`/admin/categories/${editItem.id}`, { nome: nomeFormatado, ordem: editItem.ordem ?? 0 });
       } else {
-        const { error } = await supabase.from('categorias').insert([{ 
-          nome: nomeFormatado, 
-          ordem: categories.length 
-        }]);
-        if (error) throw error;
+        await api.post('/admin/categories', { nome: nomeFormatado, ordem: categories.length });
       }
-      
+
       closeModal();
       fetchCategories();
     } catch (err) {
-      alert('Erro ao salvar categoria: ' + err.message);
+      alert('Erro ao salvar categoria: ' + (err.response?.data?.detail || err.message));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (item) => {
-    if (item.produtos[0].count > 0) {
-      alert(`Não é possível excluir. Existem ${item.produtos[0].count} produto(s) vinculados a esta categoria. Mova-os primeiro.`);
+    const count = item.produtos_count ?? 0;
+    if (count > 0) {
+      alert(`Não é possível excluir. Existem ${count} produto(s) vinculados a esta categoria. Mova-os primeiro.`);
       return;
     }
-    
+
     if (window.confirm(`Tem certeza que deseja excluir a categoria "${item.nome}"?`)) {
-      const { error } = await supabase.from('categorias').delete().eq('id', item.id);
-      if (error) {
-        alert('Erro ao excluir categoria.');
-      } else {
+      try {
+        await api.delete(`/admin/categories/${item.id}`);
         fetchCategories();
+      } catch (err) {
+        alert(err.response?.data?.detail || 'Erro ao excluir categoria.');
       }
     }
   };
@@ -163,7 +153,7 @@ const Categories = () => {
                             </div>
                             <div>
                               <h3 className="font-bold text-white text-lg">{cat.nome}</h3>
-                              <span className="text-xs text-neutral-400">{cat.produtos[0].count} produto(s)</span>
+                              <span className="text-xs text-neutral-400">{cat.produtos_count ?? 0} produto(s)</span>
                             </div>
                           </div>
                           
@@ -177,8 +167,8 @@ const Categories = () => {
                             </button>
                             <button 
                               onClick={() => handleDelete(cat)}
-                              className={`p-2 rounded-lg transition-colors ${cat.produtos[0].count > 0 ? 'text-neutral-600 cursor-not-allowed' : 'text-red-500 hover:bg-red-500/10'}`}
-                              title={cat.produtos[0].count > 0 ? "Não é possível excluir categorias com produtos" : "Excluir Categoria"}
+                              className={`p-2 rounded-lg transition-colors ${(cat.produtos_count ?? 0) > 0 ? 'text-neutral-600 cursor-not-allowed' : 'text-red-500 hover:bg-red-500/10'}`}
+                              title={(cat.produtos_count ?? 0) > 0 ? "Não é possível excluir categorias com produtos" : "Excluir Categoria"}
                             >
                               <Trash2 size={18} />
                             </button>

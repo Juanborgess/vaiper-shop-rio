@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Save, X, Truck } from 'lucide-react';
-import supabase from '../../supabaseClient';
 import api from '../../services/api';
 
 const Shipping = () => {
@@ -36,10 +35,10 @@ const Shipping = () => {
   const handleDelete = async (id) => {
     if (window.confirm('Tem certeza que deseja excluir esta taxa de entrega?')) {
       try {
-        await api.delete(`/fretes/${id}`);
+        await api.delete(`/admin/fretes/${id}`);
         fetchBairros();
       } catch (err) {
-        alert('Erro ao excluir: ' + err.message);
+        alert('Erro ao excluir: ' + (err.response?.data?.detail || err.message));
       }
     }
   };
@@ -55,15 +54,15 @@ const Shipping = () => {
       };
 
       if (editItem) {
-        await api.put(`/fretes/${editItem.id}`, payload);
+        await api.put(`/admin/fretes/${editItem.id}`, payload);
       } else {
-        await api.post('/fretes', payload);
+        await api.post('/admin/fretes', payload);
       }
 
       closeModal();
       fetchBairros();
     } catch (err) {
-      alert('Erro ao salvar taxa de frete: ' + err.message);
+      alert('Erro ao salvar taxa de frete: ' + (err.response?.data?.detail || err.message));
     } finally {
       setIsSubmitting(false);
     }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import supabase from '../../supabaseClient';
+import api, { uploadMedia } from '../../services/api';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { 
   GripVertical, Plus, Edit2, Trash2, Upload, Image as ImageIcon, 
@@ -76,24 +76,7 @@ const compressImage = async (file) => {
 
 const uploadImage = async (file) => {
   const optimizedFile = await compressImage(file);
-  const randomSuffix = Math.random().toString(36).substring(2, 8);
-  const fileName = `prod_${Date.now()}_${randomSuffix}.webp`;
-
-  const { error: uploadError } = await supabase.storage
-    .from('produtos')
-    .upload(fileName, optimizedFile, {
-      contentType: 'image/webp',
-      cacheControl: '31536000',
-      upsert: false
-    });
-
-  if (uploadError) throw uploadError;
-
-  const { data } = supabase.storage
-    .from('produtos')
-    .getPublicUrl(fileName);
-
-  return data.publicUrl;
+  return await uploadMedia(optimizedFile, 'produtos');
 };
 
 // ============================================================================
@@ -292,23 +275,21 @@ const ProductModal = ({
       let savedId = editItem?.id;
 
       if (editItem) {
-        const { error } = await supabase.from('produtos').update(payload).eq('id', editItem.id);
-        if (error) throw error;
+        await api.put(`/admin/products/${editItem.id}`, payload);
         toast.success(`"${nome}" atualizado!`);
       } else {
-        const { data: inserted, error } = await supabase
-          .from('produtos')
-          .insert([{ ...payload, ativo: true, ordem: 999 }])
-          .select()
-          .single();
-        if (error) throw error;
+        const { data: inserted } = await api.post('/admin/products', {
+          ...payload,
+          ativo: true,
+          ordem: 999,
+        });
         savedId = inserted?.id;
         toast.success(`"${nome}" cadastrado!`);
       }
 
       await onSaveSuccess(savedId, payload, shouldOpenNext);
     } catch (err) {
-      toast.error('Erro ao salvar: ' + err.message);
+      toast.error('Erro ao salvar: ' + (err.response?.data?.detail || err.message));
     } finally {
       setIsSubmitting(false);
     }
@@ -733,15 +714,15 @@ const Catalog = () => {
     setLoading(true);
     try {
       const [catRes, prodRes] = await Promise.all([
-        supabase.from('categorias').select('*').order('ordem', { ascending: true }),
-        supabase.from('produtos').select('*').order('ordem', { ascending: true }).order('created_at', { ascending: false })
+        api.get('/admin/categories'),
+        api.get('/admin/products'),
       ]);
 
       if (catRes.data) setCategorias(catRes.data);
       if (prodRes.data) setProdutos(prodRes.data);
     } catch (err) {
       console.error('Erro ao carregar dados:', err);
-      toast.error('Erro ao carregar catálogo: ' + err.message);
+      toast.error('Erro ao carregar catálogo: ' + (err.response?.data?.detail || err.message));
     } finally {
       setLoading(false);
     }
@@ -749,12 +730,11 @@ const Catalog = () => {
 
   const handleToggleAtivo = async (id, currentStatus) => {
     try {
-      const { error } = await supabase.from('produtos').update({ ativo: !currentStatus }).eq('id', id);
-      if (error) throw error;
+      await api.put(`/admin/products/${id}`, { ativo: !currentStatus });
       toast.success(currentStatus ? 'Produto desativado (Esgotado)' : 'Produto ativado (Em Estoque)');
       setProdutos(prev => prev.map(p => p.id === id ? { ...p, ativo: !currentStatus } : p));
     } catch (err) {
-      toast.error('Erro ao alternar status: ' + err.message);
+      toast.error('Erro ao alternar status: ' + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -762,9 +742,8 @@ const Catalog = () => {
     if (!window.confirm('Tem certeza que deseja excluir este produto?')) return;
 
     try {
-      const { error } = await supabase.from('produtos').delete().eq('id', id);
-      if (error) {
-        await supabase.from('produtos').update({ ativo: false }).eq('id', id);
+      const { data } = await api.delete(`/admin/products/${id}`);
+      if (data?.soft_deleted) {
         toast('Produto desativado (possui histórico de pedidos).', { icon: '⚠️' });
         setProdutos(prev => prev.map(p => p.id === id ? { ...p, ativo: false } : p));
       } else {
@@ -772,7 +751,7 @@ const Catalog = () => {
         setProdutos(prev => prev.filter(p => p.id !== id));
       }
     } catch (err) {
-      toast.error('Erro ao excluir: ' + err.message);
+      toast.error('Erro ao excluir: ' + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -834,19 +813,19 @@ const Catalog = () => {
     try {
       const nomeFormatado = categoryNome.trim();
       if (editCategoryItem) {
-        const { error } = await supabase.from('categorias').update({ nome: nomeFormatado }).eq('id', editCategoryItem.id);
-        if (error) throw error;
-        await supabase.from('produtos').update({ categoria: nomeFormatado }).eq('categoria_id', editCategoryItem.id);
+        await api.put(`/admin/categories/${editCategoryItem.id}`, {
+          nome: nomeFormatado,
+          ordem: editCategoryItem.ordem ?? 0,
+        });
         toast.success('Categoria atualizada!');
       } else {
-        const { error } = await supabase.from('categorias').insert([{ nome: nomeFormatado, ordem: categorias.length }]);
-        if (error) throw error;
+        await api.post('/admin/categories', { nome: nomeFormatado, ordem: categorias.length });
         toast.success('Categoria criada!');
       }
       closeCategoryModal();
       fetchData();
     } catch (err) {
-      toast.error('Erro ao salvar categoria: ' + err.message);
+      toast.error('Erro ao salvar categoria: ' + (err.response?.data?.detail || err.message));
     } finally {
       setIsCategorySubmitting(false);
     }
@@ -860,18 +839,11 @@ const Catalog = () => {
     }
     if (!window.confirm('Tem certeza que deseja excluir esta categoria permanentemente?')) return;
     try {
-      const { data, error } = await supabase.from('categorias').delete().eq('id', id).select();
-      if (error) throw error;
-      
-      if (!data || data.length === 0) {
-        toast.error('O Banco de Dados bloqueou a ação. Verifique permissões do Supabase.');
-        return;
-      }
-
+      await api.delete(`/admin/categories/${id}`);
       toast.success('Categoria excluída!');
       fetchData();
     } catch (err) {
-      toast.error('Erro: ' + err.message);
+      toast.error('Erro: ' + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -883,21 +855,19 @@ const Catalog = () => {
       const destCatObj = categorias.find(c => c.nome === moveTargetCategory);
       if (!destCatObj) return;
 
-      const { error } = await supabase.from('produtos').update({
+      await api.put(`/admin/products/${moveProduct.id}`, {
         categoria: moveTargetCategory,
-        categoria_id: destCatObj.id
-      }).eq('id', moveProduct.id);
-      
-      if (error) throw error;
-      
-      setProdutos(prev => prev.map(p => 
+        categoria_id: destCatObj.id,
+      });
+
+      setProdutos(prev => prev.map(p =>
         p.id === moveProduct.id ? { ...p, categoria: moveTargetCategory, categoria_id: destCatObj.id } : p
       ));
-      
+
       toast.success('Produto movido com sucesso!');
       setIsMoveModalOpen(false);
     } catch (err) {
-      toast.error('Erro ao mover: ' + err.message);
+      toast.error('Erro ao mover: ' + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -911,59 +881,52 @@ const Catalog = () => {
       const items = Array.from(categorias);
       const [reorderedItem] = items.splice(source.index, 1);
       items.splice(destination.index, 0, reorderedItem);
-      
+
       setCategorias(items);
       const updates = items.map((item, index) => ({
         id: item.id,
-        nome: item.nome,
-        ordem: index
+        ordem: index,
       }));
-      
+
       try {
-        const { error } = await supabase.from('categorias').upsert(updates);
-        if (error) throw error;
+        await api.patch('/admin/categories/reorder', updates);
       } catch (err) {
         console.error('Erro no drag de categorias:', err);
-        toast.error('Erro ao reordenar: ' + err.message);
+        toast.error('Erro ao reordenar: ' + (err.response?.data?.detail || err.message));
       }
       return;
     }
 
     if (type === 'produto') {
-      const sourceCategory = source.droppableId;
       const destCategory = destination.droppableId;
       const itemToMove = produtos.find(p => String(p.id) === draggableId);
       if (!itemToMove) return;
 
       let newProdutos = [...produtos];
       newProdutos = newProdutos.filter(p => String(p.id) !== draggableId);
-      
+
       const destCatObj = categorias.find(c => c.nome === destCategory);
       const destItems = newProdutos.filter(p => p.categoria === destCategory).sort((a,b) => (a.ordem || 0) - (b.ordem || 0));
       const updatedItem = { ...itemToMove, categoria: destCategory, categoria_id: destCatObj?.id || itemToMove.categoria_id };
       destItems.splice(destination.index, 0, updatedItem);
-      
+
       newProdutos = newProdutos.filter(p => p.categoria !== destCategory);
       newProdutos = [...newProdutos, ...destItems];
       newProdutos = newProdutos.map((p, i) => ({ ...p, ordem: i }));
-      
+
       setProdutos(newProdutos);
       const updates = newProdutos.map((item) => ({
         id: item.id,
-        nome: item.nome,
         categoria: item.categoria,
         categoria_id: categorias.find(c => c.nome === item.categoria)?.id || item.categoria_id,
-        valor: item.valor,
-        imagem_url: item.imagem_url,
-        ordem: item.ordem
+        ordem: item.ordem,
       }));
 
       try {
-        const { error } = await supabase.from('produtos').upsert(updates);
-        if (error) throw error;
+        await api.patch('/admin/products/reorder', updates);
       } catch (err) {
         console.error('Erro no drag de produtos:', err);
-        toast.error('Erro ao mover/reordenar: ' + err.message);
+        toast.error('Erro ao mover/reordenar: ' + (err.response?.data?.detail || err.message));
       }
     }
   };

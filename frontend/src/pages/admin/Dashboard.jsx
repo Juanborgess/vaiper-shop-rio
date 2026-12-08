@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Package, XCircle, Clock, TrendingUp, DollarSign, Truck, ShoppingBag, CalendarDays, Award } from 'lucide-react';
 
@@ -7,6 +7,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [period, setPeriod] = useState('7'); // '7', '30', 'hoje'
+  const [lojaCodigo, setLojaCodigo] = useState('vaiper'); // 'vaiper', 'stig', 'all'
   
   const [metrics, setMetrics] = useState({
     faturamento_total: 0,
@@ -24,137 +25,17 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchMetrics();
-  }, [period]);
+  }, [period, lojaCodigo]);
 
   const fetchMetrics = async () => {
     try {
       setLoading(true);
       setError(null);
-
-      const startDate = new Date();
-      if (period === 'hoje') {
-        startDate.setHours(0,0,0,0);
-      } else if (period === '7') {
-        startDate.setDate(startDate.getDate() - 7);
-        startDate.setHours(0,0,0,0);
-      } else if (period === '30') {
-        startDate.setDate(startDate.getDate() - 30);
-        startDate.setHours(0,0,0,0);
-      }
-
-      const { data: pedidos, error: fetchError } = await supabase
-        .from('pedidos')
-        .select(`
-          id, created_at, total, taxa_entrega, is_agendado, status,
-          itens_pedido (
-            quantidade,
-            produto_id,
-            produtos ( nome )
-          )
-        `)
-        .gte('created_at', startDate.toISOString());
-
-      if (fetchError) throw fetchError;
-
-      let fatTotal = 0;
-      let pedValidos = 0;
-      let fatProdutos = 0;
-      let fatFrete = 0;
-      let cancQtd = 0;
-      let cancValor = 0;
-      let agendQtd = 0;
-      let agendValor = 0;
-      
-      const chartMap = {};
-      const productMap = {};
-
-      if (period !== 'hoje') {
-         const days = parseInt(period);
-         for(let i = days - 1; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            const dateStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-            chartMap[dateStr] = { name: dateStr, faturamento: 0 };
-         }
-      } else {
-         for(let i = 0; i <= 23; i++) {
-            const hourStr = `${i.toString().padStart(2, '0')}:00`;
-            chartMap[hourStr] = { name: hourStr, faturamento: 0 };
-         }
-      }
-
-      pedidos.forEach(p => {
-        const isCancelled = p.status === 'CANCELADO';
-        const valor = parseFloat(p.total || 0);
-        const frete = parseFloat(p.taxa_entrega || 0);
-        const valorProdutos = valor - frete;
-
-        if (isCancelled) {
-          cancQtd++;
-          cancValor += valor;
-          return;
-        }
-
-        fatTotal += valor;
-        fatFrete += frete;
-        fatProdutos += valorProdutos;
-        pedValidos++;
-
-        if (p.is_agendado) {
-          agendQtd++;
-          agendValor += valor;
-        }
-
-        const dateObj = new Date(p.created_at);
-        let key = '';
-        if (period === 'hoje') {
-          key = `${dateObj.getHours().toString().padStart(2, '0')}:00`;
-        } else {
-          key = dateObj.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-        }
-
-        if (chartMap[key]) {
-          chartMap[key].faturamento += valor;
-        } else if (period !== 'hoje') {
-          chartMap[key] = { name: key, faturamento: valor };
-        }
-
-        if (p.itens_pedido && Array.isArray(p.itens_pedido)) {
-          p.itens_pedido.forEach(item => {
-            const id = item.produto_id || 'unknown';
-            const name = item.produtos?.nome || 'Produto Desconhecido';
-            const qty = parseInt(item.quantidade || 1);
-            if (!productMap[id]) {
-              productMap[id] = { id, name, qty: 0 };
-            }
-            productMap[id].qty += qty;
-          });
-        }
-      });
-
-      const topProducts = Object.values(productMap)
-        .sort((a, b) => b.qty - a.qty)
-        .slice(0, 5);
-
-      const chartData = Object.values(chartMap);
-
-      setMetrics({
-        faturamento_total: fatTotal,
-        ticket_medio: pedValidos > 0 ? fatTotal / pedValidos : 0,
-        pedidos_validos: pedValidos,
-        faturamento_produtos: fatProdutos,
-        faturamento_frete: fatFrete,
-        cancelados_qtd: cancQtd,
-        cancelados_valor: cancValor,
-        agendados_qtd: agendQtd,
-        agendados_valor: agendValor,
-        chartData,
-        topProducts
-      });
-
+      const { data } = await api.get(`/admin/analytics/summary?period=${period}&loja_codigo=${lojaCodigo}`);
+      setMetrics(data);
     } catch (err) {
       console.error(err);
-      setError(err.message);
+      setError(err.response?.data?.detail || err.message);
     } finally {
       setLoading(false);
     }
@@ -187,20 +68,44 @@ const Dashboard = () => {
           <p className="text-neutral-400 text-sm">Acompanhe seus indicadores chave (KPIs) em tempo real.</p>
         </div>
         
-        <div className="bg-[#1A1A1A] border border-white/5 p-1 rounded-xl flex gap-1">
-          {['hoje', '7', '30'].map(p => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-300 active:scale-95 ${
-                period === p 
-                  ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20 shadow-[0_0_15px_rgba(0,229,255,0.1)]' 
-                  : 'text-neutral-500 hover:text-white'
-              }`}
-            >
-              {p === 'hoje' ? 'Hoje' : `${p} Dias`}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="bg-[#1A1A1A] border border-white/5 p-1 rounded-xl flex gap-1">
+            {[
+              { id: 'vaiper', label: 'Vaiper Shop' },
+              { id: 'stig', label: 'Stig Vape' },
+              { id: 'all', label: 'Somadas' },
+            ].map((storeOpt) => (
+              <button
+                key={storeOpt.id}
+                onClick={() => setLojaCodigo(storeOpt.id)}
+                className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-300 active:scale-95 ${
+                  lojaCodigo === storeOpt.id
+                    ? storeOpt.id === 'stig'
+                      ? 'bg-purple-electric/20 text-purple-electric border border-purple-electric/30'
+                      : 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20'
+                    : 'text-neutral-500 hover:text-white'
+                }`}
+              >
+                {storeOpt.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="bg-[#1A1A1A] border border-white/5 p-1 rounded-xl flex gap-1">
+            {['hoje', '7', '30'].map(p => (
+              <button
+                key={p}
+                onClick={() => setPeriod(p)}
+                className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-300 active:scale-95 ${
+                  period === p 
+                    ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20 shadow-[0_0_15px_rgba(0,229,255,0.1)]' 
+                    : 'text-neutral-500 hover:text-white'
+                }`}
+              >
+                {p === 'hoje' ? 'Hoje' : `${p} Dias`}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

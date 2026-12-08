@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
 import { Trash2, Edit2, CheckCircle, XCircle, Ticket } from 'lucide-react';
 
 const Coupons = () => {
@@ -21,17 +21,14 @@ const Coupons = () => {
 
   const fetchCoupons = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('cupons')
-      .select('*')
-      .order('id', { ascending: false });
-    
-    if (!error && data) {
-      setCoupons(data);
-    } else if (error) {
-      console.error(error);
+    try {
+      const { data } = await api.get('/admin/coupons');
+      if (data) setCoupons(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleSubmit = async (e) => {
@@ -41,35 +38,42 @@ const Coupons = () => {
     try {
       const payload = {
         codigo: codigo.toUpperCase(),
-        porcentagem_desconto: parseFloat(porcentagemDesconto),
+        porcentagem_desconto: parseInt(porcentagemDesconto, 10),
         ativo,
         validade: validade ? new Date(validade).toISOString() : null
       };
 
       if (editItem) {
-        await supabase.from('cupons').update(payload).eq('id', editItem.id);
+        await api.put(`/admin/coupons/${editItem.id}`, payload);
       } else {
-        await supabase.from('cupons').insert([payload]);
+        await api.post('/admin/coupons', payload);
       }
 
       closeModal();
       fetchCoupons();
     } catch (err) {
       console.error(err);
-      alert('Erro ao salvar cupom: ' + err.message);
+      alert('Erro ao salvar cupom: ' + (err.response?.data?.detail || err.message));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleToggleAtivo = async (id, currentStatus) => {
-    await supabase.from('cupons').update({ ativo: !currentStatus }).eq('id', id);
+    const target = coupons.find((c) => c.id === id);
+    if (!target) return;
+    await api.put(`/admin/coupons/${id}`, {
+      codigo: target.codigo,
+      porcentagem_desconto: target.porcentagem_desconto,
+      ativo: !currentStatus,
+      validade: target.validade || null,
+    });
     fetchCoupons();
   };
 
   const handleDelete = async (id) => {
     if (window.confirm('Tem certeza que deseja excluir este cupom permanentemente?')) {
-      await supabase.from('cupons').delete().eq('id', id);
+      await api.delete(`/admin/coupons/${id}`);
       fetchCoupons();
     }
   };

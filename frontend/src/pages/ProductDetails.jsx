@@ -6,6 +6,9 @@ import api from '../services/api';
 import useCartStore from '../store/cartStore';
 import toast from 'react-hot-toast';
 
+const STORE_WHATSAPP = import.meta.env.VITE_STORE_WHATSAPP || '5521967085812';
+const STORE_URL = (import.meta.env.VITE_STORE_URL || 'https://www.vaipershoprio.com.br').replace(/\/$/, '');
+
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -183,7 +186,7 @@ const ProductDetails = () => {
     },
     "offers": {
       "@type": "Offer",
-      "url": `https://www.vaipershoprio.com.br/produto/${product.id}`,
+      "url": `${STORE_URL}/produto/${product.id}`,
       "priceCurrency": "BRL",
       "price": (product.valor_promocional || product.valor || 0).toFixed(2),
       "priceValidUntil": "2027-12-31",
@@ -202,12 +205,12 @@ const ProductDetails = () => {
         <title>{product.nome} Original no RJ | Delivery Rápido - Vaiper Shop Rio</title>
         <meta name="description" content={`Compre ${product.nome} 100% original com entrega expressa no Rio de Janeiro. Pod Descartável, Vape e Cigarro Eletrônico na Barra da Tijuca, Recreio, Zona Sul e Centro. Peça já pelo WhatsApp!`} />
         <meta name="keywords" content={`${product.nome}, comprar ${product.nome} rj, ${product.nome} barra da tijuca, pod descartavel ${product.categoria}, vape ${product.nome}, cigarro eletronico rj, vaper ${product.categoria}, delivery pod rj`} />
-        <link rel="canonical" href={`https://www.vaipershoprio.com.br/produto/${product.id}`} />
+        <link rel="canonical" href={`${STORE_URL}/produto/${product.id}`} />
         <meta property="og:title" content={`${product.nome} Original | Vaiper Shop Rio`} />
         <meta property="og:description" content={`Compre ${product.nome} original com entrega expressa no Rio de Janeiro. Barra, Recreio e Zona Sul.`} />
         <meta property="og:image" content={product.imagem} />
         <meta property="og:type" content="product" />
-        <meta property="og:url" content={`https://www.vaipershoprio.com.br/produto/${product.id}`} />
+        <meta property="og:url" content={`${STORE_URL}/produto/${product.id}`} />
         {productSchema && (
           <script type="application/ld+json">
             {JSON.stringify(productSchema)}
@@ -380,7 +383,7 @@ const ProductDetails = () => {
             </div>
 
             {/* Atalho WhatsApp */}
-            <a href="https://wa.me/5521967085812?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Vaiper%20Shop%20e%20gostaria%20de%20fazer%20um%20pedido%20para%20entrega." target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 w-full min-h-[56px] h-auto py-3 px-4 rounded-full bg-surface-dark border border-white/5 hover:border-green-500/50 hover:bg-green-500/10 text-zinc-300 hover:text-white font-medium transition-all duration-300 mb-10 text-center text-sm md:text-base">
+            <a href={`https://wa.me/${STORE_WHATSAPP}?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Vaiper%20Shop%20e%20gostaria%20de%20fazer%20um%20pedido%20para%20entrega.`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 w-full min-h-[56px] h-auto py-3 px-4 rounded-full bg-surface-dark border border-white/5 hover:border-green-500/50 hover:bg-green-500/10 text-zinc-300 hover:text-white font-medium transition-all duration-300 mb-10 text-center text-sm md:text-base">
               <MessageCircle size={22} className="text-green-500 shrink-0" />
               <span>Dúvidas? Compre direto pelo WhatsApp</span>
             </a>

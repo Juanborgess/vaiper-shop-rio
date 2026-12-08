@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
 
 const Motoboys = () => {
   const [motoboys, setMotoboys] = useState([]);
@@ -19,49 +19,52 @@ const Motoboys = () => {
 
   const fetchMotoboys = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('motoboys')
-      .select('*')
-      .order('nome', { ascending: true });
-    
-    if (!error && data) {
-      setMotoboys(data);
+    try {
+      const { data } = await api.get('/admin/motoboys');
+      if (data) setMotoboys(data);
+    } catch (err) {
+      console.error('Erro ao buscar motoboys:', err);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-
-    if (editItem) {
-      // Update
-      await supabase.from('motoboys').update({ nome, telefone }).eq('id', editItem.id);
-    } else {
-      // Create
-      await supabase.from('motoboys').insert([{ nome, telefone, ativo: true }]);
+    try {
+      if (editItem) {
+        await api.put(`/admin/motoboys/${editItem.id}`, { nome, telefone, ativo: editItem.ativo ?? true });
+      } else {
+        await api.post('/admin/motoboys', { nome, telefone, ativo: true });
+      }
+      closeModal();
+      fetchMotoboys();
+    } catch (err) {
+      alert('Erro ao salvar motoboy: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
-    closeModal();
-    fetchMotoboys();
   };
 
   const handleToggleAtivo = async (id, currentStatus) => {
-    await supabase.from('motoboys').update({ ativo: !currentStatus }).eq('id', id);
+    const target = motoboys.find((m) => m.id === id);
+    if (!target) return;
+    await api.put(`/admin/motoboys/${id}`, { nome: target.nome, telefone: target.telefone, ativo: !currentStatus });
     fetchMotoboys();
   };
 
   const handleDelete = async (id) => {
     if (window.confirm("Tem certeza que deseja apagar esse entregador permanentemente?")) {
       setDeletingId(id);
-      await new Promise(r => setTimeout(r, 350)); // Wait for fade-out
-      const { error } = await supabase.from('motoboys').delete().eq('id', id);
-      setDeletingId(null);
-      if (error) {
-        alert("Não foi possível excluir. Este motoboy já está vinculado a um ou mais pedidos no histórico. Por segurança, apenas desative-o.");
-      } else {
+      await new Promise(r => setTimeout(r, 350));
+      try {
+        await api.delete(`/admin/motoboys/${id}`);
         fetchMotoboys();
+      } catch (err) {
+        alert(err.response?.data?.detail || "Não foi possível excluir. Este motoboy já está vinculado a um ou mais pedidos no histórico. Por segurança, apenas desative-o.");
+      } finally {
+        setDeletingId(null);
       }
     }
   };

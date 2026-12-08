@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, MessageCircle, Users, ShoppingBag, Calendar, DollarSign } from 'lucide-react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
 
 const Customers = () => {
   const [customers, setCustomers] = useState([]);
@@ -14,12 +14,7 @@ const Customers = () => {
   const fetchCustomers = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('clientes_view')
-        .select('*')
-        .order('ultimo_pedido', { ascending: false });
-        
-      if (error) throw error;
+      const { data } = await api.get('/admin/customers');
       setCustomers(data || []);
     } catch (error) {
       console.error("Erro ao buscar clientes:", error);

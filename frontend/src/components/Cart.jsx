@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 
-const WHATSAPP_NUMBER = "5521967085812"; // Conforme Roadmap
+const WHATSAPP_NUMBER = import.meta.env.VITE_STORE_WHATSAPP || "5521967085812";
+const STORE_URL = (import.meta.env.VITE_STORE_URL || "https://vaipershoprio.com.br").replace(/\/$/, "");
 
 const Cart = () => {
   const { items, isOpen, closeCart, updateQuantity, removeItem, getSubtotal, clearCart } = useCartStore();
@@ -72,28 +73,20 @@ const Cart = () => {
 
   React.useEffect(() => {
     if (storeConfig) {
+      if (typeof storeConfig.is_store_open === 'boolean') {
+        setIsStoreOpen(storeConfig.is_store_open);
+        return;
+      }
       const now = new Date();
-      const currentDay = now.getDay(); // 0-6
-      const currentHour = now.getHours();
-      const currentMinute = now.getMinutes();
-      
-      const currentTimeStr = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`;
-
-      // Verifica dias
+      const currentDay = now.getDay();
+      const currentTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const isOpenDay = (storeConfig.dias_funcionamento || []).includes(currentDay);
-      
       let isOpenTime = false;
       if (storeConfig.horario_abertura && storeConfig.horario_fechamento) {
         const abre = storeConfig.horario_abertura.substring(0, 5);
         const fecha = storeConfig.horario_fechamento.substring(0, 5);
-        
-        if (abre <= fecha) {
-            isOpenTime = currentTimeStr >= abre && currentTimeStr <= fecha;
-        } else {
-            isOpenTime = currentTimeStr >= abre || currentTimeStr <= fecha;
-        }
+        isOpenTime = abre <= fecha ? (currentTimeStr >= abre && currentTimeStr <= fecha) : (currentTimeStr >= abre || currentTimeStr <= fecha);
       }
-
       setIsStoreOpen(isOpenDay && isOpenTime);
     }
   }, [storeConfig, isOpen]);
@@ -169,7 +162,7 @@ const Cart = () => {
       setCupomInput('');
       toast.success('Cupom aplicado com sucesso!');
     } catch (error) {
-      const errMsg = error.response?.data?.error || 'Cupom inválido';
+      const errMsg = error.response?.data?.detail || error.response?.data?.error || 'Cupom inválido';
       setCupomError(errMsg);
       toast.error(errMsg);
     } finally {
@@ -192,29 +185,34 @@ const Cart = () => {
     setIsSubmitting(true);
     
     try {
-      // 1. Dispara POST para API salvar o pedido
+      const parsedTroco = formData.pagamento === 'DINHEIRO' && formData.troco
+        ? parseFloat(String(formData.troco).replace(',', '.'))
+        : null;
+
+      // 1. Dispara POST para API salvar o pedido (valores finais recalculados no servidor)
       const payload = {
         cliente_nome: formData.nome,
         cliente_telefone: formData.telefone || "Não informado",
         bairro: formData.bairro,
         endereco_completo: `${formData.endereco}${formData.complemento ? ' - ' + formData.complemento : ''} (CEP: ${formData.cep})`,
         metodo_pagamento: formData.pagamento,
-        subtotal: subtotal,
-        taxa_entrega: frete,
-        total: totalGeral,
         cupom_aplicado: cupomAtivo ? cupomAtivo.codigo : null,
-        is_agendado: !isStoreOpen,
+        troco_para: parsedTroco && !Number.isNaN(parsedTroco) && parsedTroco > 0 ? parsedTroco : null,
         itens: items.map(item => ({
           produto_id: item.id,
           quantidade: item.quantity,
-          preco_unitario: item.valor_final || item.valor,
-          variacoes: item.variacoes_selecionadas,
-          observacao: item.observacao
+          variacoes: item.variacoes_selecionadas || [],
+          observacao: item.observacao || null
         }))
       };
 
       const { data: orderData } = await api.post('/orders', payload);
       const codigoPedido = orderData.codigo_pedido || "000";
+      const serverSubtotal = orderData.subtotal ?? subtotal;
+      const serverDesconto = orderData.desconto ?? valorDesconto;
+      const serverFrete = orderData.taxa_entrega ?? frete;
+      const serverTotal = orderData.total ?? totalGeral;
+      const serverAgendado = typeof orderData.is_agendado === 'boolean' ? orderData.is_agendado : !isStoreOpen;
 
       // 2. Monta mensagem pro WhatsApp
       let itemsText = items.map(item => {
@@ -234,22 +232,22 @@ const Cart = () => {
       }).join('\n\n');
       
       let text = '';
-      if (!isStoreOpen) {
+      if (serverAgendado) {
           text = `*PEDIDO AGENDADO #${codigoPedido} - VAIPER SHOP RIO*\n(Para quando a loja abrir)\n\n`;
       } else {
           text = `*NOVO PEDIDO #${codigoPedido} - VAIPER SHOP RIO*\n\n`;
       }
       text += `*Cliente:* ${formData.nome}\n`;
-      text += `*Bairro:* ${formData.bairro} (Frete: R$ ${frete.toFixed(2).replace('.', ',')})\n`;
+      text += `*Bairro:* ${formData.bairro} (Frete: R$ ${Number(serverFrete).toFixed(2).replace('.', ',')})\n`;
       text += `*Endereco:* ${formData.endereco}${formData.complemento ? ' - ' + formData.complemento : ''} (CEP: ${formData.cep})\n\n`;
       text += `*ITENS DO PEDIDO:*\n${itemsText}\n\n`;
       text += `*RESUMO FINANCEIRO:*\n`;
-      text += `Subtotal: R$ ${subtotal.toFixed(2).replace('.', ',')}\n`;
-      if (valorDesconto > 0) {
-        text += `Desconto (${cupomAtivo.codigo}): -R$ ${valorDesconto.toFixed(2).replace('.', ',')}\n`;
+      text += `Subtotal: R$ ${Number(serverSubtotal).toFixed(2).replace('.', ',')}\n`;
+      if (serverDesconto > 0) {
+        text += `Desconto (${cupomAtivo.codigo}): -R$ ${Number(serverDesconto).toFixed(2).replace('.', ',')}\n`;
       }
-      text += `Frete: R$ ${frete.toFixed(2).replace('.', ',')}\n`;
-      text += `*TOTAL A PAGAR: R$ ${totalGeral.toFixed(2).replace('.', ',')}*\n\n`;
+      text += `Frete: R$ ${Number(serverFrete).toFixed(2).replace('.', ',')}\n`;
+      text += `*TOTAL A PAGAR: R$ ${Number(serverTotal).toFixed(2).replace('.', ',')}*\n\n`;
       text += `*Forma de Pagamento:* ${formData.pagamento}`;
       if (formData.pagamento === 'DINHEIRO' && formData.troco) {
         text += ` (Troco para R$ ${formData.troco})\n\n`;
@@ -258,7 +256,7 @@ const Cart = () => {
       } else {
         text += `\n\n`;
       }
-      text += `*Link de Rastreio do Pedido:*\nhttps://vaipershoprio.com.br/rastreio?codigo=${codigoPedido}`;
+      text += `*Link de Rastreio do Pedido:*\n${STORE_URL}/rastreio?codigo=${codigoPedido}`;
 
       const encodedText = encodeURIComponent(text);
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
@@ -271,7 +269,7 @@ const Cart = () => {
       navigate(`/rastreio?codigo=${codigoPedido}`);
     } catch (error) {
       console.error("Erro ao fechar pedido:", error);
-      alert("Houve um erro ao processar seu pedido. Tente novamente.");
+      toast.error(error.response?.data?.detail || "Houve um erro ao processar seu pedido. Tente novamente.");
     } finally {
       setIsSubmitting(false);
     }

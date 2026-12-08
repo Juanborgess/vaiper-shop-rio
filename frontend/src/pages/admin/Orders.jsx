@@ -1,12 +1,176 @@
 import { useState, useEffect, useRef } from 'react';
-import supabase from '../../supabaseClient';
+import api from '../../services/api';
+
+const STORE_RECEIPT_META = {
+  vaiper: {
+    name: 'VAIPER SHOP RIO',
+    location: 'Leblon - Rio de Janeiro/RJ',
+    address: 'Av. General San Martin, 1062 - Leblon',
+    phone: '(21) 96708-5812',
+    instagram: '@vaipershop.rio',
+    waName: 'Vaiper Shop Rio',
+  },
+  stig: {
+    name: 'STIG VAPE',
+    location: 'Rio de Janeiro - RJ',
+    address: 'Entrega Express RJ',
+    phone: '(21) 96776-5666',
+    instagram: '@stigvape',
+    waName: 'Stig Vape',
+  },
+};
+
+const getStoreMeta = (lojaCodigo) => STORE_RECEIPT_META[lojaCodigo === 'stig' ? 'stig' : 'vaiper'];
+
+const formatVariacoesList = (item) => {
+  const parts = [];
+  if (item?.sabor) {
+    parts.push(`Sabor: ${item.sabor}`);
+  }
+  const v = item?.variacoes;
+  if (v && typeof v === 'object') {
+    if (Array.isArray(v)) {
+      v.forEach((entry) => {
+        if (typeof entry === 'string') parts.push(entry);
+        else if (entry && typeof entry === 'object') {
+          const label = entry.grupo || entry.nome || entry.label;
+          const val = entry.opcao || entry.valor || entry.value;
+          if (label && val) parts.push(`${label}: ${val}`);
+        }
+      });
+    } else {
+      Object.entries(v).forEach(([key, val]) => {
+        if (val !== null && val !== undefined && String(val).trim() !== '') {
+          parts.push(`${key}: ${val}`);
+        }
+      });
+    }
+  } else if (typeof v === 'string' && v.trim()) {
+    parts.push(v.trim());
+  }
+  return parts;
+};
+
+const ReceiptContent = ({ order, items, loadingItems, compactPrint = false }) => {
+  const store = getStoreMeta(order.loja_codigo);
+  const resolvedItems = items || order.itens || [];
+
+  return (
+    <>
+      <div className="text-center mb-4 border-b border-dashed border-black pb-4">
+        <h1 className="font-bold text-[16px] mb-1">{store.name}</h1>
+        <p>{compactPrint ? store.address : store.location}</p>
+        {compactPrint && <p>Tel: {store.phone}</p>}
+      </div>
+
+      <div className="mb-4">
+        <h2 className="font-bold text-[14px]">
+          PEDIDO #{String(order.codigo_pedido).padStart(4, '0')}
+          {order.loja_codigo === 'stig' ? ' [STIG]' : ''}
+          {order.is_agendado ? ' [AGENDADO]' : ''}
+        </h2>
+        <p>Data: {new Date(order.created_at).toLocaleString('pt-BR')}</p>
+      </div>
+
+      <div className="mb-4 border-b border-dashed border-black pb-4">
+        <p className="font-bold mb-1">DADOS DO CLIENTE:</p>
+        <p>Nome: {order.cliente_nome}</p>
+        <p>Tel: {order.cliente_telefone}</p>
+        <p className="mt-1">Endereço: {order.endereco_completo}</p>
+        <p>Bairro: {order.bairro}</p>
+      </div>
+
+      <div className="mb-4 border-b border-dashed border-black pb-4">
+        <p className="font-bold mb-2">ITENS DO PEDIDO:</p>
+        {loadingItems ? (
+          <p className="text-center py-4">Carregando itens...</p>
+        ) : (
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-black">
+                <th className="pb-1 w-8">Qtd</th>
+                <th className="pb-1">Item</th>
+                <th className="pb-1 text-right">R$</th>
+              </tr>
+            </thead>
+            <tbody className="align-top">
+              {resolvedItems.map((item, i) => {
+                const vars = formatVariacoesList(item);
+                const itemName = item.produto_nome || item.produtos?.nome || 'Produto';
+                return (
+                  <tr key={i} className="border-b border-dotted border-gray-300">
+                    <td className="py-1.5">{item.quantidade}x</td>
+                    <td className="py-1.5 pr-1">
+                      <span className="font-bold">{itemName}</span>
+                      {vars.map((vText, idx) => (
+                        <div key={idx} className="mt-0.5 text-[11px] font-bold text-gray-700 bg-gray-100 px-1 py-0.5 rounded">
+                          {vText}
+                        </div>
+                      ))}
+                      {item.observacao && (
+                        <div className="mt-0.5 text-[11px] text-gray-700">Obs: {item.observacao}</div>
+                      )}
+                    </td>
+                    <td className="py-1.5 text-right">{(Number(item.preco_unitario) * Number(item.quantidade)).toFixed(2)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="mb-6 space-y-1">
+        <div className="flex justify-between">
+          <span>Subtotal:</span>
+          <span>R$ {Number(order.subtotal || 0).toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Taxa Entrega:</span>
+          <span>R$ {Number(order.taxa_entrega || 0).toFixed(2)}</span>
+        </div>
+        {Number(order.desconto) > 0 && (
+          <div className="flex justify-between text-red-600">
+            <span>Desconto:</span>
+            <span>- R$ {Number(order.desconto).toFixed(2)}</span>
+          </div>
+        )}
+        <div className="flex justify-between font-bold text-[15px] mt-2 pt-2 border-t border-black">
+          <span>TOTAL:</span>
+          <span>R$ {Number(order.total || 0).toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between mt-2 pt-2">
+          <span>Forma de Pgto:</span>
+          <span className="font-bold uppercase">{order.metodo_pagamento}</span>
+        </div>
+        {order.troco_para && Number(order.troco_para) > Number(order.total) && (
+          <div className="flex justify-between mt-1 text-red-600 font-bold">
+            <span>LEVAR TROCO PARA:</span>
+            <span>R$ {Number(order.troco_para).toFixed(2)}</span>
+          </div>
+        )}
+      </div>
+
+      {compactPrint && (
+        <div className="text-center border-t border-dashed border-black pt-6 mt-8">
+          <div className="w-48 border-t border-black mx-auto mb-2"></div>
+          <p>Assinatura do Cliente</p>
+          <p className="mt-6">OBRIGADO PELA PREFERÊNCIA!</p>
+          <p>{store.instagram}</p>
+        </div>
+      )}
+    </>
+  );
+};
 
 const Orders = () => {
   const [pedidos, setPedidos] = useState([]);
   const [motoboys, setMotoboys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('pendentes'); // 'pendentes', 'concluidos_hoje', 'historico', 'custom'
+  const [lojaFilter, setLojaFilter] = useState('all'); // 'all', 'vaiper', 'stig'
   const [customDate, setCustomDate] = useState('');
+  const [printWidth, setPrintWidth] = useState('80mm'); // '80mm' | '58mm'
 
   // Auto-refresh e Som
   const previousOrdersRef = useRef([]);
@@ -27,7 +191,7 @@ const Orders = () => {
 
   useEffect(() => {
     fetchOrdersAndMotoboys();
-  }, [activeFilter, customDate]);
+  }, [activeFilter, customDate, lojaFilter]);
 
   // FASE 2: Solicitar permissão para Notificações do Windows/Mac
   useEffect(() => {
@@ -70,7 +234,7 @@ const Orders = () => {
     }, 15000);
     
     return () => clearInterval(interval);
-  }, [activeFilter, customDate]);
+  }, [activeFilter, customDate, lojaFilter]);
 
   const playNotificationSound = () => {
     if (!soundEnabled) return;
@@ -87,61 +251,33 @@ const Orders = () => {
 
   const fetchOrdersAndMotoboys = async (isSilent = false) => {
     if (!isSilent) setLoading(true);
-    
-    let query = supabase
-      .from('pedidos')
-      .select('*, motoboys(nome, telefone)')
-      .order('created_at', { ascending: false });
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const startOfDayISO = today.toISOString();
-
-    if (activeFilter === 'pendentes') {
-      // Pedidos de hoje OU pendentes/em rota antigos (Limpeza da fila)
-      query = query.or(`created_at.gte.${startOfDayISO},status.in.(RECEBIDO,PREPARANDO,SAIU_ENTREGA)`);
-    } else if (activeFilter === 'concluidos_hoje') {
-      // Apenas concluídos de hoje
-      query = query.gte('created_at', startOfDayISO).in('status', ['ENTREGUE', 'CANCELADO']);
-    } else if (activeFilter === 'custom' && customDate) {
-      // Data Específica do Calendário
-      const startOfCustomDay = new Date(customDate + 'T00:00:00');
-      const endOfCustomDay = new Date(customDate + 'T23:59:59.999');
-      query = query.gte('created_at', startOfCustomDay.toISOString()).lte('created_at', endOfCustomDay.toISOString());
-    } else if (activeFilter === 'historico') {
-      // Todos os tempos (com limite seguro)
-      query = query.limit(300);
-    }
-
-    // Fetch orders with motoboy info
-    const { data: pedidosData } = await query;
-
-    // Fetch active motoboys
-    const { data: motoboysData } = await supabase
-      .from('motoboys')
-      .select('*')
-      .eq('ativo', true)
-      .order('nome', { ascending: true });
-
-    if (pedidosData) {
-      // Se for uma busca silenciosa de atualização, verificamos se tem pedido novo
-      if (isSilent && activeFilter === 'pendentes') {
-        const previousIds = previousOrdersRef.current.map(p => p.id);
-        const newOrders = pedidosData.filter(p => !previousIds.includes(p.id) && (p.status === 'RECEBIDO' || p.status === 'AGENDADO'));
-        
-        if (newOrders.length > 0) {
-          // A notificação visual/sonora agora é responsabilidade exclusiva do AdminLayout (Global)
-          // Aqui apenas mantemos o loop de atualização do React
-        }
+    try {
+      const params = {
+        filter_mode: activeFilter,
+        loja_codigo: lojaFilter,
+      };
+      if (activeFilter === 'custom' && customDate) {
+        params.custom_date = customDate;
       }
-      
-      previousOrdersRef.current = pedidosData;
-      setPedidos(pedidosData);
+
+      const [pedidosRes, motoboysRes] = await Promise.all([
+        api.get('/admin/orders', { params }),
+        api.get('/admin/motoboys', { params: { only_active: true } }),
+      ]);
+
+      const pedidosData = pedidosRes.data;
+      const motoboysData = motoboysRes.data;
+
+      if (pedidosData) {
+        previousOrdersRef.current = pedidosData;
+        setPedidos(pedidosData);
+      }
+      if (motoboysData) setMotoboys(motoboysData);
+    } catch (error) {
+      console.error('Erro ao carregar pedidos:', error);
+    } finally {
+      if (!isSilent) setLoading(false);
     }
-    
-    if (motoboysData) setMotoboys(motoboysData);
-    
-    if (!isSilent) setLoading(false);
   };
 
   const formatDateTime = (isoString) => {
@@ -178,68 +314,63 @@ const Orders = () => {
   };
 
   const handleStatusChange = async (pedidoId, newStatus) => {
-    await supabase.from('pedidos').update({ status: newStatus }).eq('id', pedidoId);
+    await api.patch(`/admin/orders/${pedidoId}/status`, { status: newStatus });
     fetchOrdersAndMotoboys();
   };
 
   const handleDeleteOrder = async (pedidoId) => {
     if (!window.confirm('Tem certeza que deseja excluir permanentemente este pedido e seus itens do banco de dados?')) return;
-    
-    // Deleta os itens primeiro por causa da chave estrangeira
-    await supabase.from('itens_pedido').delete().eq('pedido_id', pedidoId);
-    // Deleta o pedido
-    await supabase.from('pedidos').delete().eq('id', pedidoId);
-    
+
+    await api.delete(`/admin/orders/${pedidoId}`);
     fetchOrdersAndMotoboys();
   };
 
   const handleMotoboyChange = async (pedidoId, motoboyId) => {
-    const payload = { motoboy_id: motoboyId || null };
-    if (motoboyId) {
-      payload.status = 'SAIU_ENTREGA'; // Automatic progression
-    }
-    await supabase.from('pedidos').update(payload).eq('id', pedidoId);
+    await api.patch(`/admin/orders/${pedidoId}/dispatch`, { motoboy_id: motoboyId || null });
     fetchOrdersAndMotoboys();
   };
 
   const handleOpenDetails = async (pedido, e) => {
     // Evitar abrir modal se clicar em um select ou botão de ação rápida
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
-    
+
     setSelectedOrder(pedido);
     setDetailsModalOpen(true);
     setLoadingItems(true);
-    
-    const { data: itemsData } = await supabase
-      .from('itens_pedido')
-      .select('*, produtos(nome, valor, valor_promocional)')
-      .eq('pedido_id', pedido.id);
-      
-    setOrderItems(itemsData || []);
-    setLoadingItems(false);
+
+    try {
+      const { data } = await api.get(`/admin/orders/${pedido.id}`);
+      setSelectedOrder(data);
+      setOrderItems(data.itens || []);
+    } catch (error) {
+      console.error('Erro ao carregar itens do pedido:', error);
+      setOrderItems([]);
+    } finally {
+      setLoadingItems(false);
+    }
   };
 
   const openPrintModal = async (pedido) => {
-    if (pedido.itens) {
+    if (pedido.itens && pedido.itens.length > 0) {
       setPrintOrder(pedido);
-      setTimeout(() => window.print(), 500);
+      setTimeout(() => window.print(), 300);
       return;
     }
 
-    const { data: itemsData } = await supabase
-      .from('itens_pedido')
-      .select('*, produtos(nome, valor, valor_promocional)')
-      .eq('pedido_id', pedido.id);
-      
-    setPrintOrder({ ...pedido, itens: itemsData || [] });
-    
-    setTimeout(() => {
-      window.print();
-    }, 500);
+    try {
+      const { data } = await api.get(`/admin/orders/${pedido.id}`);
+      setPrintOrder(data);
+      setTimeout(() => {
+        window.print();
+      }, 300);
+    } catch (error) {
+      console.error('Erro ao carregar pedido para impressão:', error);
+    }
   };
 
   const getStatusBadge = (status) => {
     switch(status) {
+      case 'AGENDADO': return <span className="bg-amber-500/10 text-amber-400 px-2 py-1 rounded-md text-[10px] font-bold">AGENDADO</span>;
       case 'RECEBIDO': return <span className="bg-blue-500/10 text-blue-500 px-2 py-1 rounded-md text-[10px] font-bold">RECEBIDO</span>;
       case 'PREPARANDO': return <span className="bg-yellow-500/10 text-yellow-500 px-2 py-1 rounded-md text-[10px] font-bold">PREPARANDO</span>;
       case 'SAIU_ENTREGA': return <span className="bg-purple-500/10 text-purple-500 px-2 py-1 rounded-md text-[10px] font-bold">SAIU ENTREGA</span>;
@@ -289,36 +420,77 @@ const Orders = () => {
             </div>
           </div>
           
-          {/* Quick Filters e Calendário */}
-          <div className="w-full overflow-x-auto pb-3 scrollbar-hide">
-            <div className="flex items-center gap-2 w-max">
-              <button 
-                onClick={() => { setActiveFilter('pendentes'); setCustomDate(''); }}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'pendentes' ? 'bg-cyan-neon text-eerie-black shadow-[0_0_15px_rgba(0,229,255,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
-              >
-                🔴 Pendentes / Rota
-              </button>
-              <button 
-                onClick={() => { setActiveFilter('concluidos_hoje'); setCustomDate(''); }}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'concluidos_hoje' ? 'bg-green-500 text-eerie-black shadow-[0_0_15px_rgba(34,197,94,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
-              >
-                ✅ Concluídos (Hoje)
-              </button>
-              <button 
-                onClick={() => { setActiveFilter('historico'); setCustomDate(''); }}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'historico' ? 'bg-purple-electric text-white shadow-[0_0_15px_rgba(157,78,221,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
-              >
-                📚 Histórico Geral
-              </button>
-              
-              {/* Botão do Calendário Premium */}
-              <button 
-                onClick={() => setIsCalendarOpen(true)}
-                className={`whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition-all duration-300 outline-none cursor-pointer uppercase ${activeFilter === 'custom' ? 'bg-surface-dark border border-cyan-neon text-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
-                title="Filtrar por data específica"
-              >
-                📅 {activeFilter === 'custom' && customDate ? new Date(customDate + 'T12:00:00').toLocaleDateString('pt-BR') : 'Por Data'}
-              </button>
+          {/* Quick Filters, Seletor de Loja e Calendário */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="w-full overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
+              <div className="flex items-center gap-2 w-max">
+                <button 
+                  onClick={() => { setActiveFilter('pendentes'); setCustomDate(''); }}
+                  className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'pendentes' ? 'bg-cyan-neon text-eerie-black shadow-[0_0_15px_rgba(0,229,255,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                >
+                  🔴 Pendentes / Rota
+                </button>
+                <button 
+                  onClick={() => { setActiveFilter('concluidos_hoje'); setCustomDate(''); }}
+                  className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'concluidos_hoje' ? 'bg-green-500 text-eerie-black shadow-[0_0_15px_rgba(34,197,94,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                >
+                  ✅ Concluídos (Hoje)
+                </button>
+                <button 
+                  onClick={() => { setActiveFilter('historico'); setCustomDate(''); }}
+                  className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'historico' ? 'bg-purple-electric text-white shadow-[0_0_15px_rgba(157,78,221,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                >
+                  📚 Histórico Geral
+                </button>
+                
+                {/* Botão do Calendário Premium */}
+                <button 
+                  onClick={() => setIsCalendarOpen(true)}
+                  className={`whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition-all duration-300 outline-none cursor-pointer uppercase ${activeFilter === 'custom' ? 'bg-surface-dark border border-cyan-neon text-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                  title="Filtrar por data específica"
+                >
+                  📅 {activeFilter === 'custom' && customDate ? new Date(customDate + 'T12:00:00').toLocaleDateString('pt-BR') : 'Por Data'}
+                </button>
+              </div>
+            </div>
+
+            {/* Seletor de Loja (Vaiper / Stig) + Largura Térmica */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center bg-surface-dark border border-white/10 rounded-xl p-1 gap-1">
+                {[
+                  { id: 'all', label: 'Todas' },
+                  { id: 'vaiper', label: 'Vaiper' },
+                  { id: 'stig', label: 'Stig Vape' },
+                ].map((storeOpt) => (
+                  <button
+                    key={storeOpt.id}
+                    onClick={() => setLojaFilter(storeOpt.id)}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+                      lojaFilter === storeOpt.id
+                        ? storeOpt.id === 'stig'
+                          ? 'bg-purple-electric text-white'
+                          : 'bg-cyan-neon text-eerie-black'
+                        : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {storeOpt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center bg-surface-dark border border-white/10 rounded-xl p-1 gap-1" title="Largura do papel da impressora térmica">
+                {['80mm', '58mm'].map((w) => (
+                  <button
+                    key={w}
+                    onClick={() => setPrintWidth(w)}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase transition-all ${
+                      printWidth === w ? 'bg-white text-eerie-black' : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {w}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -376,50 +548,54 @@ const Orders = () => {
           ) : pedidos.length === 0 ? (
             <div className="p-8 text-center text-neutral-500">Nenhum pedido recebido ainda.</div>
           ) : (
-            <div className="flex-1">
-              {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="bg-white/5 border-b border-white/5 text-neutral-400 text-xs md:text-sm uppercase tracking-widest">
-                    <th className="p-4 font-medium">Cod</th>
-                    <th className="p-4 font-medium">Cliente</th>
-                    <th className="p-4 font-medium">Bairro</th>
-                    <th className="p-4 font-medium">Total / Pgto</th>
-                    <th className="p-4 font-medium">Status</th>
-                    <th className="p-4 font-medium">Motoboy</th>
-                    <th className="p-4 font-medium text-right">Ações</th>
+            <div className="flex-1 min-w-0">
+              {/* Desktop Table - viewport-bounded so header & scrollbar stay reachable */}
+              <div className="hidden md:block overflow-x-auto overflow-y-auto max-h-[calc(100vh-260px)]">
+              <table className="w-full text-left border-collapse">
+                <thead className="sticky top-0 z-10 bg-[#181818] border-b border-white/10">
+                  <tr className="text-neutral-400 text-[11px] uppercase tracking-widest">
+                    <th className="px-3 py-3.5 font-medium whitespace-nowrap">Cod</th>
+                    <th className="px-3 py-3.5 font-medium">Cliente</th>
+                    <th className="px-3 py-3.5 font-medium">Bairro</th>
+                    <th className="px-3 py-3.5 font-medium whitespace-nowrap">Total / Pgto</th>
+                    <th className="px-3 py-3.5 font-medium">Status</th>
+                    <th className="px-3 py-3.5 font-medium">Motoboy</th>
+                    <th className="px-3 py-3.5 font-medium text-right whitespace-nowrap">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {pedidos.map((pedido) => (
                     <tr key={pedido.id} onClick={(e) => handleOpenDetails(pedido, e)} className="hover:bg-white/5 transition-colors cursor-pointer border-b border-white/5">
-                      <td className="p-4 font-bold text-white text-sm md:text-base">#{String(pedido.codigo_pedido).padStart(4, '0')}</td>
-                      <td className="p-4">
+                      <td className="px-3 py-3 font-bold text-white text-sm whitespace-nowrap">#{String(pedido.codigo_pedido).padStart(4, '0')}</td>
+                      <td className="px-3 py-3 max-w-[190px]">
                         <div className="flex flex-col">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm md:text-base">{pedido.cliente_nome}</span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-white text-sm leading-snug">{pedido.cliente_nome}</span>
+                            {pedido.loja_codigo === 'stig' && (
+                              <span className="bg-purple-electric/20 text-purple-electric border border-purple-electric/30 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Stig</span>
+                            )}
                             {pedido.is_agendado && (
-                              <span className="bg-purple-electric/20 text-purple-electric border border-purple-electric/30 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Agendado</span>
+                              <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Agendado</span>
                             )}
                           </div>
-                          <span className="text-[10px] md:text-xs text-neutral-400 font-medium mt-0.5">{formatDateTime(pedido.created_at)}</span>
-                          <span className="text-xs md:text-sm text-neutral-500 mt-1">{pedido.cliente_telefone}</span>
+                          <span className="text-[11px] text-neutral-400 font-medium mt-0.5">{formatDateTime(pedido.created_at)}</span>
+                          <span className="text-xs text-neutral-500 mt-0.5">{pedido.cliente_telefone}</span>
                         </div>
                       </td>
-                      <td className="p-4 text-sm md:text-base text-neutral-300">{pedido.bairro}</td>
-                      <td className="p-4">
+                      <td className="px-3 py-3 text-xs lg:text-sm text-neutral-300 max-w-[130px] leading-snug">{pedido.bairro}</td>
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <div className="flex flex-col">
-                          <span className="font-bold text-cyan-neon text-sm md:text-base">R$ {Number(pedido.total).toFixed(2).replace('.', ',')}</span>
-                          <span className="text-[10px] md:text-xs text-neutral-500 font-bold uppercase">{pedido.metodo_pagamento}</span>
+                          <span className="font-bold text-cyan-neon text-sm">R$ {Number(pedido.total).toFixed(2).replace('.', ',')}</span>
+                          <span className="text-[10px] text-neutral-500 font-bold uppercase">{pedido.metodo_pagamento}</span>
                         </div>
                       </td>
-                      <td className="p-4">
+                      <td className="px-2.5 py-3">
                         <select 
                           value={pedido.status}
                           onChange={(e) => handleStatusChange(pedido.id, e.target.value)}
-                          className="bg-surface-dark text-xs md:text-sm font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon min-w-[120px] transition-all duration-300 hover:border-white/30 cursor-pointer"
+                          className="bg-surface-dark text-[11px] lg:text-xs font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-[116px] lg:w-[130px] transition-all duration-300 hover:border-white/30 cursor-pointer"
                         >
+                          <option value="AGENDADO">AGENDADO</option>
                           <option value="RECEBIDO">RECEBIDO</option>
                           <option value="PREPARANDO">PREPARANDO</option>
                           <option value="SAIU_ENTREGA">SAIU P/ ENTREGA</option>
@@ -427,11 +603,11 @@ const Orders = () => {
                           <option value="CANCELADO">CANCELADO</option>
                         </select>
                       </td>
-                      <td className="p-4">
+                      <td className="px-2.5 py-3">
                         <select 
                           value={pedido.motoboy_id || ''}
                           onChange={(e) => handleMotoboyChange(pedido.id, e.target.value)}
-                          className="bg-surface-dark text-xs md:text-sm font-bold text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon w-32 md:w-40 transition-all duration-300 hover:border-white/30 cursor-pointer"
+                          className="bg-surface-dark text-[11px] lg:text-xs font-bold text-white border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-[112px] lg:w-[132px] transition-all duration-300 hover:border-white/30 cursor-pointer"
                         >
                           <option value="">Nenhum...</option>
                           {motoboys.map(mb => (
@@ -439,20 +615,23 @@ const Orders = () => {
                           ))}
                         </select>
                       </td>
-                      <td className="p-4 text-right flex justify-end gap-2">
-                        <button 
-                          onClick={() => openPrintModal(pedido)}
-                          className="text-cyan-neon hover:text-cyan-400 transition-all duration-300 active:scale-95 text-xs md:text-sm font-bold uppercase border border-cyan-neon/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-cyan-neon/10 flex items-center justify-center gap-1"
-                        >
-                          🖨️ <span className="hidden md:inline">Imprimir</span>
-                        </button>
-                        <button 
-                          onClick={() => handleDeleteOrder(pedido.id)}
-                          className="text-red-500 hover:text-red-400 transition-all duration-300 active:scale-95 text-xs md:text-sm font-bold uppercase border border-red-500/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-red-500/10 flex items-center justify-center"
-                          title="Excluir Permanentemente"
-                        >
-                          🗑️
-                        </button>
+                      <td className="px-3 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button 
+                            onClick={() => openPrintModal(pedido)}
+                            className="text-cyan-neon hover:text-cyan-400 transition-all duration-300 active:scale-95 text-xs font-bold uppercase border border-cyan-neon/30 px-2.5 py-1.5 rounded-lg hover:bg-cyan-neon/10 inline-flex items-center justify-center gap-1"
+                            title="Imprimir Comanda"
+                          >
+                            🖨️ <span className="hidden xl:inline">Imprimir</span>
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteOrder(pedido.id)}
+                            className="text-red-500 hover:text-red-400 transition-all duration-300 active:scale-95 text-xs font-bold uppercase border border-red-500/30 px-2.5 py-1.5 rounded-lg hover:bg-red-500/10 inline-flex items-center justify-center"
+                            title="Excluir Permanentemente"
+                          >
+                            🗑️
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -470,10 +649,13 @@ const Orders = () => {
                   </div>
                   
                   <div className="flex flex-col">
-                    <span className="font-bold text-white flex items-center gap-2">
+                    <span className="font-bold text-white flex items-center gap-2 flex-wrap">
                       {pedido.cliente_nome}
+                      {pedido.loja_codigo === 'stig' && (
+                        <span className="bg-purple-electric/20 text-purple-electric border border-purple-electric/30 text-[9px] font-bold px-2 py-0.5 rounded uppercase">Stig</span>
+                      )}
                       {pedido.is_agendado && (
-                        <span className="bg-purple-electric/20 text-purple-electric border border-purple-electric/30 text-[9px] font-bold px-2 py-0.5 rounded uppercase">Agendado</span>
+                        <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[9px] font-bold px-2 py-0.5 rounded uppercase">Agendado</span>
                       )}
                     </span>
                     <span className="text-[10px] text-neutral-400 font-medium mb-1">{formatDateTime(pedido.created_at)}</span>
@@ -492,6 +674,7 @@ const Orders = () => {
                         onChange={(e) => handleStatusChange(pedido.id, e.target.value)}
                         className="bg-surface-dark text-xs font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-full transition-all duration-300 active:scale-[0.98]"
                       >
+                        <option value="AGENDADO">AGENDADO</option>
                         <option value="RECEBIDO">RECEBIDO</option>
                         <option value="PREPARANDO">PREPARANDO</option>
                         <option value="SAIU_ENTREGA">SAIU P/ ENTREGA</option>
@@ -545,86 +728,11 @@ const Orders = () => {
             
             {/* Esquerda: Espelho da Comanda (Scrollable) */}
             <div className="md:w-1/2 bg-[#e0e0e0] p-4 md:p-6 overflow-y-auto max-h-[50vh] md:max-h-[90vh] custom-scrollbar">
-               <div className="bg-white p-4 font-mono text-[13px] leading-tight text-black shadow-md mx-auto max-w-[80mm] min-h-full">
-                 <div className="text-center mb-4 border-b border-dashed border-black pb-4">
-                    <h1 className="font-bold text-[16px] mb-1">VAIPER SHOP RIO</h1>
-                    <p>Rio de Janeiro - RJ</p>
-                  </div>
-
-                  <div className="mb-4">
-                    <h2 className="font-bold text-[14px]">PEDIDO #{String(selectedOrder.codigo_pedido).padStart(4, '0')}</h2>
-                    <p>Data: {new Date(selectedOrder.created_at).toLocaleString('pt-BR')}</p>
-                  </div>
-
-                  <div className="mb-4 border-b border-dashed border-black pb-4">
-                    <p className="font-bold mb-1">DADOS DO CLIENTE:</p>
-                    <p>Nome: {selectedOrder.cliente_nome}</p>
-                    <p>Tel: {selectedOrder.cliente_telefone}</p>
-                    <p className="mt-1">Endereço: {selectedOrder.endereco_completo}</p>
-                    <p>Bairro: {selectedOrder.bairro}</p>
-                  </div>
-                  
-                  {/* ITENS */}
-                  <div className="mb-4 border-b border-dashed border-black pb-4">
-                    <p className="font-bold mb-2">ITENS DO PEDIDO:</p>
-                    {loadingItems ? (
-                      <p className="text-center py-4">Carregando itens...</p>
-                    ) : (
-                      <table className="w-full text-left">
-                        <thead>
-                          <tr className="border-b border-black">
-                            <th className="pb-1 w-8">Qtd</th>
-                            <th className="pb-1">Item</th>
-                            <th className="pb-1 text-right">R$</th>
-                          </tr>
-                        </thead>
-                        <tbody className="align-top">
-                          {orderItems.map((item, i) => (
-                            <tr key={i} className="border-b border-dotted border-gray-300">
-                              <td className="py-2">{item.quantidade}x</td>
-                              <td className="py-2 pr-1">
-                                <span className="font-bold">{item.produtos?.nome}</span>
-                                {item.sabor && <div className="mt-1 text-[11px] font-bold text-gray-700 bg-gray-100 px-1 py-0.5 inline-block rounded">Sabor: {item.sabor}</div>}
-                              </td>
-                              <td className="py-2 text-right">{(item.preco_unitario * item.quantidade).toFixed(2)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-
-                  {/* VALORES */}
-                  <div className="mb-6 space-y-1">
-                    <div className="flex justify-between">
-                      <span>Subtotal:</span>
-                      <span>R$ {Number(selectedOrder.subtotal).toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Taxa Entrega:</span>
-                      <span>R$ {Number(selectedOrder.taxa_entrega).toFixed(2)}</span>
-                    </div>
-                    {Number(selectedOrder.desconto) > 0 && (
-                      <div className="flex justify-between text-red-600">
-                        <span>Desconto:</span>
-                        <span>- R$ {Number(selectedOrder.desconto).toFixed(2)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between font-bold text-[15px] mt-2 pt-2 border-t border-black">
-                      <span>TOTAL:</span>
-                      <span>R$ {Number(selectedOrder.total).toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between mt-2 pt-2">
-                      <span>Forma de Pgto:</span>
-                      <span className="font-bold uppercase">{selectedOrder.metodo_pagamento}</span>
-                    </div>
-                    {selectedOrder.troco_para && Number(selectedOrder.troco_para) > Number(selectedOrder.total) && (
-                      <div className="flex justify-between mt-1 text-red-600 font-bold">
-                        <span>LAVAR TROCO PARA:</span>
-                        <span>R$ {Number(selectedOrder.troco_para).toFixed(2)}</span>
-                      </div>
-                    )}
-                  </div>
+               <div
+                 className="bg-white p-4 font-mono text-[13px] leading-tight text-black shadow-md mx-auto min-h-full"
+                 style={{ maxWidth: printWidth }}
+               >
+                 <ReceiptContent order={selectedOrder} items={orderItems} loadingItems={loadingItems} compactPrint={false} />
                </div>
             </div>
 
@@ -647,6 +755,7 @@ const Orders = () => {
                     }}
                     className="bg-surface-dark text-sm font-bold uppercase text-white border border-white/10 rounded-xl p-3 focus:outline-none focus:border-cyan-neon w-full transition-all cursor-pointer hover:border-white/30"
                   >
+                    <option value="AGENDADO">AGENDADO</option>
                     <option value="RECEBIDO">RECEBIDO</option>
                     <option value="PREPARANDO">PREPARANDO</option>
                     <option value="SAIU_ENTREGA">SAIU P/ ENTREGA</option>
@@ -675,7 +784,7 @@ const Orders = () => {
 
                 <div className="pt-6 grid grid-cols-1 gap-3">
                   <a 
-                    href={`https://wa.me/55${selectedOrder.cliente_telefone.replace(/\D/g, '')}?text=Olá ${selectedOrder.cliente_nome.split(' ')[0]}, aqui é da Vaiper Shop Rio! Sobre o seu pedido #${String(selectedOrder.codigo_pedido).padStart(4, '0')}: `}
+                    href={`https://wa.me/55${selectedOrder.cliente_telefone.replace(/\D/g, '')}?text=Olá ${selectedOrder.cliente_nome.split(' ')[0]}, aqui é da ${getStoreMeta(selectedOrder.loja_codigo).waName}! Sobre o seu pedido #${String(selectedOrder.codigo_pedido).padStart(4, '0')}: `}
                     target="_blank"
                     rel="noreferrer"
                     className="bg-[#25D366] text-white font-bold uppercase tracking-wider py-4 rounded-xl flex justify-center items-center gap-2 hover:bg-[#20bd5a] transition-all active:scale-[0.98] shadow-[0_0_15px_rgba(37,211,102,0.2)]"
@@ -699,84 +808,18 @@ const Orders = () => {
 
       {/* COMPROVANTE DE IMPRESSÃO - Visível Apenas em @media print */}
       {printOrder && (
-        <div className="hidden print:block w-full text-black bg-white absolute top-0 left-0 p-4 font-mono text-[12px] leading-tight" style={{ width: '80mm', minHeight: '100vh' }}>
-          
-          <div className="text-center mb-4 border-b border-dashed border-black pb-4">
-            <h1 className="font-bold text-[16px] mb-1">VAIPER SHOP RIO</h1>
-            <p>Rua Exemplo, 123 - Centro, RJ</p>
-            <p>CNPJ: 00.000.000/0001-00</p>
-            <p>Tel: (21) 99999-9999</p>
-          </div>
-
-          <div className="mb-4">
-            <h2 className="font-bold text-[14px]">PEDIDO #{String(printOrder.codigo_pedido).padStart(4, '0')}</h2>
-            <p>Data: {new Date(printOrder.created_at).toLocaleString('pt-BR')}</p>
-          </div>
-
-          <div className="mb-4 border-b border-dashed border-black pb-4">
-            <p className="font-bold mb-1">DADOS DO CLIENTE:</p>
-            <p>Nome: {printOrder.cliente_nome}</p>
-            <p>Tel: {printOrder.cliente_telefone}</p>
-            <p className="mt-1">Endereço: {printOrder.endereco_completo}</p>
-            <p>Bairro: {printOrder.bairro}</p>
-          </div>
-
-          <div className="mb-4 border-b border-dashed border-black pb-4">
-            <p className="font-bold mb-2">ITENS DO PEDIDO:</p>
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-black">
-                  <th className="pb-1">Qtd</th>
-                  <th className="pb-1">Item</th>
-                  <th className="pb-1 text-right">R$</th>
-                </tr>
-              </thead>
-              <tbody className="align-top">
-                {printOrder.itens?.map((item, i) => (
-                  <tr key={i} className="border-b border-dotted border-gray-300">
-                    <td className="py-1">{item.quantidade}x</td>
-                    <td className="py-1 pr-1">{item.produtos?.nome?.slice(0, 25) || 'Produto'}</td>
-                    <td className="py-1 text-right">{(item.preco_unitario * item.quantidade).toFixed(2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mb-6 space-y-1">
-            <div className="flex justify-between">
-              <span>Subtotal:</span>
-              <span>R$ {Number(printOrder.subtotal).toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Taxa Entrega:</span>
-              <span>R$ {Number(printOrder.taxa_entrega).toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between font-bold text-[14px] mt-2 pt-2 border-t border-black">
-              <span>TOTAL:</span>
-              <span>R$ {Number(printOrder.total).toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between mt-2 pt-2">
-              <span>Forma de Pgto:</span>
-              <span className="font-bold">{printOrder.metodo_pagamento}</span>
-            </div>
-          </div>
-
-          <div className="text-center border-t border-dashed border-black pt-6 mt-8">
-            <div className="w-48 border-t border-black mx-auto mb-2"></div>
-            <p>Assinatura do Cliente</p>
-            
-            <p className="mt-6">OBRIGADO PELA PREFERÊNCIA!</p>
-            <p>@vaipershop.rio</p>
-          </div>
-
+        <div
+          className="hidden print:block w-full text-black bg-white absolute top-0 left-0 p-3 font-mono text-[12px] leading-tight"
+          style={{ width: printWidth, minHeight: '100vh' }}
+        >
+          <ReceiptContent order={printOrder} items={printOrder.itens} loadingItems={false} compactPrint={true} />
         </div>
       )}
 
       {/* Styles globais de impressão para esconder outras coisas e remover margens do browser */}
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
-          @page { margin: 0; size: 80mm 297mm; }
+          @page { margin: 0; size: ${printWidth} 297mm; }
           body { background: white !important; -webkit-print-color-adjust: exact; }
           body * { visibility: hidden; }
           .print\\:block, .print\\:block * { visibility: visible; }

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import supabase from '../supabaseClient';
+import api from '../services/api';
 
 const IgniteHighlight = () => {
+  const navigate = useNavigate();
   const sectionRef = useRef(null);
   const carouselRef = useRef(null);
   const [highlightPromo, setHighlightPromo] = useState(null);
@@ -24,39 +26,22 @@ const IgniteHighlight = () => {
 
   useEffect(() => {
     const fetchPromo = async () => {
-      const { data, error } = await supabase
-        .from('promocoes')
-        .select('*')
-        .eq('secao', 'highlight')
-        .eq('ativo', true)
-        .limit(1)
-        .single();
-        
-      if (data) {
-        setHighlightPromo(data);
-
-        // Fetch card product if exists
-        if (data.card_tipo === 'product' && data.card_produto_id) {
-          const { data: cProd } = await supabase
-            .from('produtos')
-            .select('*')
-            .eq('id', data.card_produto_id)
-            .single();
-          if (cProd) setCardProduct(cProd);
-        }
-
-        if (data.produtos_ids && data.produtos_ids.length > 0) {
-          const { data: prodData } = await supabase
-            .from('produtos')
-            .select('*')
-            .in('id', data.produtos_ids);
-          
-          if (prodData) {
-            setLinkedProducts(prodData);
+      try {
+        const { data } = await api.get('/promos/highlight');
+        if (data?.promo) {
+          setHighlightPromo(data.promo);
+          if (data.card_product) {
+            setCardProduct(data.card_product);
+          }
+          if (Array.isArray(data.linked_products)) {
+            setLinkedProducts(data.linked_products);
           }
         }
+      } catch (err) {
+        console.error('Erro ao carregar destaque:', err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchPromo();
   }, []);
@@ -117,7 +102,10 @@ const IgniteHighlight = () => {
           
           {/* Card 1 - Dynamic from Promo or Fallback */}
           {highlightPromo?.card_tipo === 'product' && cardProduct ? (
-            <div className="shrink-0 snap-center w-[260px] md:w-[300px] aspect-[4/5] relative rounded-2xl bg-[#1E1E1E] border border-cyan-neon p-4 md:p-6 shadow-[0_0_20px_rgba(0,229,255,0.2)] flex flex-col justify-between overflow-hidden cursor-pointer" onClick={() => window.location.href = `/produto/${cardProduct.id}`}>
+            <div
+              className="shrink-0 snap-center w-[260px] md:w-[300px] aspect-[4/5] relative rounded-2xl bg-[#1E1E1E] border border-cyan-neon p-4 md:p-6 shadow-[0_0_20px_rgba(0,229,255,0.2)] flex flex-col justify-between overflow-hidden cursor-pointer"
+              onClick={() => (cardProduct.ativo ? navigate(`/produto/${cardProduct.id}`) : handleScrollToCatalog())}
+            >
               <img src={cardProduct.imagem_url || "/images/LANÇAMENTO_COMBO_IGNITE_V-155.png"} alt={cardProduct.nome} className="absolute inset-0 w-full h-full object-contain p-4 z-0" loading="lazy" decoding="async" />
               <div className="relative z-10 flex justify-between items-start">
                 <span className="bg-cyan-neon text-black text-[10px] font-bold px-3 py-1 rounded-full uppercase shadow-[0_0_10px_rgba(0,229,255,0.5)]">Estrela</span>
@@ -142,7 +130,7 @@ const IgniteHighlight = () => {
 
           {/* Linked Products */}
           {linkedProducts.map((prod) => (
-            <div key={prod.id} className="shrink-0 snap-center w-[260px] md:w-[300px] aspect-[4/5] relative rounded-2xl bg-[#1E1E1E] border border-white/10 p-4 md:p-6 shadow-2xl flex flex-col justify-between overflow-hidden group/card cursor-pointer" onClick={() => window.location.href = `/produto/${prod.id}`}>
+            <div key={prod.id} className="shrink-0 snap-center w-[260px] md:w-[300px] aspect-[4/5] relative rounded-2xl bg-[#1E1E1E] border border-white/10 p-4 md:p-6 shadow-2xl flex flex-col justify-between overflow-hidden group/card cursor-pointer" onClick={() => navigate(`/produto/${prod.id}`)}>
               <img src={prod.imagem_url || "/images/LANÇAMENTO_COMBO_IGNITE_V-155.png"} alt={prod.nome} className="absolute inset-0 w-full h-full object-contain p-4 z-0 transition-transform duration-500 group-hover/card:scale-110" loading="lazy" decoding="async" />
               <div className="relative z-10 flex justify-between items-start">
                 <span className="bg-white/10 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">{prod.badge || prod.categoria || 'Produto'}</span>

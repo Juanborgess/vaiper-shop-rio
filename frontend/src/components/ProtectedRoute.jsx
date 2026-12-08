@@ -1,24 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import supabase from '../supabaseClient';
+import api, { TOKEN_STORAGE_KEY } from '../services/api';
 
 const ProtectedRoute = () => {
   const [loading, setLoading] = useState(true);
-  const [session, setSession] = useState(null);
+  const [authenticated, setAuthenticated] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
+    let active = true;
+    const verifySession = async () => {
+      try {
+        await api.get('/auth/me');
+        if (active) setAuthenticated(true);
+      } catch {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        if (active) setAuthenticated(false);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    verifySession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {
@@ -29,7 +33,7 @@ const ProtectedRoute = () => {
     );
   }
 
-  if (!session) {
+  if (!authenticated) {
     return <Navigate to="/admin/login" replace />;
   }
 

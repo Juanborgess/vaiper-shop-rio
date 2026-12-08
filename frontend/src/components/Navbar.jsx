@@ -21,7 +21,8 @@ const Navbar = () => {
     if (id === 'top') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (id === 'whatsapp') {
-      window.open('https://wa.me/5521967085812?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Vaiper%20Shop%20e%20gostaria%20de%20fazer%20um%20pedido%20para%20entrega.', '_blank');
+      const waNum = import.meta.env.VITE_STORE_WHATSAPP || '5521967085812';
+      window.open(`https://wa.me/${waNum}?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Vaiper%20Shop%20e%20gostaria%20de%20fazer%20um%20pedido%20para%20entrega.`, '_blank');
     } else {
       const element = document.getElementById(id);
       if (element) {

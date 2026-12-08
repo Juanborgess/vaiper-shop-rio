@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import supabase from '../../supabaseClient';
+import api, { uploadMedia } from '../../services/api';
 
 const Promos = () => {
   const [promocoes, setPromocoes] = useState([]);
@@ -29,50 +29,35 @@ const Promos = () => {
   }, []);
 
   const fetchProdutos = async () => {
-    const { data } = await supabase
-      .from('produtos')
-      .select('id, nome')
-      .eq('ativo', true);
-    
-    if (data) {
-      const sortedData = data.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
-      setProdutos(sortedData);
+    try {
+      const { data } = await api.get('/admin/products');
+      if (data) {
+        const sortedData = data
+          .filter((p) => p.ativo)
+          .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+        setProdutos(sortedData);
+      }
+    } catch (error) {
+      console.error(error);
     }
   };
 
   const fetchPromocoes = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('promocoes')
-      .select('*')
-      .order('secao', { ascending: true });
-    
-    if (!error && data) {
-      setPromocoes(data);
-    } else if (error) {
+    try {
+      const { data } = await api.get('/admin/promos');
+      if (data) {
+        setPromocoes(data);
+      }
+    } catch (error) {
       console.error(error);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const uploadImage = async (file) => {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `promo_${Date.now()}.${fileExt}`;
-    const filePath = `${fileName}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from('promocoes')
-      .upload(filePath, file);
-
-    if (uploadError) {
-      throw uploadError;
-    }
-
-    const { data } = supabase.storage
-      .from('promocoes')
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
+    return await uploadMedia(file, 'promocoes');
   };
 
   const handleSubmit = async (e) => {
@@ -103,29 +88,43 @@ const Promos = () => {
       };
 
       if (editItem) {
-        await supabase.from('promocoes').update(payload).eq('id', editItem.id);
+        await api.put(`/admin/promos/${editItem.id}`, payload);
       } else {
-        await supabase.from('promocoes').insert([payload]);
+        await api.post('/admin/promos', payload);
       }
 
       closeModal();
       fetchPromocoes();
     } catch (err) {
       console.error(err);
-      alert('Erro ao salvar promoção: ' + err.message);
+      alert('Erro ao salvar promoção: ' + (err.response?.data?.detail || err.message));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleToggleAtivo = async (id, currentStatus) => {
-    await supabase.from('promocoes').update({ ativo: !currentStatus }).eq('id', id);
+    const target = promocoes.find((p) => p.id === id);
+    if (!target) return;
+    await api.put(`/admin/promos/${id}`, {
+      titulo: target.titulo,
+      descricao: target.descricao,
+      link_destino: target.link_destino || '#catalogo',
+      secao: target.secao || 'highlight',
+      imagem_url: target.imagem_url,
+      produtos_ids: target.produtos_ids || [],
+      ativo: !currentStatus,
+      card_tipo: target.card_tipo || 'custom',
+      card_produto_id: target.card_produto_id || null,
+      card_titulo: target.card_titulo,
+      card_subtitulo: target.card_subtitulo,
+    });
     fetchPromocoes();
   };
 
   const handleDelete = async (id) => {
     if (window.confirm("Tem certeza que deseja apagar essa promoção? (A seção ficará vazia até você criar outra)")) {
-      await supabase.from('promocoes').delete().eq('id', id);
+      await api.delete(`/admin/promos/${id}`);
       fetchPromocoes();
     }
   };
