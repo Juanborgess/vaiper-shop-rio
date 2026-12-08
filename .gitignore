@@ -3,10 +3,35 @@
 # ==========================
 .env
 .env.*
+!.env.example
 api/.env
 api/.env.*
 frontend/.env
 frontend/.env.*
+backend/.env
+backend/.env.*
+
+# ==========================
+# Planejamento / Docs Locais
+# ==========================
+ROADMAP_MESTRE.md
+
+# ==========================
+# Python / Backend
+# ==========================
+venv/
+backend/venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.db
+
+# ==========================
+# Backups e Uploads Locais
+# ==========================
+backups/
+uploads/
+backend/uploads/
 
 # ==========================
 # Dependências Node

@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vaiper_local_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vaiper}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vaiper_local_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-vaiper_shop_rio}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - vaiper_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vaiper} -d ${POSTGRES_DB:-vaiper_shop_rio}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: vaiper_local_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6382}:6379"
+    volumes:
+      - vaiper_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  evolution-postgres:
+    image: postgres:16-alpine
+    container_name: vaiper_evolution_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${EVOLUTION_DB_USER:-evolution}
+      POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD:-evolution_local_pass}
+      POSTGRES_DB: ${EVOLUTION_DB_NAME:-evolution}
+      TZ: America/Sao_Paulo
+    volumes:
+      - evolution_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EVOLUTION_DB_USER:-evolution} -d ${EVOLUTION_DB_NAME:-evolution}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.8
+    container_name: vaiper_local_evolution
+    restart: unless-stopped
+    depends_on:
+      evolution-postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${EVOLUTION_PORT:-8086}:8080"
+    environment:
+      SERVER_PORT: 8080
+      SERVER_URL: ${EVOLUTION_SERVER_URL:-http://localhost:8086}
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:-vaiper_local_evo_key_change_me}
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://${EVOLUTION_DB_USER:-evolution}:${EVOLUTION_DB_PASSWORD:-evolution_local_pass}@evolution-postgres:5432/${EVOLUTION_DB_NAME:-evolution}?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: vaiper_evolution
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/1
+      CACHE_REDIS_PREFIX_KEY: vaiper_evo
+      CACHE_REDIS_SAVE_INSTANCES: "false"
+      DEL_INSTANCE: "false"
+      LOG_LEVEL: ERROR,WARN
+      TZ: America/Sao_Paulo
+    volumes:
+      - evolution_instances:/evolution/instances
+
+volumes:
+  vaiper_pgdata:
+  vaiper_redisdata:
+  evolution_pgdata:
+  evolution_instances:
