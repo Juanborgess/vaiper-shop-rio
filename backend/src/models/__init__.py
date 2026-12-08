@@ -1,0 +1,31 @@
+from src.config.database import Base
+from src.models.legacy import (
+    Categoria,
+    ClienteView,
+    ConfiguracaoLoja,
+    Cupom,
+    ItemPedido,
+    Motoboy,
+    Pedido,
+    Produto,
+    Promocao,
+    TaxaFrete,
+)
+from src.models.whatsapp import AdminUser, WhatsAppInstance, WhatsAppSession
+
+__all__ = [
+    "Base",
+    "Categoria",
+    "Produto",
+    "Cupom",
+    "Motoboy",
+    "TaxaFrete",
+    "Promocao",
+    "ConfiguracaoLoja",
+    "Pedido",
+    "ItemPedido",
+    "ClienteView",
+    "AdminUser",
+    "WhatsAppInstance",
+    "WhatsAppSession",
+]
