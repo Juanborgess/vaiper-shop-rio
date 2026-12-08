@@ -96,20 +96,37 @@ async def test_media_upload_magic_bytes_and_webp_conversion():
 
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            unauth = await client.post(
+                "/api/media/upload",
+                files={"file": ("test.png", b"\x89PNG\r\n\x1a\n123", "image/png")},
+            )
+            assert unauth.status_code == 401
+
+            login_resp = await client.post(
+                "/api/auth/login",
+                json={"email": settings.ADMIN_SEED_EMAIL, "password": settings.ADMIN_SEED_PASSWORD},
+            )
+            assert login_resp.status_code == 200
+            token = login_resp.json()["access_token"]
+            headers = {"Authorization": f"Bearer {token}"}
+
             fake_jpg = await client.post(
                 "/api/media/upload",
+                headers=headers,
                 files={"file": ("virus.jpg", b"MZ\x90\x00not_a_real_image", "image/jpeg")},
             )
             assert fake_jpg.status_code == 400
 
             empty_file = await client.post(
                 "/api/media/upload",
+                headers=headers,
                 files={"file": ("empty.png", b"", "image/png")},
             )
             assert empty_file.status_code == 400
 
             oversized = await client.post(
                 "/api/media/upload",
+                headers=headers,
                 files={"file": ("big.png", b"\x89PNG\r\n\x1a\n" + (b"0" * (5 * 1024 * 1024 + 1)), "image/png")},
             )
             assert oversized.status_code == 413
@@ -120,6 +137,7 @@ async def test_media_upload_magic_bytes_and_webp_conversion():
 
             valid_resp = await client.post(
                 "/api/media/upload?bucket=produtos",
+                headers=headers,
                 files={"file": ("test_pod.png", buf.getvalue(), "image/png")},
             )
             assert valid_resp.status_code == 201

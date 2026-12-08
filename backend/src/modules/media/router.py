@@ -2,9 +2,11 @@ from pathlib import Path
 import io
 import time
 import uuid
-from fastapi import APIRouter, HTTPException, UploadFile, File, Query, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, status
 from PIL import Image, UnidentifiedImageError
 from src.config.settings import get_settings
+from src.models import AdminUser
+from src.modules.auth.security import get_current_admin
 from src.schemas.common import MediaUploadResponse
 
 router = APIRouter(prefix="/api/media", tags=["Media"])
@@ -57,6 +59,7 @@ def convert_to_optimized_webp(raw: bytes, max_size: int = 800, quality: int = 82
 async def upload_image(
     file: UploadFile = File(...),
     bucket: str = Query(default="produtos"),
+    _admin: AdminUser = Depends(get_current_admin),
 ) -> MediaUploadResponse:
     if bucket not in ALLOWED_BUCKETS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Bucket de destino invalido.")

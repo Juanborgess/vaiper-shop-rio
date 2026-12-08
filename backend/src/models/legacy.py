@@ -118,7 +118,11 @@ class Pedido(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    codigo_pedido: Mapped[int] = mapped_column(Integer, unique=True, autoincrement=True)
+    codigo_pedido: Mapped[int] = mapped_column(
+        Integer,
+        unique=True,
+        server_default=text("nextval('pedidos_codigo_pedido_seq'::regclass)"),
+    )
     cliente_nome: Mapped[str] = mapped_column(String, nullable=False)
     cliente_telefone: Mapped[str] = mapped_column(String, nullable=False)
     bairro: Mapped[str] = mapped_column(String, nullable=False)

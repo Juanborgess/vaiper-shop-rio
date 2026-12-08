@@ -7,10 +7,22 @@ from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from src.config.database import AsyncSessionLocal, engine
 from src.config.settings import get_settings
+from src.middlewares.rate_limit import limiter
+from src.modules.auth.router import router as auth_router
+from src.modules.catalog.router import router as catalog_router
+from src.modules.coupons.router import router as coupons_router
+from src.modules.customers.router import router as customers_router
 from src.modules.media.router import router as media_router
+from src.modules.motoboys.router import router as motoboys_router
+from src.modules.orders.router import router as orders_router
+from src.modules.promos.router import router as promos_router
+from src.modules.shipping.router import router as shipping_router
+from src.modules.store.router import router as store_router
 from src.schemas.common import HealthResponse, HealthServiceStatus
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
@@ -33,6 +45,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    application.state.limiter = limiter
+    application.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
@@ -45,6 +60,15 @@ def create_app() -> FastAPI:
     uploads_path.mkdir(parents=True, exist_ok=True)
     application.mount("/uploads", StaticFiles(directory=str(uploads_path)), name="uploads")
 
+    application.include_router(auth_router)
+    application.include_router(store_router)
+    application.include_router(catalog_router)
+    application.include_router(shipping_router)
+    application.include_router(coupons_router)
+    application.include_router(motoboys_router)
+    application.include_router(promos_router)
+    application.include_router(customers_router)
+    application.include_router(orders_router)
     application.include_router(media_router)
 
     @application.get("/api/health", response_model=HealthResponse, tags=["Health"])
