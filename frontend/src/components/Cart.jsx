@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 
-const WHATSAPP_NUMBER = "5521967085812"; // Conforme Roadmap
+const WHATSAPP_NUMBER = "5521967085812"; // Numero oficial da loja (prod)
 
 const Cart = () => {
   const { items, isOpen, closeCart, updateQuantity, removeItem, getSubtotal, clearCart } = useCartStore();
