@@ -34,6 +34,12 @@ class WhatsAppInstance(Base):
     )
     open_time: Mapped[time] = mapped_column(Time, default=time(11, 0), server_default=text("'11:00:00'"))
     close_time: Mapped[time] = mapped_column(Time, default=time(23, 0), server_default=text("'23:00:00'"))
+    bot_days: Mapped[list] = mapped_column(
+        JSONB, default=lambda: [0, 1, 2, 3, 4, 5, 6], server_default=text("'[0, 1, 2, 3, 4, 5, 6]'::jsonb")
+    )
+    bot_start_time: Mapped[time] = mapped_column(Time, default=time(23, 0), server_default=text("'23:00:00'"))
+    bot_end_time: Mapped[time] = mapped_column(Time, default=time(11, 0), server_default=text("'11:00:00'"))
+    owner_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pix_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     system_prompt: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
     tone_style: Mapped[str] = mapped_column(String(32), default="CARIOCA_AGIL", server_default=text("'CARIOCA_AGIL'"))

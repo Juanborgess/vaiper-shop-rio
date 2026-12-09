@@ -22,6 +22,7 @@ import Coupons from './pages/admin/Coupons';
 import Shipping from './pages/admin/Shipping';
 import Customers from './pages/admin/Customers';
 import Schedule from './pages/admin/Schedule';
+import WhatsAppBot from './pages/admin/WhatsAppBot';
 
 function App() {
   return (
@@ -70,6 +71,7 @@ function App() {
             <Route path="shipping" element={<Shipping />} />
             <Route path="customers" element={<Customers />} />
             <Route path="schedule" element={<Schedule />} />
+            <Route path="whatsapp" element={<WhatsAppBot />} />
           </Route>
         </Route>
       </Routes>

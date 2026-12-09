@@ -198,7 +198,7 @@ const Dashboard = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             
             {/* Evolução Chart */}
-            <div className="bg-[#121212] border border-white/5 rounded-2xl p-5 lg:col-span-2">
+            <div className="bg-[#121212] border border-white/5 rounded-2xl p-5 lg:col-span-2 min-w-0">
               <h3 className="text-sm font-bold text-white uppercase tracking-widest mb-6 flex items-center gap-2">
                 <CalendarDays className="w-4 h-4 text-neutral-400" />
                 Evolução de Vendas
@@ -222,7 +222,7 @@ const Dashboard = () => {
             </div>
 
             {/* Raio-X Faturamento */}
-            <div className="bg-[#121212] border border-white/5 rounded-2xl p-5">
+            <div className="bg-[#121212] border border-white/5 rounded-2xl p-5 min-w-0">
               <h3 className="text-sm font-bold text-white uppercase tracking-widest mb-6 flex items-center gap-2">
                 <Truck className="w-4 h-4 text-neutral-400" />
                 Raio-X (Produto x Frete)

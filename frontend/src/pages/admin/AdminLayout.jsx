@@ -19,6 +19,7 @@ const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [waInstances, setWaInstances] = useState([]);
   const [isDesktopSidebarClosed, setIsDesktopSidebarClosed] = useState(() => {
     try {
       return localStorage.getItem('admin_sidebar_closed') === 'true';
@@ -210,9 +211,31 @@ const AdminLayout = () => {
     }, 1000);
   };
 
+  // Polling leve do status global das instancias WhatsApp (pílula ao vivo)
+  useEffect(() => {
+    let active = true;
+    const loadStatus = async () => {
+      try {
+        const { data } = await api.get('/admin/whatsapp/instances', { params: { refresh_live: false } });
+        if (active && Array.isArray(data)) {
+          setWaInstances(data);
+        }
+      } catch {
+        // Ignore transient status fetch failure
+      }
+    };
+    loadStatus();
+    const timer = setInterval(loadStatus, 25000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
   const menuItems = [
     { name: 'Visão Geral', path: '/admin/dashboard', icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
     { name: 'Pedidos', path: '/admin/orders', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01' },
+    { name: 'Robô WhatsApp', path: '/admin/whatsapp', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
     { name: 'Catálogo', path: '/admin/catalog', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4' },
     { name: 'Promoções', path: '/admin/promos', icon: 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z' },
     { name: 'Cupons', path: '/admin/coupons', icon: 'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z' },
@@ -367,42 +390,91 @@ const AdminLayout = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
-        {/* Desktop Top Bar when Sidebar is Closed */}
-        {isDesktopSidebarClosed && (
-          <div className="hidden md:flex items-center justify-between px-6 py-2.5 bg-eerie-black border-b border-white/5 shrink-0">
-            <button
-              onClick={toggleDesktopSidebar}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold uppercase tracking-wider text-neutral-200 hover:text-cyan-neon transition-colors"
-              title="Abrir menu lateral"
-            >
-              <PanelLeftOpen size={16} className="text-cyan-neon" />
-              Abrir Menu
-            </button>
-            <span className="font-display font-black text-sm uppercase tracking-wider text-neutral-400">
-              Vaiper <span className="text-cyan-neon">Admin</span>
-            </span>
+        {/* Desktop Top Status Bar */}
+        <div className="hidden md:flex items-center justify-between px-6 py-2 bg-eerie-black border-b border-white/5 shrink-0">
+          <div className="flex items-center gap-3">
+            {isDesktopSidebarClosed ? (
+              <button
+                onClick={toggleDesktopSidebar}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold uppercase tracking-wider text-neutral-200 hover:text-cyan-neon transition-colors"
+                title="Abrir menu lateral"
+              >
+                <PanelLeftOpen size={16} className="text-cyan-neon" />
+                Abrir Menu
+              </button>
+            ) : (
+              <span className="text-[11px] uppercase tracking-widest text-neutral-500 font-bold">
+                Painel Administrativo
+              </span>
+            )}
           </div>
-        )}
+
+          {waInstances.length > 0 && (
+            <Link
+              to="/admin/whatsapp"
+              className="flex items-center gap-3 px-3 py-1 rounded-full bg-surface-dark border border-white/10 hover:border-cyan-neon/40 transition-colors text-[11px] font-bold"
+              title="Gerenciar Conexão e Robô WhatsApp"
+            >
+              {waInstances.map((inst) => {
+                const st = inst.last_connection_status;
+                const dotColor =
+                  st === 'connected'
+                    ? 'bg-emerald-400'
+                    : st === 'connecting'
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-red-500';
+                return (
+                  <span key={inst.id} className="inline-flex items-center gap-1.5 text-neutral-300">
+                    <span className={`w-2 h-2 rounded-full ${dotColor}`}></span>
+                    <span className="uppercase">{inst.store_slug}</span>
+                  </span>
+                );
+              })}
+            </Link>
+          )}
+        </div>
         {/* Mobile Header */}
-        <div className="md:hidden flex items-center justify-between p-4 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative">
-          <h1 className="font-display font-black text-xl uppercase tracking-wider">
+        <div className="md:hidden flex items-center justify-between p-4 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative gap-2">
+          <h1 className="font-display font-black text-xl uppercase tracking-wider shrink-0">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            {waInstances.length > 0 && (
+              <Link
+                to="/admin/whatsapp"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface-dark border border-white/10 text-[10px] font-bold"
+                title="Status WhatsApp"
+              >
+                {waInstances.map((inst) => {
+                  const st = inst.last_connection_status;
+                  const dotColor =
+                    st === 'connected'
+                      ? 'bg-emerald-400'
+                      : st === 'connecting'
+                        ? 'bg-amber-400 animate-pulse'
+                        : 'bg-red-500';
+                  return (
+                    <span key={inst.id} className="inline-flex items-center gap-1 text-neutral-300">
+                      <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`}></span>
+                      <span className="uppercase">{inst.store_slug === 'vaiper' ? 'VP' : 'ST'}</span>
+                    </span>
+                  );
+                })}
+              </Link>
+            )}
             {showInstallBtn && (
               <button 
                 onClick={handleInstallClick}
-                className="bg-cyan-neon text-eerie-black font-bold text-[10px] uppercase px-3 py-2 rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-[0_0_10px_rgba(0,229,255,0.3)]"
+                className="bg-cyan-neon text-eerie-black font-bold text-[10px] uppercase px-2.5 py-1.5 rounded-lg flex items-center gap-1 active:scale-95 transition-all"
               >
-                <Download size={14} />
-                Instalar App
+                <Download size={13} />
               </button>
             )}
             <button 
               onClick={() => setIsMobileMenuOpen(true)}
               className="p-2 text-zinc-400 hover:text-white bg-white/5 rounded-lg border border-white/10"
             >
-              <Menu size={24} />
+              <Menu size={22} />
             </button>
           </div>
         </div>

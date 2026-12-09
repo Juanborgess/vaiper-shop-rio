@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     EVOLUTION_SERVER_URL: str = "http://localhost:8086"
     EVOLUTION_API_KEY: str = "vaiper_local_evo_key_change_me"
     EVOLUTION_WEBHOOK_SECRET: str = "vaiper_webhook_secret_change_me"
+    APP_PUBLIC_WEBHOOK_URL: str = "http://host.docker.internal:8000/api/webhooks/evolution"
+    WATCHDOG_INTERVAL_SECONDS: int = 20
+    WATCHDOG_STUCK_SECONDS: int = 45
 
     JWT_SECRET_KEY: str = "vaiper_dev_jwt_secret_key_change_in_production_2026"
     JWT_ALGORITHM: str = "HS256"

@@ -23,6 +23,8 @@ from src.modules.orders.router import router as orders_router
 from src.modules.promos.router import router as promos_router
 from src.modules.shipping.router import router as shipping_router
 from src.modules.store.router import router as store_router
+from src.modules.whatsapp.router import router as whatsapp_router
+from src.modules.whatsapp.watchdog import watchdog
 from src.schemas.common import HealthResponse, HealthServiceStatus
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
@@ -33,7 +35,9 @@ async def lifespan(_app: FastAPI):
     settings = get_settings()
     uploads_path = settings.resolved_uploads_path
     uploads_path.mkdir(parents=True, exist_ok=True)
+    watchdog.start()
     yield
+    await watchdog.stop()
     await engine.dispose()
 
 
@@ -70,6 +74,7 @@ def create_app() -> FastAPI:
     application.include_router(customers_router)
     application.include_router(orders_router)
     application.include_router(media_router)
+    application.include_router(whatsapp_router)
 
     @application.get("/api/health", response_model=HealthResponse, tags=["Health"])
     async def health_check() -> JSONResponse:
@@ -97,7 +102,7 @@ def create_app() -> FastAPI:
                 await redis_client.aclose()
 
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
+            async with httpx.AsyncClient(timeout=3.0, trust_env=False) as client:
                 resp = await client.get(f"{settings.EVOLUTION_SERVER_URL.rstrip('/')}/")
                 if resp.status_code < 500:
                     services["evolution_api"] = HealthServiceStatus(status="online")
