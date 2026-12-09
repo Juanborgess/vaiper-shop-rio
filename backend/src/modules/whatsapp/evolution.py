@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.config.settings import Settings, get_settings
 from src.models import WhatsAppInstance, WhatsAppSession
+from src.modules.orders.events import order_broker
 from src.modules.whatsapp.client import EvolutionClient, evolution_client, normalize_connection_state
 from src.modules.whatsapp.schedule import should_bot_respond
 from src.modules.whatsapp.shield import (
@@ -138,6 +139,10 @@ async def process_evolution_webhook(
         if watchdog_registry is not None:
             watchdog_registry.record_connection_event(instance.instance_name, new_status, status_reason)
         await db.commit()
+        await order_broker.publish(
+            "whatsapp_updated",
+            {"store_slug": instance.store_slug, "kind": "connection", "status": new_status},
+        )
         return {"processed": True, "event": "CONNECTION_UPDATE", "status": new_status}
 
     if event_name != "MESSAGES_UPSERT":
@@ -205,6 +210,10 @@ async def process_evolution_webhook(
             session.handoff_reason = "human_from_me"
             session.handoff_until = now_sp + timedelta(minutes=HUMAN_HANDOFF_MINUTES)
             await db.commit()
+            await order_broker.publish(
+                "whatsapp_updated",
+                {"store_slug": instance.store_slug, "kind": "handoff", "phone": phone},
+            )
             results.append({"action": "handoff_activated_by_human", "phone": phone})
             continue
 
@@ -237,6 +246,10 @@ async def process_evolution_webhook(
 
         bot_active, schedule_reason = should_bot_respond(instance, now_sp)
         await db.commit()
+        await order_broker.publish(
+            "whatsapp_updated",
+            {"store_slug": instance.store_slug, "kind": "message", "phone": phone},
+        )
 
         if not bot_active:
             results.append({"action": "skipped_schedule", "reason": schedule_reason, "phone": phone})

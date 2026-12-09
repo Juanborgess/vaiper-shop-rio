@@ -9,6 +9,7 @@ from src.config.database import get_db
 from src.config.settings import get_settings
 from src.models import AdminUser, ConfiguracaoLoja, WhatsAppInstance, WhatsAppSession
 from src.modules.auth.security import get_current_admin
+from src.modules.orders.events import order_broker
 from src.modules.whatsapp.client import evolution_client
 from src.modules.whatsapp.evolution import process_evolution_webhook
 from src.modules.whatsapp.schedule import is_instance_store_open, should_bot_respond
@@ -168,6 +169,10 @@ async def reconnect_whatsapp_instance(
 
     await db.commit()
     await db.refresh(inst)
+    await order_broker.publish(
+        "whatsapp_updated",
+        {"store_slug": inst.store_slug, "kind": "connection", "status": inst.last_connection_status},
+    )
     return await _serialize_instance(db, inst)
 
 
@@ -187,6 +192,10 @@ async def logout_whatsapp_instance(
     inst.owner_phone = None
     await db.commit()
     await db.refresh(inst)
+    await order_broker.publish(
+        "whatsapp_updated",
+        {"store_slug": inst.store_slug, "kind": "connection", "status": "disconnected"},
+    )
     return await _serialize_instance(db, inst)
 
 
@@ -233,6 +242,10 @@ async def toggle_whatsapp_global_pause(
     inst.updated_at = datetime.now(SAO_PAULO_TZ)
     await db.commit()
     await db.refresh(inst)
+    await order_broker.publish(
+        "whatsapp_updated",
+        {"store_slug": inst.store_slug, "kind": "global_pause", "global_paused": inst.global_paused},
+    )
     return await _serialize_instance(db, inst)
 
 
@@ -295,6 +308,10 @@ async def resume_whatsapp_session(
     row.handoff_reason = None
     await db.commit()
     await db.refresh(row)
+    await order_broker.publish(
+        "whatsapp_updated",
+        {"store_slug": inst.store_slug, "kind": "resume", "phone": row.customer_phone},
+    )
     hist = row.messages_history or []
     return WhatsAppSessionOut(
         id=row.id,

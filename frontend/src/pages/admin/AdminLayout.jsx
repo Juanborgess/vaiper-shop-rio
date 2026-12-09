@@ -104,11 +104,27 @@ const AdminLayout = () => {
       }
     };
 
+    const refreshWaStatus = async () => {
+      try {
+        const { data } = await api.get('/admin/whatsapp/instances', { params: { refresh_live: false } });
+        if (Array.isArray(data)) {
+          setWaInstances(data);
+        }
+      } catch {
+        // Ignore transient status fetch failure
+      }
+    };
+
     const eventSource = new EventSource(getOrderStreamUrl(), { withCredentials: true });
 
     eventSource.onmessage = (event) => {
       try {
         const parsed = JSON.parse(event.data);
+        if (parsed.type === 'whatsapp_updated') {
+          refreshWaStatus();
+          window.dispatchEvent(new CustomEvent('vaiper:whatsapp-updated', { detail: parsed.data || {} }));
+          return;
+        }
         if (parsed.type !== 'new_order' || !parsed.data) return;
         const order = parsed.data;
 

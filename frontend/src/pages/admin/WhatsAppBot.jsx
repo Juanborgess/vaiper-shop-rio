@@ -102,10 +102,12 @@ const WhatsAppBot = () => {
     });
   }, []);
 
-  const fetchInstances = useCallback(async (silent = false) => {
+  const fetchInstances = useCallback(async (silent = false, refreshLive = true) => {
     if (!silent) setLoading(true);
     try {
-      const { data } = await api.get('/admin/whatsapp/instances');
+      const { data } = await api.get('/admin/whatsapp/instances', {
+        params: { refresh_live: refreshLive },
+      });
       setInstances(data || []);
       return data || [];
     } catch (err) {
@@ -118,28 +120,50 @@ const WhatsAppBot = () => {
     }
   }, []);
 
-  const fetchSessions = useCallback(async (slug) => {
-    setLoadingSessions(true);
+  const fetchSessions = useCallback(async (slug, silent = false) => {
+    if (!silent) setLoadingSessions(true);
     try {
       const { data } = await api.get(`/admin/whatsapp/${slug}/sessions`);
-      setSessions(data || []);
+      setSessions(Array.isArray(data) ? data : []);
     } catch {
-      setSessions([]);
+      if (!silent) setSessions([]);
     } finally {
-      setLoadingSessions(false);
+      if (!silent) setLoadingSessions(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchInstances().then((list) => {
+    fetchInstances(false, true).then((list) => {
       const target = list.find((i) => i.store_slug === 'vaiper') || list[0];
       if (target) {
         setSelectedSlug(target.store_slug);
         syncFormFromInstance(target);
-        fetchSessions(target.store_slug);
+        fetchSessions(target.store_slug, false);
       }
     });
   }, [fetchInstances, fetchSessions, syncFormFromInstance]);
+
+  // Atualizacao em tempo real via SSE (sem flicker e sem sobrescrever formulario em edicao)
+  useEffect(() => {
+    const handleLiveUpdate = (event) => {
+      const detail = event?.detail || {};
+      fetchInstances(true, false);
+      if (!detail.store_slug || detail.store_slug === selectedSlug) {
+        fetchSessions(selectedSlug, true);
+      }
+    };
+
+    window.addEventListener('vaiper:whatsapp-updated', handleLiveUpdate);
+    const fallbackTimer = setInterval(() => {
+      fetchInstances(true, false);
+      fetchSessions(selectedSlug, true);
+    }, 15000);
+
+    return () => {
+      window.removeEventListener('vaiper:whatsapp-updated', handleLiveUpdate);
+      clearInterval(fallbackTimer);
+    };
+  }, [selectedSlug, fetchInstances, fetchSessions]);
 
   const currentInstance = instances.find((i) => i.store_slug === selectedSlug) || null;
 
@@ -717,6 +741,10 @@ const WhatsAppBot = () => {
                 <h4 className="font-display font-black uppercase text-sm text-white flex items-center gap-2">
                   <MessageSquare size={15} className="text-cyan-neon" />
                   Conversas ({currentInstance.store_slug})
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Ao vivo
+                  </span>
                 </h4>
                 <p className="text-[11px] text-neutral-400 mt-0.5">
                   Handoff pausa o robô quando um atendente assume.
