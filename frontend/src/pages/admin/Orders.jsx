@@ -1,5 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
 import supabase from '../../supabaseClient';
+import {
+  Clock,
+  CheckCircle2,
+  History,
+  Calendar,
+  Volume2,
+  VolumeX,
+  Printer,
+  Trash2,
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  AlertTriangle,
+} from 'lucide-react';
 
 const Orders = () => {
   const [pedidos, setPedidos] = useState([]);
@@ -252,72 +266,77 @@ const Orders = () => {
     <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
       {/* Hide standard UI when printing */}
-      <div className="print:hidden space-y-6">
-        <div className="flex flex-col gap-6 mb-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="print:hidden space-y-4">
+        <div className="flex flex-col gap-4 mb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tight font-display mb-2">Pedidos Recentes</h2>
-              <p className="text-neutral-400">Gerencie o fluxo de entrega e despache com os motoboys.</p>
+              <div className="flex items-center gap-3">
+                <h2 className="text-2xl md:text-3xl font-black text-white uppercase tracking-tight font-display">Pedidos Recentes</h2>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono tabular-nums bg-white/5 border border-white/10 text-neutral-300">
+                  {pedidos.length}
+                </span>
+              </div>
+              <p className="text-neutral-400 text-sm mt-0.5">Gerencie o fluxo de entrega e despache com os motoboys.</p>
             </div>
             
-            <div className="flex flex-col items-end gap-2">
-              <div className="flex gap-2">
-                {deferredPrompt && (
-                  <button 
-                    onClick={handleInstallApp}
-                    className="flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border border-green-500/50 text-green-400 bg-green-500/10 hover:bg-green-500/20 shadow-[0_0_15px_rgba(34,197,94,0.3)] animate-pulse"
-                    title="Instalar Painel como Aplicativo"
-                  >
-                    📲 Instalar App
-                  </button>
-                )}
-                
+            <div className="flex flex-wrap items-center gap-2">
+              {deferredPrompt && (
                 <button 
-                  onClick={() => setSoundEnabled(!soundEnabled)}
-                  className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border w-fit ${soundEnabled ? 'border-cyan-neon/30 text-cyan-neon bg-cyan-neon/10' : 'border-white/10 text-neutral-500 hover:text-white'}`}
-                  title="Ativar/Desativar alerta sonoro de novos pedidos"
+                  onClick={handleInstallApp}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors border border-emerald-500/40 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
+                  title="Instalar Painel como Aplicativo"
                 >
-                  {soundEnabled ? '🔊 Som Ativado' : '🔇 Som Mudo'}
+                  <Download size={14} />
+                  Instalar App
                 </button>
-              </div>
+              )}
+              
+              <button 
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors border ${soundEnabled ? 'border-cyan-neon/30 text-cyan-neon bg-cyan-neon/10' : 'border-white/10 text-neutral-500 hover:text-white bg-surface-dark'}`}
+                title="Ativar/Desativar alerta sonoro de novos pedidos"
+              >
+                {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                {soundEnabled ? 'Som Ativo' : 'Mudo'}
+              </button>
               
               {notificationStatus === 'denied' && (
-                <span className="text-[10px] text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-2 py-1 rounded-md">
-                  ⚠️ Balões bloqueados (Ative no cadeado 🔒)
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-400 font-semibold bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-xl">
+                  <AlertTriangle size={13} />
+                  Notificações bloqueadas
                 </span>
               )}
             </div>
           </div>
           
           {/* Quick Filters e Calendário */}
-          <div className="w-full overflow-x-auto pb-3 scrollbar-hide">
-            <div className="flex items-center gap-2 w-max">
+          <div className="w-full overflow-x-auto pb-1 scrollbar-hide">
+            <div className="inline-flex items-center bg-eerie-black border border-white/10 rounded-xl p-1 gap-1 w-max">
               <button 
                 onClick={() => { setActiveFilter('pendentes'); setCustomDate(''); }}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'pendentes' ? 'bg-cyan-neon text-eerie-black shadow-[0_0_15px_rgba(0,229,255,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${activeFilter === 'pendentes' ? 'bg-cyan-neon text-eerie-black' : 'text-neutral-400 hover:text-white hover:bg-white/5'}`}
               >
-                🔴 Pendentes / Rota
+                <Clock size={14} /> Pendentes / Rota
               </button>
               <button 
                 onClick={() => { setActiveFilter('concluidos_hoje'); setCustomDate(''); }}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'concluidos_hoje' ? 'bg-green-500 text-eerie-black shadow-[0_0_15px_rgba(34,197,94,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${activeFilter === 'concluidos_hoje' ? 'bg-emerald-500 text-eerie-black' : 'text-neutral-400 hover:text-white hover:bg-white/5'}`}
               >
-                ✅ Concluídos (Hoje)
+                <CheckCircle2 size={14} /> Concluídos (Hoje)
               </button>
               <button 
                 onClick={() => { setActiveFilter('historico'); setCustomDate(''); }}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeFilter === 'historico' ? 'bg-purple-electric text-white shadow-[0_0_15px_rgba(157,78,221,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${activeFilter === 'historico' ? 'bg-purple-electric text-white' : 'text-neutral-400 hover:text-white hover:bg-white/5'}`}
               >
-                📚 Histórico Geral
+                <History size={14} /> Histórico Geral
               </button>
               
-              {/* Botão do Calendário Premium */}
               <button 
                 onClick={() => setIsCalendarOpen(true)}
-                className={`whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition-all duration-300 outline-none cursor-pointer uppercase ${activeFilter === 'custom' ? 'bg-surface-dark border border-cyan-neon text-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.3)]' : 'bg-surface-dark text-neutral-400 hover:text-white border border-white/10 hover:border-white/20'}`}
+                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider transition-all outline-none cursor-pointer uppercase ${activeFilter === 'custom' ? 'bg-cyan-neon/15 border border-cyan-neon/40 text-cyan-neon' : 'text-neutral-400 hover:text-white hover:bg-white/5'}`}
                 title="Filtrar por data específica"
               >
-                📅 {activeFilter === 'custom' && customDate ? new Date(customDate + 'T12:00:00').toLocaleDateString('pt-BR') : 'Por Data'}
+                <Calendar size={14} /> {activeFilter === 'custom' && customDate ? new Date(customDate + 'T12:00:00').toLocaleDateString('pt-BR') : 'Por Data'}
               </button>
             </div>
           </div>
@@ -329,11 +348,11 @@ const Orders = () => {
             <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsCalendarOpen(false)}></div>
             <div className="relative bg-eerie-black border border-white/10 rounded-2xl p-5 shadow-[0_20px_60px_rgba(0,0,0,0.9)] w-full max-w-[320px] animate-in fade-in zoom-in-95 duration-200">
               <div className="flex justify-between items-center mb-6">
-                <button onClick={handlePrevMonth} className="text-neutral-400 hover:text-cyan-neon p-2 bg-white/5 rounded-lg transition-colors">◀</button>
+                <button onClick={handlePrevMonth} className="text-neutral-400 hover:text-cyan-neon p-2 bg-white/5 rounded-lg transition-colors" aria-label="Mês anterior"><ChevronLeft size={16} /></button>
                 <span className="text-base font-bold text-white uppercase tracking-widest">
                   {currentMonth.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('. de', '')}
                 </span>
-                <button onClick={handleNextMonth} className="text-neutral-400 hover:text-cyan-neon p-2 bg-white/5 rounded-lg transition-colors">▶</button>
+                <button onClick={handleNextMonth} className="text-neutral-400 hover:text-cyan-neon p-2 bg-white/5 rounded-lg transition-colors" aria-label="Próximo mês"><ChevronRight size={16} /></button>
               </div>
               
               <div className="grid grid-cols-7 gap-1 text-center mb-3">
@@ -376,49 +395,49 @@ const Orders = () => {
           ) : pedidos.length === 0 ? (
             <div className="p-8 text-center text-neutral-500">Nenhum pedido recebido ainda.</div>
           ) : (
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="bg-white/5 border-b border-white/5 text-neutral-400 text-xs md:text-sm uppercase tracking-widest">
-                    <th className="p-4 font-medium">Cod</th>
-                    <th className="p-4 font-medium">Cliente</th>
-                    <th className="p-4 font-medium">Bairro</th>
-                    <th className="p-4 font-medium">Total / Pgto</th>
-                    <th className="p-4 font-medium">Status</th>
-                    <th className="p-4 font-medium">Motoboy</th>
-                    <th className="p-4 font-medium text-right">Ações</th>
+              <div className="hidden md:block overflow-x-auto overflow-y-auto max-h-[calc(100vh-245px)]">
+              <table className="w-full text-left border-collapse">
+                <thead className="sticky top-0 z-10 bg-[#141414]/95 backdrop-blur-md border-b border-white/10">
+                  <tr className="text-neutral-500 text-[11px] uppercase tracking-widest">
+                    <th className="px-3.5 py-3 font-semibold whitespace-nowrap">Cod</th>
+                    <th className="px-3 py-3 font-semibold">Cliente</th>
+                    <th className="px-3 py-3 font-semibold">Bairro</th>
+                    <th className="px-3 py-3 font-semibold whitespace-nowrap">Total / Pgto</th>
+                    <th className="px-2.5 py-3 font-semibold">Status</th>
+                    <th className="px-2.5 py-3 font-semibold">Motoboy</th>
+                    <th className="px-3.5 py-3 font-semibold text-right whitespace-nowrap">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-white/[0.05]">
                   {pedidos.map((pedido) => (
-                    <tr key={pedido.id} onClick={(e) => handleOpenDetails(pedido, e)} className="hover:bg-white/5 transition-colors cursor-pointer border-b border-white/5">
-                      <td className="p-4 font-bold text-white text-sm md:text-base">#{String(pedido.codigo_pedido).padStart(4, '0')}</td>
-                      <td className="p-4">
+                    <tr key={pedido.id} onClick={(e) => handleOpenDetails(pedido, e)} className="hover:bg-white/[0.03] transition-colors cursor-pointer">
+                      <td className="px-3.5 py-3 font-mono font-bold text-white text-sm tabular-nums whitespace-nowrap">#{String(pedido.codigo_pedido).padStart(4, '0')}</td>
+                      <td className="px-3 py-3 max-w-[200px]">
                         <div className="flex flex-col">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm md:text-base">{pedido.cliente_nome}</span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-white text-sm leading-snug">{pedido.cliente_nome}</span>
                             {pedido.is_agendado && (
                               <span className="bg-purple-electric/20 text-purple-electric border border-purple-electric/30 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Agendado</span>
                             )}
                           </div>
-                          <span className="text-[10px] md:text-xs text-neutral-400 font-medium mt-0.5">{formatDateTime(pedido.created_at)}</span>
-                          <span className="text-xs md:text-sm text-neutral-500 mt-1">{pedido.cliente_telefone}</span>
+                          <span className="text-[11px] text-neutral-400 font-medium mt-0.5">{formatDateTime(pedido.created_at)}</span>
+                          <span className="text-xs text-neutral-500 font-mono">{pedido.cliente_telefone}</span>
                         </div>
                       </td>
-                      <td className="p-4 text-sm md:text-base text-neutral-300">{pedido.bairro}</td>
-                      <td className="p-4">
+                      <td className="px-3 py-3 text-xs lg:text-sm text-neutral-300 max-w-[130px] leading-snug">{pedido.bairro}</td>
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <div className="flex flex-col">
-                          <span className="font-bold text-cyan-neon text-sm md:text-base">R$ {Number(pedido.total).toFixed(2).replace('.', ',')}</span>
-                          <span className="text-[10px] md:text-xs text-neutral-500 font-bold uppercase">{pedido.metodo_pagamento}</span>
+                          <span className="font-bold text-cyan-neon text-sm font-mono tabular-nums">R$ {Number(pedido.total).toFixed(2).replace('.', ',')}</span>
+                          <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">{pedido.metodo_pagamento}</span>
                         </div>
                       </td>
-                      <td className="p-4">
+                      <td className="px-2.5 py-3">
                         <select 
                           value={pedido.status}
                           onChange={(e) => handleStatusChange(pedido.id, e.target.value)}
-                          className="bg-surface-dark text-xs md:text-sm font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon min-w-[120px] transition-all duration-300 hover:border-white/30 cursor-pointer"
+                          className="bg-surface-dark text-[11px] font-bold uppercase text-white border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-[118px] lg:w-[128px] transition-colors hover:border-white/30 cursor-pointer"
                         >
                           <option value="RECEBIDO">RECEBIDO</option>
                           <option value="PREPARANDO">PREPARANDO</option>
@@ -427,11 +446,11 @@ const Orders = () => {
                           <option value="CANCELADO">CANCELADO</option>
                         </select>
                       </td>
-                      <td className="p-4">
+                      <td className="px-2.5 py-3">
                         <select 
                           value={pedido.motoboy_id || ''}
                           onChange={(e) => handleMotoboyChange(pedido.id, e.target.value)}
-                          className="bg-surface-dark text-xs md:text-sm font-bold text-white border border-white/10 rounded-lg px-2 py-2 md:py-1 focus:outline-none focus:border-cyan-neon w-32 md:w-40 transition-all duration-300 hover:border-white/30 cursor-pointer"
+                          className="bg-surface-dark text-[11px] lg:text-xs font-semibold text-white border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-[112px] lg:w-[130px] transition-colors hover:border-white/30 cursor-pointer"
                         >
                           <option value="">Nenhum...</option>
                           {motoboys.map(mb => (
@@ -439,20 +458,25 @@ const Orders = () => {
                           ))}
                         </select>
                       </td>
-                      <td className="p-4 text-right flex justify-end gap-2">
-                        <button 
-                          onClick={() => openPrintModal(pedido)}
-                          className="text-cyan-neon hover:text-cyan-400 transition-all duration-300 active:scale-95 text-xs md:text-sm font-bold uppercase border border-cyan-neon/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-cyan-neon/10 flex items-center justify-center gap-1"
-                        >
-                          🖨️ <span className="hidden md:inline">Imprimir</span>
-                        </button>
-                        <button 
-                          onClick={() => handleDeleteOrder(pedido.id)}
-                          className="text-red-500 hover:text-red-400 transition-all duration-300 active:scale-95 text-xs md:text-sm font-bold uppercase border border-red-500/30 px-3 py-2 md:py-1.5 rounded-lg hover:bg-red-500/10 flex items-center justify-center"
-                          title="Excluir Permanentemente"
-                        >
-                          🗑️
-                        </button>
+                      <td className="px-3.5 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button 
+                            onClick={() => openPrintModal(pedido)}
+                            className="text-cyan-neon hover:text-eerie-black hover:bg-cyan-neon transition-all text-xs font-bold uppercase border border-cyan-neon/30 px-2.5 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5"
+                            title="Imprimir Comanda"
+                            aria-label="Imprimir Comanda"
+                          >
+                            <Printer size={14} /> <span className="hidden xl:inline">Imprimir</span>
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteOrder(pedido.id)}
+                            className="text-red-400 hover:text-white hover:bg-red-500/80 transition-all border border-red-500/25 p-1.5 rounded-lg inline-flex items-center justify-center"
+                            title="Excluir Permanentemente"
+                            aria-label="Excluir Pedido"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

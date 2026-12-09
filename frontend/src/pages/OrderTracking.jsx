@@ -1,64 +1,89 @@
-import React, { useState, useEffect } from 'react';
-import supabase from '../supabaseClient';
-import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X, MessageCircle } from 'lucide-react';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
 const OrderTracking = () => {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const initialCode = searchParams.get('codigo') || '';
+  const initialOrderState = location.state?.initialOrder || null;
+
   const [orderCode, setOrderCode] = useState(initialCode);
-  const [orderData, setOrderData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [orderData, setOrderData] = useState(initialOrderState);
+  const [loading, setLoading] = useState(!initialOrderState && Boolean(initialCode));
   const [error, setError] = useState('');
+  const [pendingWaUrl, setPendingWaUrl] = useState(() => sessionStorage.getItem('wa_redirect') || '');
+  const orderDataRef = useRef(initialOrderState);
 
-  const performSearch = async (code) => {
-    if (!code.trim()) return;
+  useEffect(() => {
+    orderDataRef.current = orderData;
+  }, [orderData]);
 
-    setLoading(true);
+  const performSearch = useCallback(async (code, { retryOn404 = false, signal } = {}) => {
+    const rawCode = String(code || '').trim();
+    if (!rawCode) return;
+
+    if (!orderDataRef.current) {
+      setLoading(true);
+    }
     setError('');
-    setOrderData(null);
+
+    const apiUrl = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3000/api');
+    const fetchOnce = () => fetch(`${apiUrl}/track/${encodeURIComponent(rawCode)}`, { signal });
 
     try {
-      const rawCode = code.trim();
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-      const response = await fetch(`${apiUrl}/track/${rawCode}`);
-      
+      let response = await fetchOnce();
+      if (!response.ok && response.status === 404 && retryOn404) {
+        await new Promise((r) => setTimeout(r, 600));
+        response = await fetchOnce();
+      }
+
       if (!response.ok) {
-        setError('Pedido não encontrado. Verifique o código e tente novamente.');
+        if (!orderDataRef.current) {
+          setError('Pedido não encontrado. Verifique o código e tente novamente.');
+        }
       } else {
         const data = await response.json();
         setOrderData(data);
       }
     } catch (err) {
-      setError('Ocorreu um erro ao buscar o pedido.');
+      if (err?.name === 'AbortError') return;
+      if (!orderDataRef.current) {
+        setError('Ocorreu um erro ao buscar o pedido.');
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (initialCode) {
-      performSearch(initialCode);
-    }
-  }, [initialCode]);
+    if (!initialCode) return;
+    const controller = new AbortController();
+    setOrderCode(initialCode);
+    performSearch(initialCode, { retryOn404: true, signal: controller.signal });
+    return () => controller.abort();
+  }, [initialCode, performSearch]);
 
-  // Checa se veio do carrinho de compras precisando abrir o WhatsApp
+  // Só dispara redirecionamento após o pedido aparecer na tela (evita abortar fetch em mobile)
   useEffect(() => {
     const waUrl = sessionStorage.getItem('wa_redirect');
-    if (waUrl) {
-      sessionStorage.removeItem('wa_redirect');
-      // Pequeno delay para a tela de rastreio carregar primeiro e o usuário ver onde está antes de ir pro zap
-      setTimeout(() => {
-        window.location.href = waUrl;
-      }, 500);
-    }
-  }, []);
+    if (!waUrl || loading) return;
+
+    setPendingWaUrl(waUrl);
+    sessionStorage.removeItem('wa_redirect');
+
+    const timer = setTimeout(() => {
+      window.location.href = waUrl;
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   const handleSearch = (e) => {
     e.preventDefault();
+    orderDataRef.current = null;
+    setOrderData(null);
     performSearch(orderCode);
-
   };
 
   const getStatusIndex = (status) => {
@@ -79,19 +104,23 @@ const OrderTracking = () => {
     { id: 'ENTREGUE', label: 'Entregue', icon: <CheckCircle2 size={24} /> }
   ];
 
+  const isScheduledPending = Boolean(
+    orderData && (orderData.status === 'AGENDADO' || (orderData.is_agendado && orderData.status === 'RECEBIDO'))
+  );
+
   return (
     <div className="min-h-screen bg-[#0A0A0A] pt-24 pb-12 flex flex-col items-center">
       <Helmet>
         <title>Rastreio de Pedido - Vaiper Shop Rio</title>
       </Helmet>
 
-      <div className="w-full max-w-2xl px-5">
-        <Link to="/" className="inline-flex items-center gap-2 text-neutral-400 hover:text-cyan-neon transition-colors mb-8 text-sm font-bold uppercase tracking-wider">
+      <div className="w-full max-w-2xl px-4 sm:px-5">
+        <Link to="/" className="inline-flex items-center gap-2 text-neutral-400 hover:text-cyan-neon transition-colors mb-6 text-sm font-bold uppercase tracking-wider">
           <ChevronLeft size={16} /> Voltar para Loja
         </Link>
 
-        <div className="text-center mb-10">
-          <h1 className="text-3xl md:text-5xl font-black font-display uppercase tracking-wider text-white mb-4">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl md:text-5xl font-black font-display uppercase tracking-wider text-white mb-3">
             Rastreio de <span className="text-cyan-neon">Pedido</span>
           </h1>
           <p className="text-neutral-400 text-sm md:text-base">
@@ -99,25 +128,38 @@ const OrderTracking = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSearch} className="mb-12">
+        <form onSubmit={handleSearch} className="mb-8">
           <div className="relative flex items-center">
             <input
               type="text"
               value={orderCode}
               onChange={(e) => setOrderCode(e.target.value)}
-              placeholder="Ex: VP-ABCD-1234"
-              className="w-full bg-[#141414] border-2 border-white/10 rounded-2xl py-4 pl-6 pr-16 text-white text-lg font-bold font-display uppercase tracking-wider focus:outline-none focus:border-cyan-neon transition-colors placeholder:text-neutral-600"
+              placeholder="Ex: 156"
+              className="w-full bg-[#141414] border-2 border-white/10 rounded-2xl py-4 pl-5 pr-16 text-white text-lg font-bold font-display uppercase tracking-wider focus:outline-none focus:border-cyan-neon transition-colors placeholder:text-neutral-600"
             />
             <button
               type="submit"
               disabled={loading}
               className="absolute right-3 bg-cyan-neon text-black p-3 rounded-xl hover:bg-cyan-400 transition-colors disabled:opacity-50"
+              aria-label="Buscar pedido"
             >
-              <Search size={24} />
+              <Search size={22} />
             </button>
           </div>
           {error && <p className="text-red-500 text-sm font-bold mt-4 text-center">{error}</p>}
         </form>
+
+        {pendingWaUrl && (
+          <div className="mb-6 flex justify-center">
+            <a
+              href={pendingWaUrl}
+              className="inline-flex items-center gap-2 bg-[#25D366] text-white font-bold text-xs sm:text-sm uppercase tracking-wider px-5 py-3 rounded-full hover:bg-[#20bd5a] transition-colors shadow-lg"
+            >
+              <MessageCircle size={18} />
+              Confirmar Pedido no WhatsApp
+            </a>
+          </div>
+        )}
 
         {loading && (
           <div className="flex justify-center my-12 animate-pulse">
@@ -127,16 +169,17 @@ const OrderTracking = () => {
 
         {orderData && (
           <div className="bg-[#141414] border border-white/5 rounded-3xl p-6 md:p-10 shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-500 relative overflow-hidden">
-            {/* Glow background */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-cyan-neon/10 blur-[100px] rounded-full pointer-events-none"></div>
 
             <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-center border-b border-white/10 pb-6 mb-8 gap-4">
               <div>
-                <p className="text-neutral-500 text-sm font-bold uppercase tracking-widest mb-1">Código do Pedido</p>
-                <p className="text-white text-xl font-black font-display tracking-widest">{orderData.codigo_pedido}</p>
+                <p className="text-neutral-500 text-xs sm:text-sm font-bold uppercase tracking-widest mb-1">Código do Pedido</p>
+                <p className="text-white text-2xl font-black font-display font-mono tabular-nums tracking-widest">
+                  #{orderData.codigo_pedido}
+                </p>
               </div>
               <div className="text-left md:text-right">
-                <p className="text-neutral-500 text-sm font-bold uppercase tracking-widest mb-1">Data</p>
+                <p className="text-neutral-500 text-xs sm:text-sm font-bold uppercase tracking-widest mb-1">Data</p>
                 <p className="text-white text-sm font-bold">
                   {new Date(orderData.created_at).toLocaleDateString('pt-BR')} às {new Date(orderData.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
@@ -151,7 +194,7 @@ const OrderTracking = () => {
                 <h3 className="text-xl font-bold text-white uppercase tracking-wider mb-2">Pedido Cancelado</h3>
                 <p className="text-neutral-400">Este pedido foi cancelado. Se tiver dúvidas, contate o suporte.</p>
               </div>
-            ) : (orderData.is_agendado && orderData.status === 'RECEBIDO') ? (
+            ) : isScheduledPending ? (
               <div className="text-center py-8 border border-orange-500/20 bg-orange-500/10 rounded-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500/0 via-orange-500 to-orange-500/0"></div>
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-orange-500/20 text-orange-400 mb-4 animate-pulse shadow-[0_0_20px_rgba(249,115,22,0.3)]">
@@ -164,9 +207,7 @@ const OrderTracking = () => {
               </div>
             ) : (
               <div className="relative">
-                {/* Desktop Line */}
                 <div className="hidden md:block absolute top-[28px] left-[10%] right-[10%] h-1 bg-white/10 rounded-full"></div>
-                {/* Mobile Line */}
                 <div className="md:hidden absolute top-[10%] bottom-[10%] left-[28px] w-1 bg-white/10 rounded-full"></div>
 
                 <div className="flex flex-col md:flex-row justify-between gap-8 md:gap-4 relative z-10">
@@ -177,10 +218,10 @@ const OrderTracking = () => {
 
                     return (
                       <div key={step.id} className="flex md:flex-col items-center gap-4 md:gap-3 flex-1">
-                        <div 
+                        <div
                           className={`w-14 h-14 shrink-0 rounded-full flex items-center justify-center border-4 transition-all duration-500 ${
-                            isCompleted 
-                              ? 'bg-cyan-neon border-cyan-neon/30 text-black shadow-[0_0_20px_rgba(0,229,255,0.4)]' 
+                            isCompleted
+                              ? 'bg-cyan-neon border-cyan-neon/30 text-black shadow-[0_0_20px_rgba(0,229,255,0.4)]'
                               : 'bg-[#1E1E1E] border-white/10 text-neutral-500'
                           }`}
                         >
