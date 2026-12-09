@@ -551,14 +551,14 @@ const WhatsAppBot = () => {
                           type="time"
                           value={form.open_time}
                           onChange={(e) => setForm({ ...form, open_time: e.target.value })}
-                          className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-neon"
+                          className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
                         />
                         <span className="text-xs text-neutral-500">às</span>
                         <input
                           type="time"
                           value={form.close_time}
                           onChange={(e) => setForm({ ...form, close_time: e.target.value })}
-                          className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-neon"
+                          className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
                         />
                       </div>
                     </div>
@@ -621,14 +621,14 @@ const WhatsAppBot = () => {
                               type="time"
                               value={form.bot_start_time}
                               onChange={(e) => setForm({ ...form, bot_start_time: e.target.value })}
-                              className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-purple-electric"
+                              className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-purple-electric [color-scheme:dark]"
                             />
                             <span className="text-xs text-neutral-400">até</span>
                             <input
                               type="time"
                               value={form.bot_end_time}
                               onChange={(e) => setForm({ ...form, bot_end_time: e.target.value })}
-                              className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-purple-electric"
+                              className="bg-eerie-black border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-purple-electric [color-scheme:dark]"
                             />
                           </div>
                         </div>
@@ -646,7 +646,7 @@ const WhatsAppBot = () => {
                         value={form.pix_key}
                         onChange={(e) => setForm({ ...form, pix_key: e.target.value })}
                         placeholder="Ex: 21967085812 ou CNPJ/Email"
-                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon"
+                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
                       />
                     </div>
 
@@ -659,7 +659,7 @@ const WhatsAppBot = () => {
                         value={form.handoff_phone}
                         onChange={(e) => setForm({ ...form, handoff_phone: e.target.value })}
                         placeholder="Ex: 5521999999999"
-                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon"
+                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
                       />
                     </div>
 
@@ -668,7 +668,7 @@ const WhatsAppBot = () => {
                       <select
                         value={form.tone_style}
                         onChange={(e) => setForm({ ...form, tone_style: e.target.value })}
-                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon"
+                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
                       >
                         <option value="CARIOCA_AGIL">Carioca Ágil e Amigável</option>
                         <option value="CONSULTIVO">Consultivo (Explica Specs)</option>
@@ -681,7 +681,7 @@ const WhatsAppBot = () => {
                       <select
                         value={form.order_routing_mode}
                         onChange={(e) => setForm({ ...form, order_routing_mode: e.target.value })}
-                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon"
+                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
                       >
                         <option value="MAIN_PANEL">Painel Principal (Vaiper)</option>
                         <option value="SEPARATE_TAB_AND_WHATSAPP">Aba Stig no Painel + Alerta WhatsApp</option>

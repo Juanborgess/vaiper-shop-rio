@@ -68,8 +68,8 @@ const Dashboard = () => {
           <p className="text-neutral-400 text-sm">Acompanhe seus indicadores chave (KPIs) em tempo real.</p>
         </div>
         
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="bg-[#1A1A1A] border border-white/5 p-1 rounded-xl flex gap-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full md:w-auto">
+          <div className="bg-[#1A1A1A] border border-white/5 p-1 rounded-xl grid grid-cols-3 sm:flex gap-1">
             {[
               { id: 'vaiper', label: 'Vaiper Shop' },
               { id: 'stig', label: 'Stig Vape' },
@@ -78,7 +78,7 @@ const Dashboard = () => {
               <button
                 key={storeOpt.id}
                 onClick={() => setLojaCodigo(storeOpt.id)}
-                className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-300 active:scale-95 ${
+                className={`px-2.5 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all duration-300 active:scale-95 text-center whitespace-nowrap ${
                   lojaCodigo === storeOpt.id
                     ? storeOpt.id === 'stig'
                       ? 'bg-purple-electric/20 text-purple-electric border border-purple-electric/30'
@@ -91,12 +91,12 @@ const Dashboard = () => {
             ))}
           </div>
 
-          <div className="bg-[#1A1A1A] border border-white/5 p-1 rounded-xl flex gap-1">
+          <div className="bg-[#1A1A1A] border border-white/5 p-1 rounded-xl grid grid-cols-3 sm:flex gap-1">
             {['hoje', '7', '30'].map(p => (
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-300 active:scale-95 ${
+                className={`px-3 sm:px-4 py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all duration-300 active:scale-95 text-center whitespace-nowrap ${
                   period === p 
                     ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20 shadow-[0_0_15px_rgba(0,229,255,0.1)]' 
                     : 'text-neutral-500 hover:text-white'
@@ -122,7 +122,7 @@ const Dashboard = () => {
         <div className="space-y-6">
           
           {/* Main KPIs Row */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             
             {/* Faturamento Total */}
             <div className="bg-[#121212] border border-white/5 rounded-2xl p-5 relative overflow-hidden group">
@@ -132,7 +132,7 @@ const Dashboard = () => {
                   <DollarSign className="w-4 h-4 text-cyan-neon" />
                   Faturamento
                 </span>
-                <div className="text-3xl font-black font-display text-white">
+                <div className="text-2xl xl:text-[26px] font-black font-display text-white tabular-nums whitespace-nowrap">
                   R$ {metrics.faturamento_total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-xs text-neutral-500 mt-2">
@@ -149,7 +149,7 @@ const Dashboard = () => {
                   <ShoppingBag className="w-4 h-4 text-purple-electric" />
                   Ticket Médio
                 </span>
-                <div className="text-3xl font-black font-display text-white">
+                <div className="text-2xl xl:text-[26px] font-black font-display text-white tabular-nums whitespace-nowrap">
                   R$ {metrics.ticket_medio.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-xs text-neutral-500 mt-2">
@@ -166,7 +166,7 @@ const Dashboard = () => {
                   <Clock className="w-4 h-4 text-blue-500" />
                   Agendamentos
                 </span>
-                <div className="text-3xl font-black font-display text-white">
+                <div className="text-2xl xl:text-[26px] font-black font-display text-white tabular-nums whitespace-nowrap">
                   R$ {metrics.agendados_valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-xs text-blue-400/80 mt-2 font-bold">
@@ -183,7 +183,7 @@ const Dashboard = () => {
                   <XCircle className="w-4 h-4 text-red-500" />
                   Cancelamentos
                 </span>
-                <div className="text-3xl font-black font-display text-red-500/90">
+                <div className="text-2xl xl:text-[26px] font-black font-display text-red-500/90 tabular-nums whitespace-nowrap">
                   R$ {metrics.cancelados_valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-xs text-red-500/60 mt-2 font-bold">
@@ -213,7 +213,7 @@ const Dashboard = () => {
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="name" stroke="#333" tick={{fill: '#666', fontSize: 12}} dy={10} />
-                    <YAxis stroke="#333" tick={{fill: '#666', fontSize: 12}} dx={-10} tickFormatter={(val) => `R$${val}`} />
+                    <YAxis width={60} stroke="#333" tick={{fill: '#666', fontSize: 11}} tickFormatter={(val) => `R$${val}`} />
                     <Tooltip content={<CustomTooltip />} />
                     <Area type="monotone" dataKey="faturamento" stroke="#00E5FF" strokeWidth={3} fillOpacity={1} fill="url(#colorFaturamento)" />
                   </AreaChart>
@@ -283,7 +283,7 @@ const Dashboard = () => {
             {metrics.topProducts.length === 0 ? (
               <div className="text-center py-8 text-neutral-500 text-sm">Nenhuma venda registrada neste período.</div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
                 {metrics.topProducts.map((p, idx) => (
                   <div key={p.id} className="bg-[#1A1A1A] border border-white/5 rounded-xl p-4 flex flex-col items-center text-center relative group hover:border-cyan-neon/30 transition-colors">
                     <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-cyan-neon text-black font-black flex items-center justify-center text-sm shadow-[0_0_10px_rgba(0,229,255,0.5)]">

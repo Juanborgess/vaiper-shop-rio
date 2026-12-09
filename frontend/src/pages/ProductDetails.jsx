@@ -19,10 +19,22 @@ const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('descricao');
   
-  // Variações e adicionais
-  const [selectedVariations, setSelectedVariations] = useState({}); // { groupId: [opId1, opId2] }
+  // Variações e adicionais: { [groupId]: { [optionId]: qty } }
+  const [selectedVariations, setSelectedVariations] = useState({});
   const [priceAddons, setPriceAddons] = useState(0);
   const [observation, setObservation] = useState('');
+
+  const getGroupMode = (group) => {
+    if (group?.modo_selecao === 'single' || group?.modo_selecao === 'combo' || group?.modo_selecao === 'multi_unit') {
+      return group.modo_selecao;
+    }
+    return Number(group?.max || 1) > 1 ? 'combo' : 'single';
+  };
+
+  const getGroupTotalSelected = (groupId, stateMap = selectedVariations) => {
+    const groupSelections = stateMap[groupId] || {};
+    return Object.values(groupSelections).reduce((acc, qty) => acc + (Number(qty) || 0), 0);
+  };
   
   useEffect(() => {
     const fetchProduct = async () => {
@@ -46,8 +58,9 @@ const ProductDetails = () => {
           // Pre-select if there are groups with min=1 and max=1 and only 1 option
           const initialSelections = {};
           mappedProduct.variacoes.forEach(group => {
-            if (group.min === 1 && group.max === 1 && group.opcoes && group.opcoes.length === 1 && group.opcoes[0].ativo) {
-              initialSelections[group.id] = [group.opcoes[0].id];
+            const activeOpts = (group.opcoes || []).filter(o => o.ativo);
+            if (group.min === 1 && group.max === 1 && activeOpts.length === 1) {
+              initialSelections[group.id] = { [activeOpts[0].id]: 1 };
             }
           });
           setSelectedVariations(initialSelections);
@@ -67,10 +80,12 @@ const ProductDetails = () => {
     if (!product || !product.variacoes) return;
     let addons = 0;
     product.variacoes.forEach(group => {
-      const selectedIds = selectedVariations[group.id] || [];
-      selectedIds.forEach(id => {
-        const opt = group.opcoes.find(o => o.id === id);
-        if (opt) addons += Number(opt.adicional || 0);
+      if (getGroupMode(group) === 'multi_unit') return;
+      const groupSelections = selectedVariations[group.id] || {};
+      Object.entries(groupSelections).forEach(([optId, qty]) => {
+        if (!qty) return;
+        const opt = (group.opcoes || []).find(o => String(o.id) === String(optId));
+        if (opt) addons += Number(opt.adicional || 0) * Number(qty);
       });
     });
     setPriceAddons(addons);
@@ -78,36 +93,68 @@ const ProductDetails = () => {
 
   const handleSelectOption = (group, option) => {
     if (!option.ativo) return;
+    const mode = getGroupMode(group);
 
     setSelectedVariations(prev => {
-      const current = prev[group.id] || [];
-      const isSelected = current.includes(option.id);
-      
-      let nextSelected;
-      if (isSelected) {
-        // Remover
-        nextSelected = current.filter(id => id !== option.id);
-      } else {
-        // Adicionar
-        if (current.length < group.max) {
-          nextSelected = [...current, option.id];
-        } else if (group.max === 1) {
-          // Auto-replace se o limite for 1
-          nextSelected = [option.id];
-        } else {
-          // Já atingiu o limite, ignorar clique
-          nextSelected = current;
+      const currentMap = { ...(prev[group.id] || {}) };
+      const currentQty = Number(currentMap[option.id] || 0);
+
+      if (mode === 'single') {
+        if (currentQty > 0) {
+          delete currentMap[option.id];
+          return { ...prev, [group.id]: currentMap };
         }
+        return { ...prev, [group.id]: { [option.id]: 1 } };
       }
-      return { ...prev, [group.id]: nextSelected };
+
+      // combo ou multi_unit: clicar no card adiciona +1 respeitando max no combo
+      const totalSelected = Object.values(currentMap).reduce((a, b) => a + Number(b || 0), 0);
+      if (mode === 'combo' && totalSelected >= Number(group.max || 1)) {
+        return prev;
+      }
+      if (mode === 'multi_unit' && totalSelected >= 99) {
+        return prev;
+      }
+      currentMap[option.id] = currentQty + 1;
+      return { ...prev, [group.id]: currentMap };
     });
   };
+
+  const handleOptionQtyDelta = (group, option, delta) => {
+    if (!option.ativo) return;
+    const mode = getGroupMode(group);
+
+    setSelectedVariations(prev => {
+      const currentMap = { ...(prev[group.id] || {}) };
+      const currentQty = Number(currentMap[option.id] || 0);
+      const nextQty = currentQty + delta;
+
+      if (nextQty <= 0) {
+        delete currentMap[option.id];
+        return { ...prev, [group.id]: currentMap };
+      }
+
+      const totalSelected = Object.values(currentMap).reduce((a, b) => a + Number(b || 0), 0);
+      if (delta > 0 && mode === 'combo' && totalSelected >= Number(group.max || 1)) {
+        return prev;
+      }
+      if (delta > 0 && mode === 'multi_unit' && totalSelected >= 99) {
+        return prev;
+      }
+      currentMap[option.id] = nextQty;
+      return { ...prev, [group.id]: currentMap };
+    });
+  };
+
+  const multiUnitGroup = product?.variacoes?.find(g => getGroupMode(g) === 'multi_unit') || null;
+  const multiUnitTotalCount = multiUnitGroup ? getGroupTotalSelected(multiUnitGroup.id) : 0;
 
   const isFormValid = () => {
     if (!product || !product.variacoes) return true;
     for (const group of product.variacoes) {
-      const selectedIds = selectedVariations[group.id] || [];
-      if (selectedIds.length < group.min) return false;
+      const totalSelected = getGroupTotalSelected(group.id);
+      const effectiveMin = group.obrigatorio ? Math.max(1, Number(group.min || 0)) : Number(group.min || 0);
+      if (totalSelected < effectiveMin) return false;
     }
     return true;
   };
@@ -115,12 +162,13 @@ const ProductDetails = () => {
   const getValidationMessage = () => {
     if (!product || !product.variacoes) return null;
     for (const group of product.variacoes) {
-      const selectedIds = selectedVariations[group.id] || [];
-      if (selectedIds.length < group.min) {
-        if (group.min === 1 && group.max === 1) {
+      const totalSelected = getGroupTotalSelected(group.id);
+      const effectiveMin = group.obrigatorio ? Math.max(1, Number(group.min || 0)) : Number(group.min || 0);
+      if (totalSelected < effectiveMin) {
+        if (effectiveMin === 1 && getGroupMode(group) === 'single') {
           return `Por favor, selecione 1 opção em "${group.titulo}"`;
         }
-        return `Faltam ${group.min - selectedIds.length} opção(ões) em "${group.titulo}"`;
+        return `Faltam ${effectiveMin - totalSelected} opção(ões) em "${group.titulo}"`;
       }
     }
     return null;
@@ -128,26 +176,72 @@ const ProductDetails = () => {
 
   const handleAddToCart = () => {
     if (!isFormValid()) return;
-    
-    const finalProduct = {
-      ...product,
-      valor_final: product.valor + priceAddons
-    };
-    
-    const cartVariations = [];
-    if (product.variacoes) {
-      product.variacoes.forEach(group => {
-        const selectedIds = selectedVariations[group.id] || [];
-        if (selectedIds.length > 0) {
-          const selectedOpts = selectedIds.map(id => group.opcoes.find(o => o.id === id));
-          cartVariations.push({
+
+    const buildStandardVariations = (excludeGroupId = null) => {
+      const result = [];
+      (product.variacoes || []).forEach(group => {
+        if (excludeGroupId && group.id === excludeGroupId) return;
+        const groupSelections = selectedVariations[group.id] || {};
+        const selectedOpts = [];
+        Object.entries(groupSelections).forEach(([optId, qty]) => {
+          const nQty = Number(qty || 0);
+          if (nQty <= 0) return;
+          const opt = (group.opcoes || []).find(o => String(o.id) === String(optId));
+          if (opt) {
+            selectedOpts.push({ ...opt, quantidade: nQty });
+          }
+        });
+        if (selectedOpts.length > 0) {
+          result.push({
             grupo_nome: group.titulo,
             opcoes: selectedOpts
           });
         }
       });
+      return result;
+    };
+
+    // Modo WhatsMenu (Múltiplos Sabores = Múltiplas Unidades): adiciona cada sabor escolhido direto no carrinho
+    if (multiUnitGroup && multiUnitTotalCount > 0) {
+      const otherVariations = buildStandardVariations(multiUnitGroup.id);
+      const groupSelections = selectedVariations[multiUnitGroup.id] || {};
+      let addedFlavorsCount = 0;
+
+      Object.entries(groupSelections).forEach(([optId, qty]) => {
+        const nQty = Number(qty || 0);
+        if (nQty <= 0) return;
+        const opt = (multiUnitGroup.opcoes || []).find(o => String(o.id) === String(optId));
+        if (!opt) return;
+
+        const itemProduct = {
+          ...product,
+          valor_final: product.valor + priceAddons + Number(opt.adicional || 0),
+        };
+        const itemVariations = [
+          {
+            grupo_nome: multiUnitGroup.titulo,
+            opcoes: [{ ...opt, quantidade: 1 }],
+          },
+          ...otherVariations,
+        ];
+        addItem(itemProduct, itemVariations, nQty, observation);
+        addedFlavorsCount += nQty;
+      });
+
+      toast.success(
+        addedFlavorsCount > 1
+          ? `${addedFlavorsCount} unidades adicionadas ao carrinho!`
+          : 'Produto adicionado ao carrinho!'
+      );
+      return;
     }
 
+    const finalProduct = {
+      ...product,
+      valor_final: product.valor + priceAddons
+    };
+
+    const cartVariations = buildStandardVariations();
     addItem(finalProduct, cartVariations, quantity, observation);
     toast.success('Produto adicionado ao carrinho!');
   };
@@ -170,7 +264,22 @@ const ProductDetails = () => {
   }
 
   const validationMsg = getValidationMessage();
-  const totalPrice = product.valor + priceAddons;
+  const totalPrice = (() => {
+    if (multiUnitGroup && multiUnitTotalCount > 0) {
+      const groupSelections = selectedVariations[multiUnitGroup.id] || {};
+      let sum = 0;
+      Object.entries(groupSelections).forEach(([optId, qty]) => {
+        const nQty = Number(qty || 0);
+        if (nQty <= 0) return;
+        const opt = (multiUnitGroup.opcoes || []).find(o => String(o.id) === String(optId));
+        if (opt) {
+          sum += nQty * (product.valor + priceAddons + Number(opt.adicional || 0));
+        }
+      });
+      return sum;
+    }
+    return (product.valor + priceAddons) * quantity;
+  })();
 
   // Schema Product estruturado para Google Rich Snippets
   const productSchema = product ? {
@@ -280,56 +389,127 @@ const ProductDetails = () => {
             {product.variacoes && product.variacoes.length > 0 && (
               <div className="mb-8 space-y-6">
                 {product.variacoes.map(group => {
-                  const selectedIds = selectedVariations[group.id] || [];
-                  const isSatisfied = selectedIds.length >= group.min;
+                  const mode = getGroupMode(group);
+                  const groupSelections = selectedVariations[group.id] || {};
+                  const totalSelected = getGroupTotalSelected(group.id);
+                  const effectiveMin = group.obrigatorio ? Math.max(1, Number(group.min || 0)) : Number(group.min || 0);
+                  const isSatisfied = totalSelected >= effectiveMin;
+                  const showStepper = mode === 'combo' || mode === 'multi_unit';
 
                   return (
-                    <div key={group.id} className="bg-surface-dark border border-white/5 rounded-2xl p-5">
-                      <div className="flex justify-between items-end mb-4">
-                        <div>
-                          <h3 className="text-white font-bold text-lg mb-1">{group.titulo}</h3>
-                          <span className="text-zinc-400 text-xs uppercase tracking-wider">
-                            {group.obrigatorio ? `Obrigatório (Escolha ${group.min === group.max ? group.min : `de ${group.min} até ${group.max}`})` : `Opcional (Até ${group.max})`}
+                    <div key={group.id} className="bg-surface-dark border border-white/5 rounded-2xl p-4 sm:p-5">
+                      <div className="flex justify-between items-start gap-3 mb-4">
+                        <div className="min-w-0">
+                          <h3 className="text-white font-bold text-base sm:text-lg mb-0.5">{group.titulo}</h3>
+                          <span className="text-zinc-400 text-xs uppercase tracking-wider block">
+                            {mode === 'multi_unit'
+                              ? 'Escolha quantos sabores e unidades quiser (cada unidade soma no carrinho)'
+                              : group.obrigatorio
+                                ? `Obrigatório (Escolha ${group.min === group.max ? group.min : `de ${group.min} até ${group.max}`})`
+                                : `Opcional (Até ${group.max})`}
                           </span>
                         </div>
-                        <span className={`text-xs font-bold px-2 py-1 rounded ${isSatisfied ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
-                          {selectedIds.length} / {group.max}
+                        <span className={`text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 font-mono tabular-nums ${isSatisfied ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                          {mode === 'multi_unit'
+                            ? `${totalSelected} ${totalSelected === 1 ? 'un.' : 'uns.'}`
+                            : `${totalSelected} / ${group.max}`}
                         </span>
                       </div>
-                      
-                      <div className="flex flex-wrap gap-3">
-                        {group.opcoes.filter(opt => opt.ativo).map(option => {
-                          const isSelected = selectedIds.includes(option.id);
-                          const isDisabled = !isSelected && selectedIds.length >= group.max;
 
-                          return (
-                            <button
-                              key={option.id}
-                              disabled={isDisabled}
-                              onClick={() => handleSelectOption(group, option)}
-                              className={`relative px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 border text-left flex flex-col min-w-[140px]
-                                ${isSelected 
-                                  ? 'bg-cyan-neon/10 border-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.2)]' 
-                                  : isDisabled 
-                                    ? 'bg-white/5 border-transparent text-zinc-600 opacity-50 cursor-not-allowed'
-                                    : 'bg-white/5 border-white/10 text-zinc-300 hover:border-white/30 hover:bg-white/10'
+                      {showStepper ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {(group.opcoes || []).filter(opt => opt.ativo).map(option => {
+                            const qty = Number(groupSelections[option.id] || 0);
+                            const isSelected = qty > 0;
+                            const maxReached = mode === 'combo' && totalSelected >= Number(group.max || 1);
+
+                            return (
+                              <div
+                                key={option.id}
+                                onClick={() => !maxReached && handleSelectOption(group, option)}
+                                className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer select-none ${
+                                  isSelected
+                                    ? 'bg-cyan-neon/10 border-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.15)]'
+                                    : maxReached
+                                      ? 'bg-white/[0.03] border-transparent text-zinc-600 opacity-50 cursor-not-allowed'
+                                      : 'bg-white/5 border-white/10 text-zinc-200 hover:border-white/25 hover:bg-white/[0.08]'
                                 }`}
-                            >
-                              <span className={isSelected ? 'text-cyan-neon font-bold' : 'text-white'}>{option.nome}</span>
-                              {option.adicional > 0 && (
-                                <span className={`text-xs mt-1 ${isSelected ? 'text-cyan-neon/80' : 'text-zinc-500'}`}>
-                                  + R$ {Number(option.adicional).toFixed(2).replace('.', ',')}
-                                </span>
-                              )}
-                              
-                              {/* Selection Indicator */}
-                              {isSelected && (
-                                <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-cyan-neon animate-pulse"></div>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <span className={`text-sm font-medium block leading-snug ${isSelected ? 'text-cyan-neon font-bold' : 'text-white'}`}>
+                                    {option.nome}
+                                  </span>
+                                  {Number(option.adicional || 0) > 0 && (
+                                    <span className="text-[11px] text-cyan-neon/80 font-mono">
+                                      + R$ {Number(option.adicional).toFixed(2).replace('.', ',')}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div
+                                  className="flex items-center gap-1.5 bg-eerie-black/90 rounded-full px-1.5 py-1 border border-white/10 shrink-0"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOptionQtyDelta(group, option, -1)}
+                                    disabled={qty === 0}
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/10 hover:text-white disabled:opacity-30 font-bold text-base transition-colors"
+                                    aria-label={`Remover 1 ${option.nome}`}
+                                  >
+                                    -
+                                  </button>
+                                  <span className={`min-w-[18px] text-center font-mono tabular-nums text-xs font-black ${isSelected ? 'text-cyan-neon' : 'text-zinc-500'}`}>
+                                    {qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOptionQtyDelta(group, option, 1)}
+                                    disabled={maxReached}
+                                    className="w-7 h-7 rounded-full flex items-center justify-center bg-cyan-neon/15 text-cyan-neon hover:bg-cyan-neon hover:text-eerie-black disabled:opacity-30 font-bold text-base transition-colors"
+                                    aria-label={`Adicionar 1 ${option.nome}`}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-2.5 sm:gap-3">
+                          {(group.opcoes || []).filter(opt => opt.ativo).map(option => {
+                            const isSelected = Number(groupSelections[option.id] || 0) > 0;
+                            const isDisabled = !isSelected && totalSelected >= Number(group.max || 1) && Number(group.max || 1) > 1;
+
+                            return (
+                              <button
+                                key={option.id}
+                                type="button"
+                                disabled={isDisabled}
+                                onClick={() => handleSelectOption(group, option)}
+                                className={`relative px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 border text-left flex flex-col min-w-[130px]
+                                  ${isSelected
+                                    ? 'bg-cyan-neon/10 border-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.2)]'
+                                    : isDisabled
+                                      ? 'bg-white/5 border-transparent text-zinc-600 opacity-50 cursor-not-allowed'
+                                      : 'bg-white/5 border-white/10 text-zinc-300 hover:border-white/30 hover:bg-white/10'
+                                  }`}
+                              >
+                                <span className={isSelected ? 'text-cyan-neon font-bold' : 'text-white'}>{option.nome}</span>
+                                {Number(option.adicional || 0) > 0 && (
+                                  <span className={`text-xs mt-1 ${isSelected ? 'text-cyan-neon/80' : 'text-zinc-500'}`}>
+                                    + R$ {Number(option.adicional).toFixed(2).replace('.', ',')}
+                                  </span>
+                                )}
+                                {isSelected && (
+                                  <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-cyan-neon animate-pulse"></div>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -357,18 +537,21 @@ const ProductDetails = () => {
               )}
 
               <div className="flex flex-col sm:flex-row gap-4">
-                <div className="flex items-center justify-between bg-surface-dark rounded-full px-4 h-14 border border-white/5 w-full sm:w-36 shrink-0">
-                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">-</button>
-                  <span className="text-white font-bold font-display text-lg">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">+</button>
-                </div>
-                
-                <button 
+                {!(multiUnitGroup && multiUnitTotalCount > 0) && (
+                  <div className="flex items-center justify-between bg-surface-dark rounded-full px-4 h-14 border border-white/5 w-full sm:w-36 shrink-0">
+                    <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">-</button>
+                    <span className="text-white font-bold font-display text-lg">{quantity}</span>
+                    <button type="button" onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">+</button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
                   onClick={handleAddToCart}
                   disabled={!isFormValid()}
-                  className={`group relative overflow-hidden flex justify-center items-center py-4 min-h-[56px] flex-1 rounded-full transition-all w-full
-                    ${isFormValid() 
-                      ? 'bg-linear-to-r from-cyan-neon to-purple-electric text-black shadow-[0_0_20px_rgba(0,229,255,0.2)] hover:shadow-[0_0_30px_rgba(176,38,255,0.4)] active:scale-95' 
+                  className={`group relative overflow-hidden flex justify-center items-center py-4 px-5 min-h-[56px] flex-1 rounded-full transition-all w-full
+                    ${isFormValid()
+                      ? 'bg-linear-to-r from-cyan-neon to-purple-electric text-black shadow-[0_0_20px_rgba(0,229,255,0.2)] hover:shadow-[0_0_30px_rgba(176,38,255,0.4)] active:scale-95'
                       : 'bg-white/5 border border-white/10 text-zinc-500 cursor-not-allowed'}`}
                 >
                   {isFormValid() && (
@@ -376,7 +559,11 @@ const ProductDetails = () => {
                   )}
                   <span className="flex items-center justify-center font-bold font-display text-[10px] sm:text-xs md:text-sm uppercase tracking-widest relative z-10 gap-2 md:gap-3">
                     <ShoppingBag size={20} className={isFormValid() ? 'text-black' : 'text-zinc-500'} />
-                    {isFormValid() ? 'Adicionar ao Carrinho' : 'Selecione as Opções'}
+                    {!isFormValid()
+                      ? 'Selecione as Opções'
+                      : multiUnitGroup && multiUnitTotalCount > 0
+                        ? `Adicionar ${multiUnitTotalCount} ${multiUnitTotalCount === 1 ? 'unidade' : 'unidades'} • R$ ${totalPrice.toFixed(2).replace('.', ',')}`
+                        : `Adicionar ao Carrinho • R$ ${totalPrice.toFixed(2).replace('.', ',')}`}
                   </span>
                 </button>
               </div>

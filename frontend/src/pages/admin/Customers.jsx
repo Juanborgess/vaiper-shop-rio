@@ -66,14 +66,20 @@ const Customers = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col">
-          <span className="text-zinc-400 text-sm font-medium mb-1">Total de Clientes</span>
-          <span className="text-2xl font-bold text-white">{customers.length}</span>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-eerie-black border border-white/5 rounded-2xl p-4 sm:p-5 flex flex-col">
+          <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider mb-1">Total de Clientes</span>
+          <span className="text-2xl font-black font-display text-white tabular-nums">{customers.length}</span>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col">
-          <span className="text-zinc-400 text-sm font-medium mb-1">Total Gasto (Base)</span>
-          <span className="text-2xl font-bold text-green-400">R$ {totalSpent.toFixed(2).replace('.', ',')}</span>
+        <div className="bg-eerie-black border border-white/5 rounded-2xl p-4 sm:p-5 flex flex-col">
+          <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider mb-1">Total Gasto (Base)</span>
+          <span className="text-2xl font-black font-display text-emerald-400 tabular-nums">R$ {totalSpent.toFixed(2).replace('.', ',')}</span>
+        </div>
+        <div className="bg-eerie-black border border-white/5 rounded-2xl p-4 sm:p-5 flex flex-col">
+          <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider mb-1">Ticket Médio (Base)</span>
+          <span className="text-2xl font-black font-display text-cyan-neon tabular-nums">
+            R$ {(customers.length > 0 ? totalSpent / customers.length : 0).toFixed(2).replace('.', ',')}
+          </span>
         </div>
       </div>
 

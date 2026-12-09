@@ -43,19 +43,37 @@ def _resolve_and_price_variations(
         opt_by_name = {str(opt.get("nome", "")).strip().lower(): opt for opt in active_options}
 
         chosen_raw = req_by_title.get(grp_title.lower(), [])
-        if len(chosen_raw) < effective_min:
+        normalized_choices: list[tuple[dict[str, Any], int]] = []
+        total_chosen_qty = 0
+        for chosen in chosen_raw:
+            try:
+                qty = int(chosen.get("quantidade") or 1)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Quantidade invalida em '{grp_title}' de '{product.nome}'.",
+                ) from exc
+            if qty < 1 or qty > 99:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Quantidade fora do limite em '{grp_title}' de '{product.nome}'.",
+                )
+            normalized_choices.append((chosen, qty))
+            total_chosen_qty += qty
+
+        if total_chosen_qty < effective_min:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Selecao obrigatoria incompleta no grupo '{grp_title}' de '{product.nome}'.",
             )
-        if len(chosen_raw) > max_sel:
+        if total_chosen_qty > max_sel:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Limite maximo excedido no grupo '{grp_title}' de '{product.nome}'.",
             )
 
         sanitized_opts: list[dict[str, Any]] = []
-        for chosen in chosen_raw:
+        for chosen, qty in normalized_choices:
             chosen_id = str(chosen.get("id") or "").strip()
             chosen_name = str(chosen.get("nome") or "").strip().lower()
             db_opt = opt_by_id.get(chosen_id) or opt_by_name.get(chosen_name)
@@ -65,12 +83,13 @@ def _resolve_and_price_variations(
                     detail=f"Opcao '{chosen.get('nome') or chosen_id}' indisponivel em '{product.nome}'.",
                 )
             opt_addon = Decimal(str(db_opt.get("adicional") or 0))
-            addons_total += opt_addon
+            addons_total += opt_addon * qty
             sanitized_opts.append(
                 {
                     "id": db_opt.get("id"),
                     "nome": db_opt.get("nome"),
                     "adicional": float(opt_addon),
+                    "quantidade": qty,
                 }
             )
 

@@ -450,11 +450,11 @@ const AdminLayout = () => {
           )}
         </div>
         {/* Mobile Header */}
-        <div className="md:hidden flex items-center justify-between p-4 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative gap-2">
-          <h1 className="font-display font-black text-xl uppercase tracking-wider shrink-0">
+        <div className="md:hidden flex items-center justify-between px-3.5 py-3 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative gap-2">
+          <h1 className="font-display font-black text-lg sm:text-xl uppercase tracking-wider truncate min-w-0">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {waInstances.length > 0 && (
               <Link
                 to="/admin/whatsapp"

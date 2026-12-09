@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { Bike } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../../services/api';
 
 const Motoboys = () => {
@@ -62,7 +64,7 @@ const Motoboys = () => {
         await api.delete(`/admin/motoboys/${id}`);
         fetchMotoboys();
       } catch (err) {
-        alert(err.response?.data?.detail || "Não foi possível excluir. Este motoboy já está vinculado a um ou mais pedidos no histórico. Por segurança, apenas desative-o.");
+        toast.error(err.response?.data?.detail || "Não foi possível excluir. Este motoboy já está vinculado a um ou mais pedidos no histórico. Por segurança, apenas desative-o.");
       } finally {
         setDeletingId(null);
       }
@@ -87,12 +89,15 @@ const Motoboys = () => {
     <div className="max-w-6xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold font-display uppercase tracking-wider mb-2">Motoboys</h2>
+          <h2 className="text-2xl font-bold font-display uppercase tracking-wider mb-2 flex items-center gap-3">
+            <Bike className="text-cyan-neon" size={24} />
+            Motoboys
+          </h2>
           <p className="text-neutral-400">Gerencie a equipe de entregadores.</p>
         </div>
         <button 
           onClick={() => openModal()}
-          className="bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors"
+          className="w-full md:w-auto bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors text-center"
         >
           + Novo Motoboy
         </button>
@@ -126,25 +131,27 @@ const Motoboys = () => {
                         {mb.ativo ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>
-                    <td className="p-4 flex items-center justify-end gap-3">
-                      <button 
-                        onClick={() => handleToggleAtivo(mb.id, mb.ativo)}
-                        className="text-neutral-400 hover:text-white transition-colors text-xs font-bold uppercase"
-                      >
-                        {mb.ativo ? 'Desativar' : 'Ativar'}
-                      </button>
-                      <button 
-                        onClick={() => openModal(mb)}
-                        className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase"
-                      >
-                        Editar
-                      </button>
-                      <button 
-                        onClick={() => handleDelete(mb.id)}
-                        className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase"
-                      >
-                        Excluir
-                      </button>
+                    <td className="p-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-3">
+                        <button 
+                          onClick={() => handleToggleAtivo(mb.id, mb.ativo)}
+                          className="text-neutral-400 hover:text-white transition-colors text-xs font-bold uppercase"
+                        >
+                          {mb.ativo ? 'Desativar' : 'Ativar'}
+                        </button>
+                        <button 
+                          onClick={() => openModal(mb)}
+                          className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase"
+                        >
+                          Editar
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(mb.id)}
+                          className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase"
+                        >
+                          Excluir
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

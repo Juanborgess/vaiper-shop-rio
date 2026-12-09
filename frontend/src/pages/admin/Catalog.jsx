@@ -179,10 +179,11 @@ const ProductModal = ({
       ...prev,
       {
         id: 'grupo_' + Date.now(),
-        titulo: 'Novo Grupo (ex: Sabores)',
-        obrigatorio: false,
-        min: 0,
+        titulo: 'Sabores',
+        obrigatorio: true,
+        min: 1,
         max: 1,
+        modo_selecao: 'multi_unit',
         opcoes: []
       }
     ]);
@@ -200,6 +201,15 @@ const ProductModal = ({
         const updated = { ...g, [field]: value };
         if (field === 'obrigatorio' && !value) updated.min = 0;
         if (field === 'obrigatorio' && value && updated.min === 0) updated.min = 1;
+        if (field === 'modo_selecao') {
+          if (value === 'single') {
+            updated.max = 1;
+          } else if (value === 'combo' && Number(updated.max || 1) < 2) {
+            updated.max = 3;
+          } else if (value === 'multi_unit') {
+            updated.max = 1;
+          }
+        }
         return updated;
       }
       return g;
@@ -535,46 +545,63 @@ const ProductModal = ({
                         placeholder="TÍTULO DO GRUPO (EX: SABORES)"
                       />
                       
-                      <div className="flex flex-wrap items-center gap-3 text-[10px] uppercase font-bold text-neutral-400">
+                      <div className="flex flex-wrap items-center gap-2.5 text-[10px] uppercase font-bold text-neutral-400">
+                        <div className="w-full sm:w-auto flex items-center gap-1.5">
+                          <span className="shrink-0">Modo:</span>
+                          <select
+                            value={group.modo_selecao || (Number(group.max || 1) > 1 ? 'combo' : 'single')}
+                            onChange={(e) => handleGroupChange(group.id, 'modo_selecao', e.target.value)}
+                            className="flex-1 sm:flex-none bg-[#0A0A0A] border border-white/10 rounded-lg px-2 py-1 text-[11px] font-semibold text-cyan-neon focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
+                          >
+                            <option value="multi_unit">Múltiplos Sabores (soma unidades)</option>
+                            <option value="combo">Combo / Pacote (repete sabor)</option>
+                            <option value="single">Escolha Única (1 opção)</option>
+                          </select>
+                        </div>
+
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={group.obrigatorio}
                             onChange={(e) => handleGroupChange(group.id, 'obrigatorio', e.target.checked)}
-                            className="rounded bg-black border-white/20 accent-cyan-neon w-3 h-3 cursor-pointer"
+                            className="rounded bg-black border-white/20 accent-cyan-neon w-3.5 h-3.5 cursor-pointer"
                           />
                           <span>Obrigatório</span>
                         </label>
 
-                        <div className="flex items-center gap-1.5">
-                          <span>Min:</span>
-                          <input
-                            type="number"
-                            min="0"
-                            max="20"
-                            value={group.min}
-                            onChange={(e) => handleGroupChange(group.id, 'min', parseInt(e.target.value) || 0)}
-                            className="w-9 bg-[#0A0A0A] border border-white/10 rounded p-1 text-center text-white focus:outline-none focus:border-cyan-neon"
-                          />
-                        </div>
+                        {(group.modo_selecao || (Number(group.max || 1) > 1 ? 'combo' : 'single')) === 'combo' && (
+                          <>
+                            <div className="flex items-center gap-1">
+                              <span>Min:</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max="20"
+                                value={group.min}
+                                onChange={(e) => handleGroupChange(group.id, 'min', parseInt(e.target.value) || 0)}
+                                className="w-11 bg-[#0A0A0A] border border-white/10 rounded p-1 text-center text-white focus:outline-none focus:border-cyan-neon"
+                              />
+                            </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <span>Max:</span>
-                          <input
-                            type="number"
-                            min="1"
-                            max="20"
-                            value={group.max}
-                            onChange={(e) => handleGroupChange(group.id, 'max', parseInt(e.target.value) || 1)}
-                            className="w-9 bg-[#0A0A0A] border border-white/10 rounded p-1 text-center text-white focus:outline-none focus:border-cyan-neon"
-                          />
-                        </div>
+                            <div className="flex items-center gap-1">
+                              <span>Max:</span>
+                              <input
+                                type="number"
+                                min="2"
+                                max="20"
+                                value={group.max}
+                                onChange={(e) => handleGroupChange(group.id, 'max', parseInt(e.target.value) || 2)}
+                                className="w-11 bg-[#0A0A0A] border border-white/10 rounded p-1 text-center text-white focus:outline-none focus:border-cyan-neon"
+                              />
+                            </div>
+                          </>
+                        )}
                         
                         <div className="ml-auto">
                           <button
                             type="button"
                             onClick={() => handleRemoveGroup(group.id)}
-                            className="text-red-400 hover:text-red-300 p-1 bg-red-500/10 rounded-md transition-colors cursor-pointer"
+                            className="text-red-400 hover:text-red-300 p-1.5 bg-red-500/10 rounded-md transition-colors cursor-pointer"
                             title="Remover Grupo"
                           >
                             <Trash2 size={13} />
@@ -584,11 +611,11 @@ const ProductModal = ({
                     </div>
 
                     <div className="bg-[#121212] p-3 border-t border-white/10">
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         {group.opcoes.map((opt) => (
                           <div 
                             key={opt.id} 
-                            className={`flex items-center gap-2 p-1.5 rounded-lg border transition-colors ${
+                            className={`flex flex-col sm:flex-row sm:items-center gap-2 p-2 rounded-lg border transition-colors ${
                               opt.ativo ? 'border-cyan-neon/20 bg-cyan-neon/5' : 'border-neutral-700 bg-neutral-900/50'
                             }`}
                           >
@@ -601,33 +628,38 @@ const ProductModal = ({
                                 placeholder="Opção (ex: Watermelon Ice)"
                               />
                             </div>
-                            <div className="w-20">
-                              <input
-                                type="number"
-                                step="0.5"
-                                min="0"
-                                value={opt.adicional}
-                                onChange={(e) => handleOptionChange(group.id, opt.id, 'adicional', parseFloat(e.target.value) || 0)}
-                                className="w-full bg-[#0A0A0A] border border-white/10 rounded px-1 py-1 text-xs text-white text-center focus:outline-none focus:border-cyan-neon"
-                                placeholder="+ R$ 0,00"
-                              />
+                            <div className="flex items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0 border-t border-white/5 sm:border-t-0">
+                              <div className="flex items-center gap-1">
+                                <span className="text-[10px] text-neutral-500 sm:hidden">+R$</span>
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  min="0"
+                                  value={opt.adicional}
+                                  onChange={(e) => handleOptionChange(group.id, opt.id, 'adicional', parseFloat(e.target.value) || 0)}
+                                  className="w-20 bg-[#0A0A0A] border border-white/10 rounded px-1.5 py-1 text-xs text-white text-center focus:outline-none focus:border-cyan-neon"
+                                  placeholder="+ 0,00"
+                                />
+                              </div>
+                              <label className="flex items-center gap-1.5 text-[10px] text-neutral-400 cursor-pointer">
+                                <input 
+                                  type="checkbox"
+                                  checked={opt.ativo}
+                                  onChange={(e) => handleOptionChange(group.id, opt.id, 'ativo', e.target.checked)}
+                                  title="Ativo / Inativo"
+                                  className="rounded bg-black border-white/20 accent-cyan-neon w-3.5 h-3.5 cursor-pointer"
+                                />
+                                <span className="sm:hidden">Ativo</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveOption(group.id, opt.id)}
+                                className="w-7 h-7 flex items-center justify-center text-neutral-500 hover:text-red-400 rounded-md hover:bg-red-500/10 cursor-pointer"
+                                aria-label="Remover opção"
+                              >
+                                <X size={13} />
+                              </button>
                             </div>
-                            <div className="w-8 flex justify-center">
-                              <input 
-                                type="checkbox"
-                                checked={opt.ativo}
-                                onChange={(e) => handleOptionChange(group.id, opt.id, 'ativo', e.target.checked)}
-                                title="Ativo / Inativo"
-                                className="rounded bg-black border-white/20 accent-cyan-neon w-3.5 h-3.5 cursor-pointer"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveOption(group.id, opt.id)}
-                              className="w-7 flex justify-center text-neutral-500 hover:text-red-400 p-1 cursor-pointer"
-                            >
-                              <X size={13} />
-                            </button>
                           </div>
                         ))}
                         <button
@@ -1057,17 +1089,19 @@ const Catalog = () => {
 
       {/* Tabela Unificada de Produtos com Acordeão */}
       <div className="bg-eerie-black border border-white/10 rounded-2xl overflow-hidden shadow-xl">
-        <div className="p-4 md:p-5 border-b border-white/10 relative">
-          <Search className="absolute left-8 top-1/2 -translate-y-1/2 text-neutral-500" size={18} />
-          <input 
-            type="text"
-            placeholder="Buscar por nome, categoria ou puffs..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#181818] border border-white/10 hover:border-white/20 rounded-xl pl-12 pr-5 py-3.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-neon transition-colors"
-          />
+        <div className="p-4 md:p-5 border-b border-white/10">
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" size={17} />
+            <input 
+              type="text"
+              placeholder="Buscar por nome, categoria ou puffs..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-[#181818] border border-white/10 hover:border-white/20 rounded-xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-neon transition-colors"
+            />
+          </div>
           {isSearchActive && (
-            <p className="text-xs text-amber-500 mt-2 font-medium">⚠️ A reordenação por arrastar está pausada durante a busca.</p>
+            <p className="text-xs text-amber-500 mt-2 font-medium">A reordenação por arrastar está pausada durante a busca.</p>
           )}
         </div>
 
@@ -1137,7 +1171,7 @@ const Catalog = () => {
                                 </span>
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); openCategoryModal(group.rawCategory); }} 
-                                  className="sm:opacity-0 sm:group-hover/header:opacity-100 text-neutral-400 hover:text-white transition-opacity p-1 ml-1 cursor-pointer"
+                                  className="opacity-70 hover:opacity-100 text-neutral-400 hover:text-white transition-opacity p-1 ml-1 cursor-pointer"
                                   title="Renomear Categoria"
                                 >
                                   <Edit2 size={12} />
@@ -1145,7 +1179,7 @@ const Catalog = () => {
                               </h3>
                             </div>
 
-                            <div className="flex items-center gap-2 mt-2 sm:mt-0 sm:opacity-0 sm:group-hover/header:opacity-100 transition-opacity ml-8 sm:ml-0">
+                            <div className="flex items-center gap-2 mt-2 sm:mt-0 opacity-85 group-hover/header:opacity-100 transition-opacity ml-8 sm:ml-0">
                               <button 
                                 onClick={(e) => { e.stopPropagation(); openProductModal(null, group.categoria); }} 
                                 className="text-[9px] text-black bg-cyan-neon px-2.5 py-1 rounded-lg font-bold uppercase tracking-widest flex items-center gap-1 hover:bg-cyan-400 shadow-md cursor-pointer active:scale-95"
@@ -1280,7 +1314,7 @@ const Catalog = () => {
                                         </div>
 
                                         {/* Linha Inferior no Mobile / Colunas no Desktop */}
-                                        <div className="flex flex-wrap md:flex-nowrap items-center justify-between md:justify-end w-full md:w-auto gap-4 pl-[3.25rem] md:pl-0 mt-2 md:mt-0">
+                                        <div className="flex flex-wrap md:flex-nowrap items-center justify-between md:justify-end w-full md:w-auto gap-3 md:gap-4 pt-2 border-t border-white/5 md:border-t-0 md:pt-0 mt-2 md:mt-0">
                                           
                                           {/* Preço Desktop */}
                                           <div className="hidden md:flex w-32 shrink-0 flex-col justify-center items-center">

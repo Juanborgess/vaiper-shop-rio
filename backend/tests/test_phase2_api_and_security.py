@@ -335,3 +335,60 @@ async def test_integrity_protections_and_analytics():
         assert body["faturamento_total"] >= 0
         assert isinstance(body["chartData"], list)
         assert isinstance(body["topProducts"], list)
+
+
+def test_variation_combo_repeat_quantities_and_anti_tampering():
+    from types import SimpleNamespace
+    from decimal import Decimal
+    from fastapi import HTTPException
+    from src.modules.orders.service import _resolve_and_price_variations
+
+    fake_product = SimpleNamespace(
+        nome="COMBO 3 PODS",
+        variacoes=[
+            {
+                "id": "g1",
+                "titulo": "SABORES",
+                "obrigatorio": True,
+                "min": 1,
+                "max": 3,
+                "modo_selecao": "combo",
+                "opcoes": [
+                    {"id": "o1", "nome": "Grape Ice", "adicional": 5.0, "ativo": True},
+                    {"id": "o2", "nome": "Menthol", "adicional": 0.0, "ativo": True},
+                ],
+            }
+        ],
+    )
+
+    addons, sanitized = _resolve_and_price_variations(
+        fake_product,
+        [
+            {
+                "grupo_nome": "SABORES",
+                "opcoes": [
+                    {"id": "o1", "nome": "Grape Ice", "quantidade": 2},
+                    {"id": "o2", "nome": "Menthol", "quantidade": 1},
+                ],
+            }
+        ],
+    )
+    assert addons == Decimal("10.00")
+    assert sanitized[0]["opcoes"][0]["quantidade"] == 2
+    assert sanitized[0]["opcoes"][1]["quantidade"] == 1
+
+    # Exceder max (2 + 2 = 4 > 3) deve retornar HTTP 400
+    with pytest.raises(HTTPException) as exc_info:
+        _resolve_and_price_variations(
+            fake_product,
+            [
+                {
+                    "grupo_nome": "SABORES",
+                    "opcoes": [
+                        {"id": "o1", "nome": "Grape Ice", "quantidade": 2},
+                        {"id": "o2", "nome": "Menthol", "quantidade": 2},
+                    ],
+                }
+            ],
+        )
+    assert exc_info.value.status_code == 400

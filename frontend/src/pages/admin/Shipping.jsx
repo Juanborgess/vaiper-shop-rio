@@ -96,7 +96,7 @@ const Shipping = () => {
         </div>
         <button 
           onClick={() => openModal()}
-          className="bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors flex items-center gap-2"
+          className="w-full md:w-auto bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2"
         >
           <Plus size={18} /> Nova Região
         </button>

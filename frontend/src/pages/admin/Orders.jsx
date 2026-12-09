@@ -60,7 +60,13 @@ const formatVariacoesList = (item) => {
         else if (entry && typeof entry === 'object') {
           if (entry.grupo_nome && Array.isArray(entry.opcoes) && entry.opcoes.length > 0) {
             const optsText = entry.opcoes
-              .map((opt) => (typeof opt === 'string' ? opt : opt?.nome || opt?.valor || ''))
+              .map((opt) => {
+                if (typeof opt === 'string') return opt;
+                const name = opt?.nome || opt?.valor || '';
+                if (!name) return '';
+                const qty = Number(opt?.quantidade || 1);
+                return qty > 1 ? `${qty}x ${name}` : name;
+              })
               .filter(Boolean)
               .join(', ');
             if (optsText) {
@@ -668,7 +674,7 @@ const Orders = () => {
                             <select
                               value={pedido.status}
                               onChange={(e) => handleStatusChange(pedido.id, e.target.value)}
-                              className={`text-[11px] font-bold uppercase border rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-cyan-neon w-[118px] lg:w-[128px] transition-colors cursor-pointer ${statusTone}`}
+                              className={`text-[11px] font-bold uppercase border rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-cyan-neon w-[118px] lg:w-[128px] transition-colors cursor-pointer [color-scheme:dark] ${statusTone}`}
                             >
                               <option value="AGENDADO" className="bg-eerie-black text-white">AGENDADO</option>
                               <option value="RECEBIDO" className="bg-eerie-black text-white">RECEBIDO</option>
@@ -683,7 +689,7 @@ const Orders = () => {
                             <select
                               value={pedido.motoboy_id || ''}
                               onChange={(e) => handleMotoboyChange(pedido.id, e.target.value)}
-                              className="bg-surface-dark text-[11px] lg:text-xs font-semibold text-neutral-200 border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-[112px] lg:w-[130px] transition-colors hover:border-white/25 cursor-pointer"
+                              className="bg-surface-dark text-[11px] lg:text-xs font-semibold text-neutral-200 border border-white/10 rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-neon w-[112px] lg:w-[130px] transition-colors hover:border-white/25 cursor-pointer [color-scheme:dark]"
                             >
                               <option value="">Nenhum...</option>
                               {motoboys.map((mb) => (
@@ -770,7 +776,7 @@ const Orders = () => {
                       <select
                         value={pedido.status}
                         onChange={(e) => handleStatusChange(pedido.id, e.target.value)}
-                        className="bg-surface-dark text-xs font-bold uppercase text-white border border-white/10 rounded-lg px-2.5 py-2 focus:outline-none focus:border-cyan-neon w-1/2"
+                        className="bg-surface-dark text-xs font-bold uppercase text-white border border-white/10 rounded-lg px-2.5 py-2 focus:outline-none focus:border-cyan-neon w-1/2 [color-scheme:dark]"
                       >
                         <option value="AGENDADO">AGENDADO</option>
                         <option value="RECEBIDO">RECEBIDO</option>
@@ -786,7 +792,7 @@ const Orders = () => {
                       <select
                         value={pedido.motoboy_id || ''}
                         onChange={(e) => handleMotoboyChange(pedido.id, e.target.value)}
-                        className="bg-surface-dark text-xs font-semibold text-white border border-white/10 rounded-lg px-2.5 py-2 focus:outline-none focus:border-cyan-neon w-full"
+                        className="bg-surface-dark text-xs font-semibold text-white border border-white/10 rounded-lg px-2.5 py-2 focus:outline-none focus:border-cyan-neon w-full [color-scheme:dark]"
                       >
                         <option value="">Nenhum...</option>
                         {motoboys.map((mb) => (

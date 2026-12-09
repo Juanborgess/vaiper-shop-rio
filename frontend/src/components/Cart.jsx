@@ -248,7 +248,8 @@ const Cart = () => {
           item.variacoes_selecionadas.forEach(v => {
             txt += `\n  [${v.grupo_nome}]`;
             v.opcoes.forEach(o => {
-              txt += `\n   • ${o.nome}`;
+              const qtyPrefix = Number(o.quantidade || 1) > 1 ? `${o.quantidade}x ` : '';
+              txt += `\n   • ${qtyPrefix}${o.nome}`;
             });
           });
         }
@@ -353,7 +354,7 @@ const Cart = () => {
                           {item.variacoes_selecionadas.map((v, i) => (
                             <div key={i} className="text-[11px] text-zinc-400 leading-snug">
                               <span className="font-semibold text-zinc-300">{v.grupo_nome}:</span>{' '}
-                              {v.opcoes.map(o => o.nome).join(', ')}
+                              {v.opcoes.map(o => (Number(o.quantidade || 1) > 1 ? `${o.quantidade}x ${o.nome}` : o.nome)).join(', ')}
                             </div>
                           ))}
                         </div>
@@ -361,7 +362,7 @@ const Cart = () => {
                         <p className="text-xs text-zinc-500 mt-0.5">{item.categoria}</p>
                       )}
                       {item.observacao && (
-                        <p className="text-[11px] text-zinc-500 mt-0.5 italic truncate">Obs: {item.observacao}</p>
+                        <p className="text-[11px] text-zinc-400 mt-0.5 italic line-clamp-2 break-words">Obs: {item.observacao}</p>
                       )}
                     </div>
                     <button
@@ -564,7 +565,7 @@ const Cart = () => {
                     name="bairro"
                     value={formData.bairro}
                     onChange={handleInputChange}
-                    className="w-full min-w-0 bg-eerie-black border border-white/10 rounded-xl pl-3.5 pr-9 py-2.5 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm truncate"
+                    className="w-full min-w-0 bg-eerie-black border border-white/10 rounded-xl pl-3.5 pr-9 py-2.5 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm truncate [color-scheme:dark]"
                   >
                     <option value="">Selecione o bairro...</option>
                     {bairrosOrdenados.map(b => (
@@ -621,7 +622,7 @@ const Cart = () => {
                   name="pagamento"
                   value={formData.pagamento}
                   onChange={handleInputChange}
-                  className="w-full min-w-0 bg-eerie-black border border-white/10 rounded-xl pl-3.5 pr-9 py-2.5 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm"
+                  className="w-full min-w-0 bg-eerie-black border border-white/10 rounded-xl pl-3.5 pr-9 py-2.5 text-white focus:outline-none focus:border-cyan-neon transition-colors appearance-none text-sm [color-scheme:dark]"
                 >
                   <option value="">Selecione...</option>
                   <option value="PIX">Pix (Chave via WhatsApp)</option>
@@ -647,6 +648,52 @@ const Cart = () => {
                 />
               </div>
             )}
+
+            {/* Atalho rápido de cupom no checkout */}
+            <div className="pt-1">
+              {cupomAtivo ? (
+                <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-cyan-neon/10 border border-cyan-neon/30">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Tag size={14} className="text-cyan-neon shrink-0" />
+                    <span className="text-cyan-neon font-bold text-xs uppercase truncate">Cupom {cupomAtivo.codigo}</span>
+                    <span className="text-cyan-neon/80 text-[11px] shrink-0">-{cupomAtivo.porcentagem_desconto}%</span>
+                  </div>
+                  <button type="button" onClick={removeCoupon} className="text-cyan-neon hover:text-white p-1 shrink-0" aria-label="Remover cupom">
+                    <X size={15} />
+                  </button>
+                </div>
+              ) : showCouponBox ? (
+                <div className="bg-eerie-black border border-white/10 rounded-xl p-2.5 space-y-1.5">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={cupomInput}
+                      onChange={(e) => setCupomInput(e.target.value)}
+                      placeholder="Digite o código do cupom"
+                      className="flex-1 min-w-0 bg-surface-dark border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs sm:text-sm focus:border-cyan-neon outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={validateCoupon}
+                      disabled={cupomLoading || !cupomInput.trim()}
+                      className="px-3 py-1.5 bg-cyan-neon text-eerie-black rounded-lg text-xs font-bold uppercase hover:bg-cyan-400 disabled:opacity-50 transition-colors shrink-0"
+                    >
+                      {cupomLoading ? '...' : 'Aplicar'}
+                    </button>
+                  </div>
+                  {cupomError && <span className="text-red-400 text-[11px] block">{cupomError}</span>}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowCouponBox(true)}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-dashed border-white/10 text-xs font-semibold text-zinc-400 hover:text-cyan-neon hover:border-cyan-neon/40 transition-colors"
+                >
+                  <Tag size={13} />
+                  Tem cupom de desconto?
+                </button>
+              )}
+            </div>
           </div>
         </form>
       </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Trash2, Megaphone } from 'lucide-react';
 import api, { uploadMedia } from '../../services/api';
 
 const Promos = () => {
@@ -172,13 +173,16 @@ const Promos = () => {
     <div className="max-w-6xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold font-display uppercase tracking-wider mb-2">Promoções & Banners</h2>
+          <h2 className="text-2xl font-bold font-display uppercase tracking-wider mb-2 flex items-center gap-3">
+            <Megaphone className="text-cyan-neon" size={24} />
+            Promoções & Banners
+          </h2>
           <p className="text-neutral-400">Edite as faixas de destaque da página inicial.</p>
         </div>
         {promocoes.length === 0 && (
           <button 
             onClick={() => openModal()}
-            className="bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors"
+            className="w-full md:w-auto bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors text-center"
           >
             + Novo Banner
           </button>
@@ -223,25 +227,27 @@ const Promos = () => {
                         {promo.ativo ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>
-                    <td className="p-4 flex items-center justify-end gap-3 h-20">
-                      <button 
-                        onClick={() => handleToggleAtivo(promo.id, promo.ativo)}
-                        className="text-neutral-400 hover:text-white transition-colors text-xs font-bold uppercase"
-                      >
-                        {promo.ativo ? 'Desativar' : 'Ativar'}
-                      </button>
-                      <button 
-                        onClick={() => openModal(promo)}
-                        className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase"
-                      >
-                        Editar
-                      </button>
-                      <button 
-                        onClick={() => handleDelete(promo.id)}
-                        className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase"
-                      >
-                        Excluir
-                      </button>
+                    <td className="p-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-3">
+                        <button 
+                          onClick={() => handleToggleAtivo(promo.id, promo.ativo)}
+                          className="text-neutral-400 hover:text-white transition-colors text-xs font-bold uppercase"
+                        >
+                          {promo.ativo ? 'Desativar' : 'Ativar'}
+                        </button>
+                        <button 
+                          onClick={() => openModal(promo)}
+                          className="text-cyan-neon hover:text-cyan-400 transition-colors text-xs font-bold uppercase"
+                        >
+                          Editar
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(promo.id)}
+                          className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase"
+                        >
+                          Excluir
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -293,9 +299,10 @@ const Promos = () => {
                     </button>
                     <button 
                       onClick={() => handleDelete(item.id)}
-                      className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase px-3 py-1.5 border border-red-500/30 rounded-lg"
+                      className="text-red-500 hover:text-red-400 transition-colors text-xs font-bold uppercase px-3 py-1.5 border border-red-500/30 rounded-lg inline-flex items-center justify-center"
+                      aria-label="Excluir promoção"
                     >
-                      🗑️
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
@@ -320,7 +327,7 @@ const Promos = () => {
             </h3>
             
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex flex-col gap-2 flex-1">
                   <label className="text-xs font-bold text-neutral-400 uppercase tracking-widest">Texto Principal</label>
                   <input 

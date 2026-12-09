@@ -137,7 +137,7 @@ const Schedule = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl pb-16">
+    <div className="space-y-6 max-w-5xl mx-auto pb-16">
       {/* Header */}
       <div>
         <h2 className="text-2xl md:text-3xl font-display font-black text-white uppercase tracking-wider flex items-center gap-3">
@@ -238,7 +238,7 @@ const Schedule = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-7 gap-2 md:gap-3">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 md:gap-3">
             {diasSemana.map(dia => {
               const isActive = config.dias_funcionamento.includes(dia.id);
               return (
@@ -278,7 +278,7 @@ const Schedule = () => {
                 type="time" 
                 value={formatTimeForInput(config.horario_abertura)}
                 onChange={(e) => handleTimeChange(e, 'horario_abertura')}
-                className="w-full bg-eerie-black border border-white/10 rounded-xl p-3.5 text-white font-medium focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon outline-none"
+                className="w-full bg-eerie-black border border-white/10 rounded-xl p-3.5 text-white font-medium focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon outline-none [color-scheme:dark]"
               />
             </div>
             <div className="space-y-2">
@@ -287,7 +287,7 @@ const Schedule = () => {
                 type="time" 
                 value={formatTimeForInput(config.horario_fechamento)}
                 onChange={(e) => handleTimeChange(e, 'horario_fechamento')}
-                className="w-full bg-eerie-black border border-white/10 rounded-xl p-3.5 text-white font-medium focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon outline-none"
+                className="w-full bg-eerie-black border border-white/10 rounded-xl p-3.5 text-white font-medium focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon outline-none [color-scheme:dark]"
               />
             </div>
           </div>

@@ -117,7 +117,7 @@ const Coupons = () => {
         </div>
         <button 
           onClick={() => openModal()}
-          className="bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors"
+          className="w-full md:w-auto bg-cyan-neon text-eerie-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-cyan-400 transition-colors text-center"
         >
           + Criar Cupom
         </button>
@@ -176,21 +176,23 @@ const Coupons = () => {
                           {cupom.ativo ? 'Ativo' : 'Inativo'}
                         </button>
                       </td>
-                      <td className="p-4 flex items-center justify-end gap-3 h-20">
-                        <button 
-                          onClick={() => openModal(cupom)}
-                          className="text-cyan-neon hover:text-cyan-400 transition-colors p-2"
-                          title="Editar"
-                        >
-                          <Edit2 size={18} />
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(cupom.id)}
-                          className="text-red-500 hover:text-red-400 transition-colors p-2"
-                          title="Excluir"
-                        >
-                          <Trash2 size={18} />
-                        </button>
+                      <td className="p-4 text-right">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button 
+                            onClick={() => openModal(cupom)}
+                            className="text-cyan-neon hover:text-cyan-400 transition-colors p-2 rounded-lg hover:bg-cyan-neon/10"
+                            title="Editar"
+                          >
+                            <Edit2 size={18} />
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(cupom.id)}
+                            className="text-red-500 hover:text-red-400 transition-colors p-2 rounded-lg hover:bg-red-500/10"
+                            title="Excluir"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
