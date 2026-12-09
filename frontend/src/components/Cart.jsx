@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User, Send, Clock, ChevronDown } from 'lucide-react';
+import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User, Send, Clock, ChevronDown, Tag } from 'lucide-react';
 import useCartStore from '../store/cartStore';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -29,6 +29,7 @@ const Cart = () => {
   const [cepHint, setCepHint] = useState('');
 
   // Estados de Cupom
+  const [showCouponBox, setShowCouponBox] = useState(false);
   const [cupomInput, setCupomInput] = useState('');
   const [cupomAtivo, setCupomAtivo] = useState(null); // { codigo, porcentagem_desconto }
   const [cupomLoading, setCupomLoading] = useState(false);
@@ -171,6 +172,7 @@ const Cart = () => {
       const response = await api.get(`/coupons/validate?code=${cupomInput.trim().toUpperCase()}`);
       setCupomAtivo(response.data);
       setCupomInput('');
+      setShowCouponBox(false);
       toast.success('Cupom aplicado com sucesso!');
     } catch (error) {
       const errMsg = error.response?.data?.detail || error.response?.data?.error || 'Cupom inválido';
@@ -308,7 +310,16 @@ const Cart = () => {
 
   const renderCartItems = () => (
     <>
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 md:p-6 space-y-3 sm:space-y-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+        {!isStoreOpen && storeConfig && items.length > 0 && (
+          <div className="p-2.5 bg-purple-electric/15 border border-purple-electric/35 rounded-xl flex gap-2 text-xs text-purple-100 items-center">
+            <Clock size={15} className="shrink-0 text-purple-electric" />
+            <p className="leading-snug">
+              <b>Loja fechada.</b> Pedido será agendado para a abertura.
+            </p>
+          </div>
+        )}
+
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center min-h-full py-10 text-center text-zinc-500 animate-in fade-in zoom-in duration-500">
             <div className="relative mb-6">
@@ -327,153 +338,161 @@ const Cart = () => {
             </button>
           </div>
         ) : (
-          items.map((item, index) => (
-            <div key={`${item.cartItemId}-${index}`} className="flex gap-3 sm:gap-4 bg-eerie-black p-3.5 sm:p-4 rounded-2xl border border-white/[0.06]">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-surface-dark rounded-xl flex items-center justify-center p-1.5 shrink-0">
-                <img src={item.imagem} alt={item.nome} className="w-full h-full object-contain" />
-              </div>
-              <div className="flex flex-col flex-1 min-w-0">
-                <div className="flex justify-between items-start gap-2">
-                  <div className="min-w-0">
-                    <h4 className="text-white font-display font-bold text-sm sm:text-base line-clamp-2 leading-tight">{item.nome}</h4>
-                    {item.variacoes_selecionadas && item.variacoes_selecionadas.length > 0 ? (
-                      <div className="mt-1.5 space-y-0.5">
-                        {item.variacoes_selecionadas.map((v, i) => (
-                          <div key={i} className="text-[11px] text-zinc-400 leading-snug">
-                            <span className="font-semibold text-zinc-300">{v.grupo_nome}:</span>{' '}
-                            {v.opcoes.map(o => o.nome).join(', ')}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-zinc-500 mt-1">{item.categoria}</p>
-                    )}
-                    {item.observacao && (
-                      <p className="text-[11px] text-zinc-500 mt-1 italic truncate">Obs: {item.observacao}</p>
-                    )}
+          <>
+            {items.map((item, index) => (
+              <div key={`${item.cartItemId}-${index}`} className="flex gap-3 bg-eerie-black p-3 sm:p-3.5 rounded-2xl border border-white/[0.06]">
+                <div className="w-16 h-16 bg-surface-dark rounded-xl flex items-center justify-center p-1.5 shrink-0">
+                  <img src={item.imagem} alt={item.nome} className="w-full h-full object-contain" />
+                </div>
+                <div className="flex flex-col flex-1 min-w-0">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="min-w-0">
+                      <h4 className="text-white font-display font-bold text-sm line-clamp-2 leading-tight">{item.nome}</h4>
+                      {item.variacoes_selecionadas && item.variacoes_selecionadas.length > 0 ? (
+                        <div className="mt-1 space-y-0.5">
+                          {item.variacoes_selecionadas.map((v, i) => (
+                            <div key={i} className="text-[11px] text-zinc-400 leading-snug">
+                              <span className="font-semibold text-zinc-300">{v.grupo_nome}:</span>{' '}
+                              {v.opcoes.map(o => o.nome).join(', ')}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-zinc-500 mt-0.5">{item.categoria}</p>
+                      )}
+                      {item.observacao && (
+                        <p className="text-[11px] text-zinc-500 mt-0.5 italic truncate">Obs: {item.observacao}</p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => removeItem(item.cartItemId)}
+                      className="text-zinc-500 hover:text-red-500 transition-colors p-1 -mr-1 -mt-1 shrink-0"
+                      aria-label="Remover item"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => removeItem(item.cartItemId)}
-                    className="text-zinc-500 hover:text-red-500 transition-colors p-1.5 -mr-1 -mt-1 shrink-0"
-                    aria-label="Remover item"
-                  >
-                    <Trash2 size={17} />
+                  <div className="mt-auto flex items-center justify-between pt-2 gap-2">
+                    <span className="text-cyan-neon font-black font-mono tabular-nums text-sm sm:text-base">
+                      R$ {(item.valor_final || item.valor).toFixed(2).replace('.', ',')}
+                    </span>
+                    <div className="flex items-center gap-2 bg-surface-dark rounded-full px-2.5 py-0.5 border border-white/10 shrink-0">
+                      <button
+                        onClick={() => updateQuantity(item.cartItemId, -1)}
+                        className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-base font-bold"
+                        aria-label="Diminuir quantidade"
+                      >
+                        -
+                      </button>
+                      <span className="text-white font-bold font-mono tabular-nums text-xs sm:text-sm min-w-[14px] text-center">{item.quantity}</span>
+                      <button
+                        onClick={() => updateQuantity(item.cartItemId, 1)}
+                        className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-base font-bold"
+                        aria-label="Aumentar quantidade"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {/* Cupom dentro da área rolável para deixar o rodapé enxuto */}
+            <div className="pt-1">
+              {cupomAtivo ? (
+                <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-cyan-neon/10 border border-cyan-neon/30">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Tag size={14} className="text-cyan-neon shrink-0" />
+                    <span className="text-cyan-neon font-bold text-xs uppercase truncate">Cupom {cupomAtivo.codigo}</span>
+                    <span className="text-cyan-neon/80 text-[11px] shrink-0">-{cupomAtivo.porcentagem_desconto}%</span>
+                  </div>
+                  <button onClick={removeCoupon} className="text-cyan-neon hover:text-white p-1 shrink-0" aria-label="Remover cupom">
+                    <X size={15} />
                   </button>
                 </div>
-                <div className="mt-auto flex items-center justify-between pt-2.5 gap-2">
-                  <span className="text-cyan-neon font-black font-mono tabular-nums text-sm sm:text-base">
-                    R$ {(item.valor_final || item.valor).toFixed(2).replace('.', ',')}
-                  </span>
-                  <div className="flex items-center gap-2.5 bg-surface-dark rounded-full px-2.5 py-1 border border-white/10 shrink-0">
+              ) : showCouponBox ? (
+                <div className="bg-eerie-black border border-white/10 rounded-xl p-2.5 space-y-1.5">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={cupomInput}
+                      onChange={(e) => setCupomInput(e.target.value)}
+                      placeholder="Digite o código do cupom"
+                      className="flex-1 min-w-0 bg-surface-dark border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs sm:text-sm focus:border-cyan-neon outline-none"
+                    />
                     <button
-                      onClick={() => updateQuantity(item.cartItemId, -1)}
-                      className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-base font-bold"
-                      aria-label="Diminuir quantidade"
+                      onClick={validateCoupon}
+                      disabled={cupomLoading || !cupomInput.trim()}
+                      className="px-3 py-1.5 bg-cyan-neon text-eerie-black rounded-lg text-xs font-bold uppercase hover:bg-cyan-400 disabled:opacity-50 transition-colors shrink-0"
                     >
-                      -
-                    </button>
-                    <span className="text-white font-bold font-mono tabular-nums text-xs sm:text-sm min-w-[16px] text-center">{item.quantity}</span>
-                    <button
-                      onClick={() => updateQuantity(item.cartItemId, 1)}
-                      className="w-6 h-6 flex items-center justify-center text-zinc-400 hover:text-white text-base font-bold"
-                      aria-label="Aumentar quantidade"
-                    >
-                      +
+                      {cupomLoading ? '...' : 'Aplicar'}
                     </button>
                   </div>
+                  {cupomError && <span className="text-red-400 text-[11px] block">{cupomError}</span>}
                 </div>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowCouponBox(true)}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-dashed border-white/10 text-xs font-semibold text-zinc-400 hover:text-cyan-neon hover:border-cyan-neon/40 transition-colors"
+                >
+                  <Tag size={13} />
+                  Adicionar cupom de desconto
+                </button>
+              )}
             </div>
-          ))
+          </>
         )}
       </div>
 
       {items.length > 0 && (
-        <div className="p-4 sm:p-5 border-t border-white/10 bg-eerie-black shrink-0 space-y-3.5">
-          {/* Progresso do pedido mínimo */}
-          <div>
-            <div className="flex justify-between items-center mb-1.5 gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pedido Mínimo</span>
-              {hasMinimum ? (
-                isMinimumMet ? (
-                  <span className="text-xs font-bold text-cyan-neon">Liberado</span>
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-white/10 bg-eerie-black shrink-0 space-y-2.5">
+          {hasMinimum && (
+            <div>
+              <div className="flex justify-between items-center mb-1 gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Pedido Mínimo</span>
+                {isMinimumMet ? (
+                  <span className="text-[11px] font-bold text-cyan-neon">Liberado</span>
                 ) : (
-                  <span className="text-xs font-semibold text-purple-electric">
+                  <span className="text-[11px] font-semibold text-purple-electric">
                     Faltam R$ {amountToMinimum.toFixed(2).replace('.', ',')}
                   </span>
-                )
-              ) : (
-                <span className="text-xs font-bold text-cyan-neon">Sem valor mínimo</span>
-              )}
-            </div>
-            <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
-              <div
-                className={`h-full transition-all duration-500 ${isMinimumMet ? 'bg-cyan-neon' : 'bg-purple-electric'}`}
-                style={{ width: `${progressPercentage}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Cupom */}
-          <div>
-            {cupomAtivo ? (
-              <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-cyan-neon/10 border border-cyan-neon/30">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-cyan-neon font-bold text-xs uppercase truncate">Cupom {cupomAtivo.codigo}</span>
-                  <span className="text-cyan-neon/80 text-[11px] shrink-0">-{cupomAtivo.porcentagem_desconto}%</span>
-                </div>
-                <button onClick={removeCoupon} className="text-cyan-neon hover:text-white p-1 shrink-0" aria-label="Remover cupom">
-                  <X size={15} />
-                </button>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={cupomInput}
-                  onChange={(e) => setCupomInput(e.target.value)}
-                  placeholder="Cupom de desconto"
-                  className="flex-1 min-w-0 bg-surface-dark border border-white/10 rounded-xl px-3 py-2 text-white text-xs sm:text-sm focus:border-cyan-neon outline-none"
-                />
-                <button
-                  onClick={validateCoupon}
-                  disabled={cupomLoading || !cupomInput.trim()}
-                  className="px-3.5 py-2 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm font-bold hover:bg-white/10 disabled:opacity-50 transition-colors shrink-0"
-                >
-                  {cupomLoading ? '...' : 'Aplicar'}
-                </button>
-              </div>
-            )}
-            {cupomError && <span className="text-red-400 text-[11px] mt-1 block">{cupomError}</span>}
-          </div>
-
-          {/* Total Parcial + Botão */}
-          <div className="pt-2 border-t border-white/[0.06] space-y-3">
-            <div className="flex justify-between items-baseline">
-              <div className="flex flex-col">
-                <span className="text-xs text-zinc-400">Total Parcial</span>
-                {cupomAtivo && (
-                  <span className="text-[11px] text-cyan-neon">Desconto: - R$ {valorDesconto.toFixed(2).replace('.', ',')}</span>
                 )}
               </div>
-              <span className="text-white font-display font-black font-mono tabular-nums text-xl sm:text-2xl">
-                R$ {(subtotal - valorDesconto).toFixed(2).replace('.', ',')}
-              </span>
+              <div className="w-full h-1 bg-surface-dark rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-500 ${isMinimumMet ? 'bg-cyan-neon' : 'bg-purple-electric'}`}
+                  style={{ width: `${progressPercentage}%` }}
+                />
+              </div>
             </div>
+          )}
 
-            <button
-              onClick={handleCheckoutClick}
-              disabled={!isMinimumMet}
-              className={`w-full py-3.5 px-4 rounded-full font-display font-bold uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 text-center transition-all ${
-                isMinimumMet
-                  ? 'bg-linear-to-r from-cyan-neon to-purple-electric text-white hover:opacity-90 shadow-[0_0_20px_rgba(176,38,255,0.25)]'
-                  : 'bg-surface-dark text-zinc-500 cursor-not-allowed border border-white/5'
-              }`}
-            >
-              <span>{isMinimumMet ? 'Preencher Dados da Entrega' : `Mínimo R$ ${minimumOrderValue.toFixed(2).replace('.', ',')}`}</span>
-              <ArrowRight size={17} className="shrink-0" />
-            </button>
+          <div className="flex justify-between items-baseline">
+            <div className="flex flex-col">
+              <span className="text-xs text-zinc-400">Total Parcial ({items.reduce((acc, i) => acc + i.quantity, 0)} {items.reduce((acc, i) => acc + i.quantity, 0) === 1 ? 'item' : 'itens'})</span>
+              {cupomAtivo && (
+                <span className="text-[11px] text-cyan-neon">Desconto: - R$ {valorDesconto.toFixed(2).replace('.', ',')}</span>
+              )}
+            </div>
+            <span className="text-white font-display font-black font-mono tabular-nums text-lg sm:text-xl">
+              R$ {(subtotal - valorDesconto).toFixed(2).replace('.', ',')}
+            </span>
           </div>
+
+          <button
+            onClick={handleCheckoutClick}
+            disabled={!isMinimumMet}
+            className={`w-full py-3 px-4 rounded-full font-display font-bold uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 text-center transition-all ${
+              isMinimumMet
+                ? 'bg-linear-to-r from-cyan-neon to-purple-electric text-white hover:opacity-90 shadow-[0_0_20px_rgba(176,38,255,0.25)]'
+                : 'bg-surface-dark text-zinc-500 cursor-not-allowed border border-white/5'
+            }`}
+          >
+            <span>{isMinimumMet ? 'Preencher Dados da Entrega' : `Mínimo R$ ${minimumOrderValue.toFixed(2).replace('.', ',')}`}</span>
+            <ArrowRight size={16} className="shrink-0" />
+          </button>
         </div>
       )}
     </>
@@ -481,11 +500,11 @@ const Cart = () => {
 
   const renderCheckoutForm = () => (
     <>
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 md:p-6 space-y-5 custom-scrollbar">
-        <form id="checkout-form" noValidate onSubmit={sendOrderToWhatsApp} className="space-y-5">
-          <div className="space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 custom-scrollbar">
+        <form id="checkout-form" noValidate onSubmit={sendOrderToWhatsApp} className="space-y-4">
+          <div className="space-y-2.5">
             <h3 className="text-cyan-neon font-display font-bold uppercase tracking-wider flex items-center gap-2 text-xs sm:text-sm">
-              <User size={16} /> Dados Pessoais
+              <User size={15} /> Dados Pessoais
             </h3>
             <div>
               <label className="block text-xs font-medium text-zinc-400 mb-1">Nome Completo *</label>
@@ -511,12 +530,12 @@ const Cart = () => {
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <h3 className="text-cyan-neon font-display font-bold uppercase tracking-wider flex items-center gap-2 text-xs sm:text-sm">
-              <MapPin size={16} /> Endereço de Entrega
+              <MapPin size={15} /> Endereço de Entrega
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-xs font-medium text-zinc-400 mb-1">CEP (Opcional)</label>
                 <div className="relative">
@@ -590,9 +609,9 @@ const Cart = () => {
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <h3 className="text-cyan-neon font-display font-bold uppercase tracking-wider flex items-center gap-2 text-xs sm:text-sm">
-              <CreditCard size={16} /> Pagamento
+              <CreditCard size={15} /> Pagamento
             </h3>
 
             <div>
@@ -632,33 +651,31 @@ const Cart = () => {
         </form>
       </div>
 
-      <div className="p-4 sm:p-5 border-t border-white/10 bg-eerie-black shrink-0 space-y-3">
-        <div className="space-y-1 text-xs sm:text-sm">
-          <div className="flex justify-between items-center text-zinc-400">
-            <span>Subtotal {cupomAtivo ? `(-${cupomAtivo.porcentagem_desconto}%)` : ''} • Frete</span>
-            <span className="font-mono tabular-nums">
-              R$ {(subtotal - valorDesconto).toFixed(2).replace('.', ',')} + R$ {frete.toFixed(2).replace('.', ',')}
-            </span>
-          </div>
-          <div className="flex justify-between items-center pt-1">
-            <span className="text-white font-semibold text-sm sm:text-base">Total a Pagar:</span>
-            <span className="text-cyan-neon font-display font-black font-mono tabular-nums text-xl sm:text-2xl">
-              R$ {totalGeral.toFixed(2).replace('.', ',')}
-            </span>
-          </div>
+      <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-white/10 bg-eerie-black shrink-0 space-y-2.5">
+        <div className="flex justify-between items-center text-xs text-zinc-400">
+          <span>Subtotal {cupomAtivo ? `(-${cupomAtivo.porcentagem_desconto}%)` : ''} • Frete</span>
+          <span className="font-mono tabular-nums">
+            R$ {(subtotal - valorDesconto).toFixed(2).replace('.', ',')} + R$ {frete.toFixed(2).replace('.', ',')}
+          </span>
+        </div>
+        <div className="flex justify-between items-baseline">
+          <span className="text-white font-semibold text-sm">Total a Pagar:</span>
+          <span className="text-cyan-neon font-display font-black font-mono tabular-nums text-lg sm:text-xl">
+            R$ {totalGeral.toFixed(2).replace('.', ',')}
+          </span>
         </div>
 
         <button
           type="submit"
           form="checkout-form"
           disabled={isSubmitting}
-          className={`w-full py-3.5 rounded-full font-display font-bold uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
+          className={`w-full py-3 rounded-full font-display font-bold uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
             !isStoreOpen
               ? 'bg-purple-electric text-white hover:bg-purple-600 shadow-[0_0_20px_rgba(188,19,254,0.3)]'
               : 'bg-green-500 text-white hover:bg-green-600 shadow-[0_0_20px_rgba(34,197,94,0.3)]'
           }`}
         >
-          {isSubmitting ? 'Processando...' : (!isStoreOpen ? 'Agendar Pedido' : 'Enviar Pedido')} <Send size={17} />
+          {isSubmitting ? 'Processando...' : (!isStoreOpen ? 'Agendar Pedido' : 'Enviar Pedido')} <Send size={16} />
         </button>
       </div>
     </>
@@ -672,43 +689,34 @@ const Cart = () => {
       />
 
       <div
-        className={`fixed top-0 right-0 h-[100dvh] max-h-[100dvh] w-full sm:w-[440px] md:w-[480px] bg-[#121212] z-[101] shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-white/5 flex flex-col overflow-hidden ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 h-[100dvh] max-h-[100dvh] w-full sm:w-[440px] md:w-[460px] bg-[#121212] z-[101] shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-white/5 flex flex-col overflow-hidden ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3.5 sm:p-5 border-b border-white/10 shrink-0">
-          <div className="flex items-center gap-3 text-white min-w-0">
+        {/* Header Compacto */}
+        <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-white/10 shrink-0">
+          <div className="flex items-center gap-2.5 text-white min-w-0">
             {isCheckoutMode ? (
               <button
                 onClick={() => setIsCheckoutMode(false)}
                 className="text-zinc-400 hover:text-white transition-colors p-1 -ml-1"
                 aria-label="Voltar para sacola"
               >
-                <ArrowLeft size={20} />
+                <ArrowLeft size={19} />
               </button>
             ) : (
-              <ShoppingBag className="text-cyan-neon w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+              <ShoppingBag className="text-cyan-neon w-5 h-5 shrink-0" />
             )}
-            <h2 className="font-display font-bold text-base sm:text-xl uppercase tracking-wider truncate">
+            <h2 className="font-display font-bold text-base sm:text-lg uppercase tracking-wider truncate">
               {isCheckoutMode ? 'Finalizar Pedido' : 'Sua Sacola'}
             </h2>
           </div>
           <button
             onClick={closeAndResetCart}
-            className="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
             aria-label="Fechar sacola"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
-
-        {!isStoreOpen && storeConfig && !isCheckoutMode && (
-          <div className="mx-4 sm:mx-5 mt-3 p-3 bg-purple-electric/15 border border-purple-electric/35 rounded-xl flex gap-2.5 text-xs sm:text-sm text-purple-100 items-start shrink-0">
-            <Clock size={18} className="shrink-0 text-purple-electric mt-0.5" />
-            <p className="leading-snug">
-              <b>A loja está fechada.</b> Seu pedido será agendado para preparo prioritário na abertura.
-            </p>
-          </div>
-        )}
 
         {isCheckoutMode ? renderCheckoutForm() : renderCartItems()}
       </div>
