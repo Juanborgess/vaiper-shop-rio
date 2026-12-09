@@ -134,14 +134,16 @@ async def test_webhook_security_whitelist_anti_echo_and_store_isolation():
             # Ativa temporariamente as duas instancias em ALWAYS_ON dentro da sessao de teste
             vaiper = (await db.execute(select(WhatsAppInstance).where(WhatsAppInstance.store_slug == "vaiper"))).scalar_one()
             stig = (await db.execute(select(WhatsAppInstance).where(WhatsAppInstance.store_slug == "stig"))).scalar_one()
-            orig_vaiper = (vaiper.bot_enabled, vaiper.operation_mode, vaiper.handoff_phone, vaiper.owner_phone)
-            orig_stig = (stig.bot_enabled, stig.operation_mode, stig.handoff_phone, stig.owner_phone)
+            orig_vaiper = (vaiper.bot_enabled, vaiper.operation_mode, vaiper.handoff_phone, vaiper.owner_phone, vaiper.global_paused)
+            orig_stig = (stig.bot_enabled, stig.operation_mode, stig.handoff_phone, stig.owner_phone, stig.global_paused)
 
             vaiper.bot_enabled = True
             vaiper.operation_mode = "ALWAYS_ON"
+            vaiper.global_paused = False
             vaiper.handoff_phone = "5521988887777"
             stig.bot_enabled = True
             stig.operation_mode = "ALWAYS_ON"
+            stig.global_paused = False
             await db.commit()
 
             dispatched_calls: list[tuple[str, str, str | None]] = []
@@ -274,8 +276,8 @@ async def test_webhook_security_whitelist_anti_echo_and_store_isolation():
             assert dispatched_calls[-1] == ("stig", test_allowed_phone, "Quero pedir na Stig")
 
             # Restaura configs originais
-            vaiper.bot_enabled, vaiper.operation_mode, vaiper.handoff_phone, vaiper.owner_phone = orig_vaiper
-            stig.bot_enabled, stig.operation_mode, stig.handoff_phone, stig.owner_phone = orig_stig
+            vaiper.bot_enabled, vaiper.operation_mode, vaiper.handoff_phone, vaiper.owner_phone, vaiper.global_paused = orig_vaiper
+            stig.bot_enabled, stig.operation_mode, stig.handoff_phone, stig.owner_phone, stig.global_paused = orig_stig
             await db.commit()
     finally:
         await _cleanup_test_sessions([test_allowed_phone, test_blocked_phone])

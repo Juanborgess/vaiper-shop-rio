@@ -58,6 +58,16 @@ const formatVariacoesList = (item) => {
       v.forEach((entry) => {
         if (typeof entry === 'string') parts.push(entry);
         else if (entry && typeof entry === 'object') {
+          if (entry.grupo_nome && Array.isArray(entry.opcoes) && entry.opcoes.length > 0) {
+            const optsText = entry.opcoes
+              .map((opt) => (typeof opt === 'string' ? opt : opt?.nome || opt?.valor || ''))
+              .filter(Boolean)
+              .join(', ');
+            if (optsText) {
+              parts.push(`${entry.grupo_nome}: ${optsText}`);
+            }
+            return;
+          }
           const label = entry.grupo || entry.nome || entry.label;
           const val = entry.opcao || entry.valor || entry.value;
           if (label && val) parts.push(`${label}: ${val}`);

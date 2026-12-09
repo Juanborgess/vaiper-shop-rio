@@ -9,9 +9,14 @@ const useCartStore = create((set, get) => ({
   closeCart: () => set({ isOpen: false }),
   
   addItem: (product, variations = [], quantity = 1, observation = '') => set((state) => {
-    // Para simplificar a comparação de variações complexas, vamos gerar um ID único para cada item do carrinho baseado nas escolhas
-    const variationsKey = JSON.stringify(variations) + observation;
-    const cartItemId = `${product.id}_${btoa(encodeURIComponent(variationsKey)).slice(0, 15)}`;
+    const cleanObs = String(observation || '').trim();
+    const rawKey = JSON.stringify({ v: variations || [], o: cleanObs });
+    let hash = 2166136261;
+    for (let i = 0; i < rawKey.length; i += 1) {
+      hash ^= rawKey.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const cartItemId = `${product.id}_${(hash >>> 0).toString(36)}_${rawKey.length}`;
 
     const existingItemIndex = state.items.findIndex(item => item.cartItemId === cartItemId);
 
@@ -24,7 +29,7 @@ const useCartStore = create((set, get) => ({
         ...product,
         cartItemId,
         variacoes_selecionadas: variations,
-        observacao: observation,
+        observacao: cleanObs,
         quantity
       };
       return { items: [...state.items, newItem], isOpen: true };
