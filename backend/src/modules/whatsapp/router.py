@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config.database import get_db
 from src.config.settings import get_settings
 from src.models import AdminUser, ConfiguracaoLoja, WhatsAppInstance, WhatsAppSession
+from src.modules.ai.responder import handle_incoming_ai_message
 from src.modules.auth.security import get_current_admin
 from src.modules.orders.events import order_broker
 from src.modules.whatsapp.client import evolution_client
@@ -69,6 +70,7 @@ async def receive_evolution_webhook(
         settings=settings,
         client=evolution_client,
         watchdog_registry=watchdog,
+        ai_responder=handle_incoming_ai_message,
     )
 
 

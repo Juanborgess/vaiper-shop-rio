@@ -201,5 +201,23 @@ class EvolutionClient:
             resp.raise_for_status()
             return resp.json()
 
+    async def download_media_base64(
+        self,
+        instance_name: str,
+        message_payload: dict[str, Any],
+    ) -> tuple[str | None, str]:
+        """Baixa midia (ex.: audio PTT) em base64 da Evolution API v2.3.8."""
+        async with self._http(20.0) as client:
+            resp = await client.post(
+                f"{self.base_url}/chat/getBase64FromMediaMessage/{instance_name}",
+                headers=self.headers,
+                json={"message": message_payload, "convertToMp4": False},
+            )
+            resp.raise_for_status()
+            data = resp.json() if resp.content else {}
+            b64_data = data.get("base64") or (data.get("data") or {}).get("base64")
+            mimetype = data.get("mimetype") or (data.get("data") or {}).get("mimetype") or "audio/ogg"
+            return (str(b64_data) if b64_data else None), str(mimetype)
+
 
 evolution_client = EvolutionClient()

@@ -43,6 +43,14 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
+    AI_MODEL_GROQ: str = "llama-3.3-70b-versatile"
+    AI_MODEL_OPENAI: str = "gpt-4o-mini"
+    AI_MODEL_GEMINI: str = "gemini-2.5-flash-lite"
+    AI_WHISPER_MODEL_GROQ: str = "whisper-large-v3-turbo"
+    AI_WHISPER_MODEL_OPENAI: str = "gpt-4o-mini-transcribe"
+    AI_DEBOUNCE_SECONDS: float = 4.5
+    AI_HISTORY_LIMIT: int = 16
+    STORE_PUBLIC_URL: str = "https://vaipershoprio.com.br"
     WHATSAPP_TEST_ALLOWED_PHONES: str = "5521967122042"
 
     @field_validator("DATABASE_URL", mode="before")

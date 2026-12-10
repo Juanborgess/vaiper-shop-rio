@@ -266,6 +266,7 @@ async def process_evolution_webhook(
                     "text": text,
                     "is_audio": is_audio,
                     "raw_message": parsed["message"],
+                    "raw_event_data": msg_data,
                 },
             )
             results.append({"action": "dispatched_to_ai", "phone": phone, "store": instance.store_slug})
