@@ -721,6 +721,12 @@ async def test_receipt_tuple_unpack_change_for_guard_and_product_lookup():
             assert found_v155 is not None
             assert "V155" in found_v155.nome.upper()
 
+            # 2b. Fuzzy matching de bairro por erro de audio/digitacao ("Peixincha" -> "Pechincha")
+            from src.modules.ai.tools import _find_frete
+            frete_pechincha, _ = await _find_frete(db, "Peixincha")
+            assert frete_pechincha is not None
+            assert "pechincha" in frete_pechincha.bairro.lower()
+
             # 3. Troco menor que o total e bloqueado na preview
             vaiper = (await db.execute(select(WhatsAppInstance).where(WhatsAppInstance.store_slug == "vaiper"))).scalar_one()
             sess = WhatsAppSession(

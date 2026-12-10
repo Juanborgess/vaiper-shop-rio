@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import difflib
 import json
 import logging
 import re
@@ -145,6 +146,13 @@ def _normalize_text(text: str) -> str:
     return re.sub(r"[^a-z0-9\s]", " ", no_accents).strip()
 
 
+def _phonetic_pt(text: str) -> str:
+    """Normalizacao fonetica leve para portugues (ch/x, s/z/ss, qu/k/c, y/i)."""
+    s = _normalize_text(text)
+    s = s.replace("ch", "x").replace("qu", "k").replace("ss", "s").replace("z", "s").replace("y", "i").replace("k", "c")
+    return re.sub(r"\s+", " ", s).strip()
+
+
 _NEIGHBORHOOD_STOPWORDS = {"da", "de", "do", "das", "dos", "e", "em", "na", "no", "rio", "janeiro", "rj", "zona"}
 _NEIGHBORHOOD_ALIASES: dict[str, tuple[str, ...]] = {
     "copacabana": ("copa", "copacabana"),
@@ -187,7 +195,22 @@ def _neighborhood_mentioned_by_customer(ctx: AgentToolContext, neighborhood: str
     tokens = [tok for tok in norm_neigh.split() if len(tok) >= 3 and tok not in _NEIGHBORHOOD_STOPWORDS]
     if not tokens:
         return False
-    return any(re.search(rf"\b{re.escape(tok)}\b", combined) for tok in tokens)
+    if any(re.search(rf"\b{re.escape(tok)}\b", combined) for tok in tokens):
+        return True
+
+    # Aceita aproximacao fonetica/digitacao (ex: audio transcreveu "peixincha" para "pechincha")
+    user_words = [w for w in combined.split() if len(w) >= 4]
+    for tok in tokens:
+        if len(tok) < 4:
+            continue
+        p_tok = _phonetic_pt(tok)
+        for w in user_words:
+            if max(
+                difflib.SequenceMatcher(None, tok, w).ratio(),
+                difflib.SequenceMatcher(None, p_tok, _phonetic_pt(w)).ratio(),
+            ) >= 0.76:
+                return True
+    return False
 
 
 async def _find_related_product_description(db: AsyncSession, product: Produto) -> str | None:
@@ -252,6 +275,10 @@ async def _find_product_by_id_or_name(db: AsyncSession, product_ref: str) -> Pro
 
 async def _find_frete(db: AsyncSession, neighborhood: str) -> tuple[TaxaFrete | None, list[str]]:
     clean = (neighborhood or "").strip()
+    if not clean:
+        sample = (await db.execute(select(TaxaFrete.bairro).order_by(TaxaFrete.bairro.asc()).limit(12))).scalars().all()
+        return None, list(sample)
+
     exact = (
         await db.execute(select(TaxaFrete).where(func.lower(TaxaFrete.bairro) == clean.lower()))
     ).scalar_one_or_none()
@@ -272,8 +299,43 @@ async def _find_frete(db: AsyncSession, neighborhood: str) -> tuple[TaxaFrete | 
     if partial:
         return None, [row.bairro for row in partial]
 
-    sample = (await db.execute(select(TaxaFrete.bairro).order_by(TaxaFrete.bairro.asc()).limit(12))).scalars().all()
-    return None, list(sample)
+    # Fuzzy matching fonetico/ortografico contra TODOS os bairros reais da tabela (ex: "Peixincha" -> "Pechincha")
+    all_rows = (await db.execute(select(TaxaFrete).order_by(TaxaFrete.bairro.asc()))).scalars().all()
+    norm_input = _normalize_text(clean)
+    phon_input = _phonetic_pt(clean)
+    scored: list[tuple[float, TaxaFrete]] = []
+    for row in all_rows:
+        norm_row = _normalize_text(row.bairro)
+        if not norm_row:
+            continue
+        if norm_row == norm_input:
+            return row, []
+        phon_row = _phonetic_pt(row.bairro)
+        ratio = max(
+            difflib.SequenceMatcher(None, norm_input, norm_row).ratio(),
+            difflib.SequenceMatcher(None, phon_input, phon_row).ratio(),
+        )
+        # Bonus se a primeira palavra principal bater muito bem (ex: "freguezia" vs "freguesia jacarepagua")
+        first_row = norm_row.split()[0]
+        if len(norm_input) >= 4 and len(first_row) >= 4:
+            ratio = max(
+                ratio,
+                difflib.SequenceMatcher(None, norm_input, first_row).ratio(),
+                difflib.SequenceMatcher(None, phon_input, _phonetic_pt(first_row)).ratio(),
+            )
+        scored.append((ratio, row))
+
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    if scored and scored[0][0] >= 0.78:
+        # Resolve automaticamente quando ha match fonetico claro e sem empate
+        if len(scored) == 1 or (scored[0][0] - scored[1][0]) >= 0.06:
+            return scored[0][1], []
+
+    close_suggestions = [row.bairro for ratio, row in scored[:5] if ratio >= 0.55]
+    if close_suggestions:
+        return None, close_suggestions
+
+    return None, [row.bairro for row in all_rows[:12]]
 
 
 async def _compute_preview(
