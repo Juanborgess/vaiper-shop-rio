@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     AI_WHISPER_MODEL_OPENAI: str = "gpt-4o-mini-transcribe"
     TAVILY_API_KEY: str = ""
     AI_DEBOUNCE_SECONDS: float = 2.2
-    AI_HISTORY_LIMIT: int = 12
+    AI_HISTORY_LIMIT: int = 30
     STORE_PUBLIC_URL: str = "https://vaipershoprio.com.br"
     WHATSAPP_TEST_ALLOWED_PHONES: str = "5521967122042"
 

@@ -1035,8 +1035,9 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
             coroutine=create_confirmed_order,
             name="create_confirmed_order",
             description=(
-                "Grava o pedido confirmado no banco da loja. So chame com client_confirmed=True depois que o cliente "
-                "confirmar explicitamente o resumo final."
+                "Grava o pedido confirmado no banco da loja e gera o numero #codigo_pedido. "
+                "Chame IMEDIATAMENTE com client_confirmed=True assim que o cliente responder 'Sim' ou confirmar o resumo "
+                "(inclusive para pagamento PIX — NAO espere comprovante antes de criar o pedido)."
             ),
             args_schema=ConfirmOrderArgs,
         ),
