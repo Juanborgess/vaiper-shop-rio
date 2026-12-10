@@ -72,28 +72,64 @@ async def _default_vision_caller(
     *,
     settings: Settings | None = None,
 ) -> dict[str, Any]:
-    """Chama endpoint de visao compativel com OpenAI (Groq Llama-4 Vision ou OpenAI GPT-4o-mini)."""
+    """Chama endpoint de visao: OpenAI GPT-4o-mini (producao), Gemini Vision (gratuito) ou Groq."""
     cfg = settings or get_settings()
     provider = (cfg.AI_PROVIDER or "groq").strip().lower()
-
-    if provider == "openai" and cfg.OPENAI_API_KEY:
-        endpoint = "https://api.openai.com/v1/chat/completions"
-        api_key = cfg.OPENAI_API_KEY
-        model = cfg.AI_MODEL_OPENAI
-    elif cfg.GROQ_API_KEY:
-        endpoint = "https://api.groq.com/openai/v1/chat/completions"
-        api_key = cfg.GROQ_API_KEY
-        model = cfg.AI_VISION_MODEL_GROQ
-    elif cfg.OPENAI_API_KEY:
-        endpoint = "https://api.openai.com/v1/chat/completions"
-        api_key = cfg.OPENAI_API_KEY
-        model = cfg.AI_MODEL_OPENAI
-    else:
-        raise RuntimeError("Nenhuma chave de API (GROQ_API_KEY ou OPENAI_API_KEY) configurada para visao.")
-
     clean_b64 = image_b64.split(",", 1)[-1].strip()
-    data_url = f"data:{mime_type or 'image/jpeg'};base64,{clean_b64}"
+    clean_mime = mime_type or "image/jpeg"
 
+    # 1. OpenAI Vision (prioritario quando AI_PROVIDER=openai ou chave OpenAI configurada)
+    if (provider == "openai" and cfg.OPENAI_API_KEY) or (not cfg.GEMINI_API_KEY and cfg.OPENAI_API_KEY):
+        endpoint = "https://api.openai.com/v1/chat/completions"
+        api_key = cfg.OPENAI_API_KEY
+        model = cfg.AI_MODEL_OPENAI
+        return await _call_openai_compat_vision(endpoint, api_key, model, clean_b64, clean_mime, prompt)
+
+    # 2. Google Gemini Vision (free tier com visao nativa)
+    if cfg.GEMINI_API_KEY:
+        model = cfg.AI_MODEL_GEMINI or "gemini-2.5-flash-lite"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": prompt},
+                        {"inline_data": {"mime_type": clean_mime, "data": clean_b64}},
+                    ]
+                }
+            ],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 450},
+        }
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.post(url, params={"key": cfg.GEMINI_API_KEY}, json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+        candidates = data.get("candidates") or []
+        content = ""
+        if candidates and isinstance(candidates[0], dict):
+            parts = ((candidates[0].get("content") or {}).get("parts")) or []
+            content = "\n".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
+        return _parse_json_object(content)
+
+    # 3. Fallback Groq (caso a conta tenha modelo de visao habilitado)
+    if cfg.GROQ_API_KEY:
+        endpoint = "https://api.groq.com/openai/v1/chat/completions"
+        return await _call_openai_compat_vision(
+            endpoint, cfg.GROQ_API_KEY, cfg.AI_VISION_MODEL_GROQ, clean_b64, clean_mime, prompt
+        )
+
+    raise RuntimeError("Nenhuma chave de API com visao (OPENAI_API_KEY, GEMINI_API_KEY ou GROQ_API_KEY) configurada.")
+
+
+async def _call_openai_compat_vision(
+    endpoint: str,
+    api_key: str,
+    model: str,
+    clean_b64: str,
+    clean_mime: str,
+    prompt: str,
+) -> dict[str, Any]:
+    data_url = f"data:{clean_mime};base64,{clean_b64}"
     payload = {
         "model": model,
         "temperature": 0.0,
