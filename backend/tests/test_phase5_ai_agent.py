@@ -757,5 +757,11 @@ async def test_receipt_tuple_unpack_change_for_guard_and_product_lookup():
     finally:
         await _cleanup_orders_and_sessions([], [test_phone])
 
-    # 4. Sanitizacao remove [No further response], **negrito** e espaco colado
+    # 4. Sanitizacao remove [No further response], **negrito**, espaco colado e loops de repeticao
     assert _sanitize_whatsapp_reply("Resumo **Total:** R$ 370?E agora[No further response]") == "Resumo *Total:* R$ 370? E agora"
+    assert (
+        _sanitize_whatsapp_reply(
+            "Qual bairro de entrega, por favor? Qual o bairro de entrega? Qual o bairro de entrega? Qual o bairro de entrega?"
+        )
+        == "Qual bairro de entrega, por favor?"
+    )

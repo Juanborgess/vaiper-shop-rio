@@ -144,11 +144,63 @@ def _history_to_langchain_messages(
     return messages
 
 
+def _sentence_signature(sentence: str) -> set[str]:
+    low = re.sub(r"[^a-z0-9\s]", " ", (sentence or "").lower())
+    stop = {"o", "a", "os", "as", "de", "do", "da", "por", "favor", "me", "diz", "fala", "e", "pra", "para"}
+    return {tok for tok in low.split() if len(tok) >= 2 and tok not in stop}
+
+
+def _dedupe_repeated_sentences(text: str) -> str:
+    """Elimina loops de repeticao de frases tipicos de LLMs open-weights em respostas curtas."""
+    out_lines: list[str] = []
+    prev_line_norm = ""
+    for raw_line in (text or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            out_lines.append("")
+            prev_line_norm = ""
+            continue
+        if line.startswith(("-", "•", "*")):
+            norm_l = line.lower()
+            if norm_l == prev_line_norm:
+                continue
+            prev_line_norm = norm_l
+            out_lines.append(line)
+            continue
+
+        parts = re.split(r"(?<=[?!.])\s+", line)
+        kept: list[str] = []
+        kept_sigs: list[set[str]] = []
+        for part in parts:
+            p = part.strip()
+            if not p:
+                continue
+            sig = _sentence_signature(p)
+            is_dup = False
+            if sig:
+                for prev_sig in kept_sigs[-2:]:
+                    union = sig | prev_sig
+                    if union and (len(sig & prev_sig) / len(union)) >= 0.75:
+                        is_dup = True
+                        break
+            elif kept and p.lower() == kept[-1].lower():
+                is_dup = True
+            if not is_dup:
+                kept.append(p)
+                kept_sigs.append(sig)
+        joined = " ".join(kept).strip()
+        if joined and joined.lower() != prev_line_norm:
+            out_lines.append(joined)
+            prev_line_norm = joined.lower()
+    return "\n".join(out_lines).strip()
+
+
 def _sanitize_whatsapp_reply(text: str) -> str:
-    """Remove artefatos internos de LLM (ex: [No further response]) e converte **negrito** para *negrito* do WhatsApp."""
+    """Remove artefatos internos de LLM (ex: [No further response]), loops de repeticao e converte **negrito**."""
     cleaned = re.sub(r"\[No further response\]", "", text or "", flags=re.IGNORECASE)
     cleaned = re.sub(r"\*\*(.+?)\*\*", r"*\1*", cleaned)
     cleaned = re.sub(r"([?!.])([A-ZÀ-Ú])", r"\1 \2", cleaned)
+    cleaned = _dedupe_repeated_sentences(cleaned)
     return cleaned.strip()
 
 
