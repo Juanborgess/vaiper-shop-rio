@@ -526,9 +526,13 @@ def _format_stig_team_notification(pedido: Pedido, items_summary: list[dict[str,
     return "\n".join(lines)
 
 
-def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
-    """Cria a suite completa de tools Pydantic V2 vinculadas a instancia e sessao atual."""
+def build_agent_tools(ctx: AgentToolContext, *, include_order_creation: bool = False) -> list[StructuredTool]:
+    """Cria a suite de tools Pydantic V2 vinculadas a instancia e sessao atual."""
     cfg_settings = ctx.settings or get_settings()
+    base_store_url = (
+        (ctx.instance.store_url or "").strip().rstrip("/")
+        or (cfg_settings.STORE_PUBLIC_URL.rstrip("/") if ctx.instance.store_slug == "vaiper" else "")
+    )
 
     async def get_live_catalog(query: str = "") -> str:
         stmt = select(Produto).where(Produto.ativo.is_(True))
@@ -587,6 +591,7 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
         return _serialize_json(
             {
                 "loja": ctx.instance.display_name,
+                "store_url": base_store_url or None,
                 "loja_aberta_agora": is_instance_store_open(ctx.instance),
                 "pedido_minimo": float(store_cfg.pedido_minimo or 0) if store_cfg else 0.0,
                 "total_encontrado": len(items_out),
@@ -637,6 +642,12 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
             if related_desc:
                 desc_effective = related_desc
 
+        checkout_url = (
+            f"{base_store_url}/produto/{product.id}"
+            if (ctx.instance.store_slug == "vaiper" and base_store_url)
+            else (base_store_url or None)
+        )
+
         return _serialize_json(
             {
                 "found": True,
@@ -647,6 +658,7 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
                 "preco": preco_atual,
                 "descricao": desc_effective,
                 "especificacoes": product.especificacoes or {},
+                "checkout_url": checkout_url,
                 "variacoes": active_groups,
             }
         )
@@ -1024,25 +1036,27 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
             }
         )
 
-    return [
+    tools_list: list[StructuredTool] = [
         StructuredTool.from_function(
             coroutine=get_live_catalog,
             name="get_live_catalog",
-            description="Busca produtos ativos, categorias, puffs e precos reais no banco PostgreSQL da loja.",
+            description="Busca produtos ativos, categorias, puffs, precos reais e o link da loja no banco PostgreSQL.",
             args_schema=CatalogQueryArgs,
         ),
         StructuredTool.from_function(
             coroutine=get_product_details_and_flavors,
             name="get_product_details_and_flavors",
-            description="Consulta descricao, especificacoes, preco e APENAS sabores/variacoes ativos de um produto pelo UUID ou nome.",
+            description=(
+                "Consulta descricao, especificacoes, preco, link direto do produto (`checkout_url`) e APENAS "
+                "sabores/variacoes ativos pelo UUID ou nome."
+            ),
             args_schema=ProductDetailsArgs,
         ),
         StructuredTool.from_function(
             coroutine=check_delivery_fee,
             name="check_delivery_fee",
             description=(
-                "Consulta APENAS o valor do frete de um bairro que o cliente ja informou. "
-                "Use quando o cliente perguntar o valor da entrega sem ainda fechar o pedido."
+                "Consulta o valor exato do frete de um bairro que o cliente informou na conversa."
             ),
             args_schema=DeliveryFeeArgs,
         ),
@@ -1056,28 +1070,9 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
             args_schema=WebSpecsArgs,
         ),
         StructuredTool.from_function(
-            coroutine=calculate_order_preview,
-            name="calculate_order_preview",
-            description=(
-                "Valida sabores ativos, pedido minimo, desconto de cupom e frete exato do bairro no servidor "
-                "antes de apresentar o resumo final ao cliente."
-            ),
-            args_schema=OrderPreviewArgs,
-        ),
-        StructuredTool.from_function(
-            coroutine=create_confirmed_order,
-            name="create_confirmed_order",
-            description=(
-                "Grava o pedido confirmado no banco da loja e gera o numero #codigo_pedido. "
-                "Chame IMEDIATAMENTE com client_confirmed=True assim que o cliente responder 'Sim' ou confirmar o resumo "
-                "(inclusive para pagamento PIX — NAO espere comprovante antes de criar o pedido)."
-            ),
-            args_schema=ConfirmOrderArgs,
-        ),
-        StructuredTool.from_function(
             coroutine=check_order_status,
             name="check_order_status",
-            description="Consulta o status atual de um pedido pelo codigo ou pelo telefone do cliente.",
+            description="Consulta o status atual de um pedido feito no site pelo codigo ou pelo telefone do cliente.",
             args_schema=OrderStatusArgs,
         ),
         StructuredTool.from_function(
@@ -1096,3 +1091,21 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
             args_schema=HandoffArgs,
         ),
     ]
+    if include_order_creation:
+        tools_list.extend(
+            [
+                StructuredTool.from_function(
+                    coroutine=calculate_order_preview,
+                    name="calculate_order_preview",
+                    description="Calcula preview de pedido no servidor.",
+                    args_schema=OrderPreviewArgs,
+                ),
+                StructuredTool.from_function(
+                    coroutine=create_confirmed_order,
+                    name="create_confirmed_order",
+                    description="Grava pedido confirmado no banco da loja.",
+                    args_schema=ConfirmOrderArgs,
+                ),
+            ]
+        )
+    return tools_list

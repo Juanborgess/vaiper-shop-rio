@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 import uuid
@@ -308,21 +308,56 @@ async def delete_admin_order(
 @router.get("/api/admin/analytics/summary")
 async def get_admin_analytics_summary(
     period: str = Query(default="7"),
+    start_date: str | None = Query(default=None),
+    end_date: str | None = Query(default=None),
     loja_codigo: str = Query(default="vaiper"),
     db: AsyncSession = Depends(get_db),
     _admin: AdminUser = Depends(get_current_admin),
 ) -> dict:
     now_sp = datetime.now(SAO_PAULO_TZ)
-    start_date = now_sp.replace(hour=0, minute=0, second=0, microsecond=0)
-    if period == "7":
-        start_date = start_date - timedelta(days=7)
-    elif period == "30":
-        start_date = start_date - timedelta(days=30)
+    today_sp = now_sp.date()
+
+    if start_date or end_date:
+        try:
+            d_end = date.fromisoformat(end_date) if end_date else today_sp
+            d_start = date.fromisoformat(start_date) if start_date else d_end
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Datas invalidas. Use YYYY-MM-DD.") from exc
+        if d_start > d_end:
+            d_start, d_end = d_end, d_start
+        dt_start = datetime.combine(d_start, time.min, tzinfo=SAO_PAULO_TZ)
+        dt_end = datetime.combine(d_end, time.max, tzinfo=SAO_PAULO_TZ)
+    else:
+        if period == "hoje":
+            d_start = today_sp
+            d_end = today_sp
+        elif period == "ontem":
+            d_start = today_sp - timedelta(days=1)
+            d_end = d_start
+        elif period == "mes":
+            d_start = today_sp.replace(day=1)
+            d_end = today_sp
+        elif period == "mes_passado":
+            first_this = today_sp.replace(day=1)
+            d_end = first_this - timedelta(days=1)
+            d_start = d_end.replace(day=1)
+        elif period == "tudo":
+            d_start = date(2024, 1, 1)
+            d_end = today_sp
+        else:
+            days = int(period) if period.isdigit() else 7
+            d_end = today_sp
+            d_start = today_sp - timedelta(days=max(0, days - 1))
+        dt_start = datetime.combine(d_start, time.min, tzinfo=SAO_PAULO_TZ)
+        dt_end = datetime.combine(d_end, time.max, tzinfo=SAO_PAULO_TZ)
+
+    span_days = (d_end - d_start).days + 1
+    granularity = "hour" if span_days == 1 else ("month" if span_days > 65 else "day")
 
     stmt = (
         select(Pedido)
         .options(selectinload(Pedido.itens).selectinload(ItemPedido.produto))
-        .where(Pedido.created_at >= start_date)
+        .where(Pedido.created_at >= dt_start, Pedido.created_at <= dt_end)
     )
     if loja_codigo != "all":
         stmt = stmt.where(Pedido.loja_codigo == loja_codigo)
@@ -339,18 +374,19 @@ async def get_admin_analytics_summary(
     agend_valor = Decimal("0.00")
 
     chart_map: dict[str, dict] = {}
-    if period != "hoje":
-        days = int(period) if period.isdigit() else 7
-        for i in range(days - 1, -1, -1):
-            d = now_sp - timedelta(days=i)
-            key = d.strftime("%d/%m")
-            chart_map[key] = {"name": key, "faturamento": 0.0}
-    else:
+    if granularity == "hour":
         for h in range(24):
             key = f"{h:02d}:00"
-            chart_map[key] = {"name": key, "faturamento": 0.0}
+            chart_map[key] = {"name": key, "faturamento": 0.0, "pedidos": 0}
+    elif granularity == "day":
+        for offset in range(span_days):
+            d = d_start + timedelta(days=offset)
+            key = d.strftime("%d/%m")
+            chart_map[key] = {"name": key, "faturamento": 0.0, "pedidos": 0}
 
     product_map: dict[str, dict] = {}
+    neighborhood_map: dict[str, dict] = {}
+    payment_totals = {"PIX": 0.0, "CREDITO": 0.0, "DEBITO": 0.0, "DINHEIRO": 0.0, "OUTROS": 0.0}
 
     for p in pedidos:
         valor = Decimal(p.total or 0)
@@ -369,13 +405,36 @@ async def get_admin_analytics_summary(
             agend_qtd += 1
             agend_valor += valor
 
+        pm_raw = (p.metodo_pagamento or "").upper()
+        if "PIX" in pm_raw:
+            payment_totals["PIX"] = round(payment_totals["PIX"] + float(valor), 2)
+        elif "CRED" in pm_raw or "CRÉD" in pm_raw:
+            payment_totals["CREDITO"] = round(payment_totals["CREDITO"] + float(valor), 2)
+        elif "DEB" in pm_raw or "DÉB" in pm_raw:
+            payment_totals["DEBITO"] = round(payment_totals["DEBITO"] + float(valor), 2)
+        elif "DIN" in pm_raw:
+            payment_totals["DINHEIRO"] = round(payment_totals["DINHEIRO"] + float(valor), 2)
+        else:
+            payment_totals["OUTROS"] = round(payment_totals["OUTROS"] + float(valor), 2)
+
+        bairro_name = (p.bairro or "Nao informado").strip()
+        if bairro_name not in neighborhood_map:
+            neighborhood_map[bairro_name] = {"name": bairro_name, "pedidos": 0, "valor": 0.0}
+        neighborhood_map[bairro_name]["pedidos"] += 1
+        neighborhood_map[bairro_name]["valor"] = round(neighborhood_map[bairro_name]["valor"] + float(valor), 2)
+
         if p.created_at:
             dt_sp = p.created_at.astimezone(SAO_PAULO_TZ)
-            c_key = dt_sp.strftime("%H:00") if period == "hoje" else dt_sp.strftime("%d/%m")
-            if c_key in chart_map:
-                chart_map[c_key]["faturamento"] += float(valor)
-            elif period != "hoje":
-                chart_map[c_key] = {"name": c_key, "faturamento": float(valor)}
+            if granularity == "hour":
+                c_key = dt_sp.strftime("%H:00")
+            elif granularity == "month":
+                c_key = dt_sp.strftime("%m/%Y")
+            else:
+                c_key = dt_sp.strftime("%d/%m")
+            if c_key not in chart_map:
+                chart_map[c_key] = {"name": c_key, "faturamento": 0.0, "pedidos": 0}
+            chart_map[c_key]["faturamento"] = round(chart_map[c_key]["faturamento"] + float(valor), 2)
+            chart_map[c_key]["pedidos"] += 1
 
         for item in p.itens or []:
             pid = str(item.produto_id)
@@ -385,8 +444,12 @@ async def get_admin_analytics_summary(
             product_map[pid]["qty"] += int(item.quantidade or 1)
 
     top_products = sorted(product_map.values(), key=lambda x: x["qty"], reverse=True)[:5]
+    top_neighborhoods = sorted(neighborhood_map.values(), key=lambda x: x["pedidos"], reverse=True)[:5]
+    payment_mix = [{"name": k, "value": v} for k, v in payment_totals.items() if v > 0]
 
     return {
+        "start_date": d_start.isoformat(),
+        "end_date": d_end.isoformat(),
         "faturamento_total": float(fat_total),
         "ticket_medio": float(fat_total / ped_validos) if ped_validos > 0 else 0.0,
         "pedidos_validos": ped_validos,
@@ -398,4 +461,6 @@ async def get_admin_analytics_summary(
         "agendados_valor": float(agend_valor),
         "chartData": list(chart_map.values()),
         "topProducts": top_products,
+        "topNeighborhoods": top_neighborhoods,
+        "paymentMix": payment_mix,
     }

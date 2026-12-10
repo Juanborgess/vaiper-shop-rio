@@ -25,6 +25,7 @@ class WhatsAppInstanceOut(BaseModel):
     bot_start_time: time
     bot_end_time: time
     pix_key: str | None = None
+    store_url: str | None = None
     system_prompt: str
     tone_style: str
     offline_message: str
@@ -55,6 +56,7 @@ class WhatsAppInstanceUpdate(BaseModel):
     bot_start_time: time | None = None
     bot_end_time: time | None = None
     pix_key: str | None = None
+    store_url: str | None = None
     system_prompt: str | None = None
     tone_style: ToneStyle | None = None
     offline_message: str | None = None

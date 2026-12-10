@@ -11,6 +11,7 @@ from src.models.legacy import (
     Promocao,
     TaxaFrete,
 )
+from src.models.finance import CaixaDiario, DespesaFinanceira, MovimentacaoCaixa
 from src.models.whatsapp import AdminUser, WhatsAppInstance, WhatsAppSession
 
 __all__ = [
@@ -28,4 +29,7 @@ __all__ = [
     "AdminUser",
     "WhatsAppInstance",
     "WhatsAppSession",
+    "CaixaDiario",
+    "MovimentacaoCaixa",
+    "DespesaFinanceira",
 ]

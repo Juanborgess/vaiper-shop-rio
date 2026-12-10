@@ -25,6 +25,7 @@ import Schedule from './pages/admin/Schedule';
 import WhatsAppBot from './pages/admin/WhatsAppBot';
 import Conversations from './pages/admin/Conversations';
 import AISimulator from './pages/admin/AISimulator';
+import Finance from './pages/admin/Finance';
 
 function App() {
   return (
@@ -76,6 +77,7 @@ function App() {
             <Route path="whatsapp" element={<WhatsAppBot />} />
             <Route path="conversas" element={<Conversations />} />
             <Route path="simulador-ia" element={<AISimulator />} />
+            <Route path="financeiro" element={<Finance />} />
           </Route>
         </Route>
       </Routes>

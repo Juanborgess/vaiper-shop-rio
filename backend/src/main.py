@@ -17,6 +17,7 @@ from src.modules.auth.router import router as auth_router
 from src.modules.catalog.router import router as catalog_router
 from src.modules.coupons.router import router as coupons_router
 from src.modules.customers.router import router as customers_router
+from src.modules.finance.router import router as finance_router
 from src.modules.media.router import router as media_router
 from src.modules.motoboys.router import router as motoboys_router
 from src.modules.orders.router import router as orders_router
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     application.include_router(orders_router)
     application.include_router(media_router)
     application.include_router(whatsapp_router)
+    application.include_router(finance_router)
 
     @application.get("/api/health", response_model=HealthResponse, tags=["Health"])
     async def health_check() -> JSONResponse:

@@ -94,6 +94,7 @@ const WhatsAppBot = () => {
       bot_start_time: toTimeInput(inst.bot_start_time, '23:00'),
       bot_end_time: toTimeInput(inst.bot_end_time, '11:00'),
       pix_key: inst.pix_key || '',
+      store_url: inst.store_url || (inst.store_slug === 'vaiper' ? 'https://vaipershoprio.com.br' : ''),
       handoff_phone: inst.handoff_phone || '',
       tone_style: inst.tone_style || 'CARIOCA_AGIL',
       order_routing_mode: inst.order_routing_mode || 'MAIN_PANEL',
@@ -663,6 +664,19 @@ const WhatsAppBot = () => {
                         onChange={(e) => setForm({ ...form, handoff_phone: e.target.value })}
                         placeholder="Ex: 5521999999999"
                         className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon [color-scheme:dark]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs uppercase font-bold text-neutral-400 block mb-1.5">
+                        Link Oficial do Site (enviado pelo robô para o cliente fechar pedido)
+                      </label>
+                      <input
+                        type="url"
+                        value={form.store_url || ''}
+                        onChange={(e) => setForm({ ...form, store_url: e.target.value })}
+                        placeholder={currentInstance.store_slug === 'vaiper' ? 'https://vaipershoprio.com.br' : 'https://site-da-stig-vape.com.br'}
+                        className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon"
                       />
                     </div>
 

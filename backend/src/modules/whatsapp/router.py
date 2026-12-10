@@ -554,6 +554,7 @@ async def simulate_ai_conversation(
         bot_start_time=inst.bot_start_time,
         bot_end_time=inst.bot_end_time,
         pix_key=inst.pix_key,
+        store_url=inst.store_url,
         system_prompt=(
             payload.custom_prompt_override if payload.custom_prompt_override is not None else inst.system_prompt
         ),

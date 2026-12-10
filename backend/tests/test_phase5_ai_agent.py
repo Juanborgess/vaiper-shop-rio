@@ -235,7 +235,9 @@ async def test_langgraph_full_sale_vaiper_and_stig_isolation_and_scheduled():
                 ]
             )
 
-            final_reply = await run_sales_agent(ctx_vaiper, chat_model=scripted_llm, settings=settings)
+            final_reply = await run_sales_agent(
+                ctx_vaiper, chat_model=scripted_llm, settings=settings, include_order_creation=True
+            )
             assert "Pedido confirmado" in final_reply
 
             vaiper_order = (
@@ -277,7 +279,7 @@ async def test_langgraph_full_sale_vaiper_and_stig_isolation_and_scheduled():
                 client=fake_evo,
                 settings=settings,
             )
-            tools_stig = {t.name: t for t in build_agent_tools(ctx_stig)}
+            tools_stig = {t.name: t for t in build_agent_tools(ctx_stig, include_order_creation=True)}
             res_raw = await tools_stig["create_confirmed_order"].ainvoke(
                 {
                     "customer_name": "Cliente Stig IA",
@@ -356,7 +358,7 @@ async def test_objections_web_specs_cache_and_anti_cancel_handoff():
                 settings=settings,
                 web_fetcher=fake_web_fetcher,
             )
-            tools = {t.name: t for t in build_agent_tools(ctx)}
+            tools = {t.name: t for t in build_agent_tools(ctx, include_order_creation=True)}
 
             # 1. Pesquisa web de especificacoes tecnicas remove preco e usa cache na 2a chamada
             unique_proto = f"Ignite V999 Proto {uuid.uuid4().hex[:6]}"
@@ -512,7 +514,7 @@ async def test_neighborhood_guard_delivery_fee_and_no_premature_pix():
                 client=fake_evo,
                 settings=settings,
             )
-            tools = {t.name: t for t in build_agent_tools(ctx)}
+            tools = {t.name: t for t in build_agent_tools(ctx, include_order_creation=True)}
 
             # 1. Tentar chamar preview com Copacabana (nao dito pelo cliente) -> BLOQUEADO!
             blocked_prev = json.loads(
@@ -738,7 +740,7 @@ async def test_receipt_tuple_unpack_change_for_guard_and_product_lookup():
             db.add(sess)
             await db.flush()
             ctx = AgentToolContext(db=db, instance=vaiper, session=sess, customer_phone=test_phone, client=fake_evo)
-            tools = {t.name: t for t in build_agent_tools(ctx)}
+            tools = {t.name: t for t in build_agent_tools(ctx, include_order_creation=True)}
 
             grp = (found_v155.variacoes or [])[0]
             opt = next(o for o in grp["opcoes"] if o.get("ativo", True))
