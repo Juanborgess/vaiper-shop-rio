@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+from datetime import datetime
 import json
 import logging
 import re
 from typing import Any, Awaitable, Callable
+from zoneinfo import ZoneInfo
 import httpx
 from src.config.settings import Settings, get_settings
 from src.modules.whatsapp.client import EvolutionClient, evolution_client
 
 logger = logging.getLogger(__name__)
+SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 
 VisionCaller = Callable[[str, str, str], Awaitable[dict[str, Any]]]
 
@@ -161,11 +164,25 @@ async def _call_openai_compat_vision(
     return _parse_json_object(content)
 
 
+def _parse_br_date(date_str: str | None) -> datetime | None:
+    if not date_str:
+        return None
+    m = re.search(r"(\d{2})/(\d{2})/(\d{4})", date_str)
+    if not m:
+        return None
+    try:
+        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return datetime(year, month, day, tzinfo=SAO_PAULO_TZ)
+    except ValueError:
+        return None
+
+
 def evaluate_pix_receipt_data(
     extracted: dict[str, Any],
     *,
     expected_amount: float | None = None,
     expected_pix_key: str | None = None,
+    expected_store_name: str | None = None,
 ) -> dict[str, Any]:
     """Aplica regras deterministicas de seguranca sobre a leitura de visao do comprovante PIX."""
     if not extracted:
@@ -264,6 +281,59 @@ def evaluate_pix_receipt_data(
                 ),
             }
 
+    # Verifica comprovante com data antiga (> 2 dias) ou data futura (agendado disfarcado)
+    parsed_dt = _parse_br_date(tx_date)
+    if parsed_dt is not None:
+        today_sp = datetime.now(SAO_PAULO_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+        delta_days = (today_sp - parsed_dt).days
+        if delta_days < 0:
+            return {
+                "verdict": "REJEITADO_AGENDADO",
+                "is_pix_receipt": True,
+                "is_scheduled": True,
+                "amount": amount,
+                "recipient": recipient,
+                "transaction_date": tx_date,
+                "reason": f"Comprovante com data futura ({tx_date}).",
+                "summary_for_agent": (
+                    f"[Comprovante PIX analisado: VEREDITO=REJEITADO_AGENDADO. "
+                    f"A data do comprovante ({tx_date}) e futura. Recuse educadamente e NAO confirme pagamento.]"
+                ),
+            }
+        if delta_days > 2:
+            return {
+                "verdict": "COMPROVANTE_ANTIGO",
+                "is_pix_receipt": True,
+                "amount": amount,
+                "recipient": recipient,
+                "transaction_date": tx_date,
+                "reason": f"Comprovante antigo ({tx_date}, ha {delta_days} dias).",
+                "summary_for_agent": (
+                    f"[Comprovante PIX analisado: VEREDITO=COMPROVANTE_ANTIGO. "
+                    f"Este comprovante e antigo (data: {tx_date}, destinatario: {recipient or 'nao informado'}, valor: R$ {amount or 0:.2f}). "
+                    "Recuse educadamente e peca o comprovante do PIX feito hoje para a loja.]"
+                ),
+            }
+
+    # Alerta se o destinatario for claramente outra empresa (ex: Academia, Escola, Mercado, etc.)
+    if recipient and expected_store_name:
+        rec_low = recipient.lower()
+        store_tokens = [t for t in re.sub(r"[^a-z0-9\s]", " ", expected_store_name.lower()).split() if len(t) >= 4]
+        other_biz_markers = ("academia", "escola", "colegio", "mercado", "supermercado", "farmacia", "drogaria", "clinica", "igreja", "prefeitura", "uber", "ifood", "netflix", "spotify")
+        if any(m in rec_low for m in other_biz_markers) and not any(t in rec_low for t in store_tokens):
+            return {
+                "verdict": "DESTINATARIO_DIVERGENTE",
+                "is_pix_receipt": True,
+                "amount": amount,
+                "recipient": recipient,
+                "reason": f"Destinatario '{recipient}' nao corresponde a loja {expected_store_name}.",
+                "summary_for_agent": (
+                    f"[Comprovante PIX analisado: VEREDITO=DESTINATARIO_DIVERGENTE. "
+                    f"O destinatario do comprovante e '{recipient}', que nao corresponde a loja {expected_store_name}. "
+                    "Recuse educadamente e NAO confirme pagamento.]"
+                ),
+            }
+
     if flags:
         return {
             "verdict": "SUSPEITO_CONFERIR",
@@ -299,6 +369,7 @@ async def download_and_analyze_whatsapp_image(
     *,
     expected_amount: float | None = None,
     expected_pix_key: str | None = None,
+    expected_store_name: str | None = None,
     client: EvolutionClient | None = None,
     settings: Settings | None = None,
     vision_caller: VisionCaller | None = None,
@@ -330,7 +401,10 @@ async def download_and_analyze_whatsapp_image(
         }
 
     mime = mime_raw.split(";")[0].strip().lower()
-    if not mime.startswith("image/"):
+    raw_msg = (raw_event_data.get("message") or {}) if isinstance(raw_event_data, dict) else {}
+    if isinstance(raw_msg.get("documentMessage"), dict) or "pdf" in mime:
+        mime = "application/pdf"
+    elif not mime.startswith("image/"):
         mime = "image/jpeg"
     try:
         if vision_caller is not None:
@@ -352,4 +426,5 @@ async def download_and_analyze_whatsapp_image(
         extracted,
         expected_amount=expected_amount,
         expected_pix_key=expected_pix_key,
+        expected_store_name=expected_store_name,
     )

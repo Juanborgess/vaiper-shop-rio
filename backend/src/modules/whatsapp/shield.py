@@ -146,6 +146,8 @@ def extract_text_and_media(raw_message: dict[str, Any] | None) -> dict[str, Any]
         text_val = msg["extendedTextMessage"].get("text")
     elif isinstance(msg.get("imageMessage"), dict):
         text_val = msg["imageMessage"].get("caption")
+    elif isinstance(msg.get("documentMessage"), dict):
+        text_val = msg["documentMessage"].get("caption")
     elif isinstance(msg.get("videoMessage"), dict):
         text_val = msg["videoMessage"].get("caption")
     elif isinstance(msg.get("buttonsResponseMessage"), dict):
@@ -156,7 +158,10 @@ def extract_text_and_media(raw_message: dict[str, Any] | None) -> dict[str, Any]
         text_val = msg["templateButtonReplyMessage"].get("selectedDisplayText")
 
     is_audio = isinstance(msg.get("audioMessage"), dict)
-    is_image = isinstance(msg.get("imageMessage"), dict)
+    doc_msg = msg.get("documentMessage") if isinstance(msg.get("documentMessage"), dict) else None
+    doc_mime = str((doc_msg or {}).get("mimetype") or "").lower()
+    is_pdf_doc = bool(doc_msg and ("pdf" in doc_mime or str(doc_msg.get("fileName") or "").lower().endswith(".pdf")))
+    is_image = isinstance(msg.get("imageMessage"), dict) or is_pdf_doc
     cleaned_text = text_val.strip() if isinstance(text_val, str) and text_val.strip() else None
 
     return {

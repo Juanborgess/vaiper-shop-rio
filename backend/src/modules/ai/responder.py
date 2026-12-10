@@ -166,6 +166,7 @@ async def _process_batched_turn_locked(
                     item["raw_event_data"],
                     expected_amount=expected_amount,
                     expected_pix_key=expected_pix_key,
+                    expected_store_name=instance.display_name,
                     client=evo,
                     settings=cfg,
                 )
