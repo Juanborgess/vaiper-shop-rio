@@ -41,6 +41,7 @@ def _append_message_history(
     role: str,
     text: str | None,
     is_audio: bool,
+    is_image: bool = False,
     timestamp: datetime,
 ) -> bool:
     """Adiciona mensagem no historico JSONB com idempotencia pelo message_id. Retorna False se duplicada."""
@@ -50,12 +51,14 @@ def _append_message_history(
             if existing.get("message_id") == message_id:
                 return False
 
+    fallback_text = "[audio]" if is_audio else ("[imagem]" if is_image else "")
     history.append(
         {
             "message_id": message_id,
             "role": role,
-            "text": text or ("[audio]" if is_audio else ""),
+            "text": text or fallback_text,
             "is_audio": is_audio,
+            "is_image": is_image,
             "timestamp": timestamp.isoformat(),
         }
     )
@@ -175,6 +178,7 @@ async def process_evolution_webhook(
 
         text = parsed["text"]
         is_audio = parsed["is_audio"]
+        is_image = bool(parsed.get("is_image", False))
 
         # 7. Whitelist local estrita ANTES de criar sessao ou chamar IA
         if not is_phone_allowed_by_whitelist(phone, cfg.allowed_test_phones_list):
@@ -228,6 +232,7 @@ async def process_evolution_webhook(
             role="user",
             text=text,
             is_audio=is_audio,
+            is_image=is_image,
             timestamp=now_sp,
         )
         if not inserted:
@@ -265,6 +270,7 @@ async def process_evolution_webhook(
                     "message_id": message_id,
                     "text": text,
                     "is_audio": is_audio,
+                    "is_image": is_image,
                     "raw_message": parsed["message"],
                     "raw_event_data": msg_data,
                 },

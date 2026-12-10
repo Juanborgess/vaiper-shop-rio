@@ -458,3 +458,224 @@ async def test_objections_web_specs_cache_and_anti_cancel_handoff():
             await db.commit()
     finally:
         await _cleanup_orders_and_sessions(created_order_ids, [test_phone])
+
+
+@pytest.mark.asyncio
+async def test_neighborhood_guard_delivery_fee_and_no_premature_pix():
+    """Garante que o robo NUNCA invente bairro (ex: Copacabana) nem exponha chave PIX antes da hora."""
+    test_phone = "5521998810005"
+    settings = get_settings()
+    fake_evo = FakeEvolutionClient()
+
+    try:
+        async with AsyncSessionLocal() as db:
+            vaiper = (await db.execute(select(WhatsAppInstance).where(WhatsAppInstance.store_slug == "vaiper"))).scalar_one()
+            candidates = (
+                await db.execute(
+                    select(Produto)
+                    .where(Produto.ativo.is_(True), Produto.valor >= Decimal("100.00"))
+                    .order_by(Produto.ordem.asc())
+                )
+            ).scalars().all()
+            prod = None
+            grp_name = None
+            opt = None
+            for cand in candidates:
+                for grp in cand.variacoes or []:
+                    active_opts = [o for o in (grp.get("opcoes") or []) if o.get("ativo", True)]
+                    if active_opts:
+                        prod = cand
+                        grp_name = grp.get("titulo")
+                        opt = active_opts[0]
+                        break
+                if prod is not None:
+                    break
+            assert prod is not None
+
+            sess = WhatsAppSession(
+                instance_id=vaiper.id,
+                customer_phone=test_phone,
+                customer_name="Cliente Real",
+                messages_history=[
+                    {"role": "user", "text": "Strawbery ice", "timestamp": "2026-12-10T13:22:00-03:00"},
+                    {"role": "user", "text": "1", "timestamp": "2026-12-10T13:22:10-03:00"},
+                ],
+            )
+            db.add(sess)
+            await db.flush()
+
+            ctx = AgentToolContext(
+                db=db,
+                instance=vaiper,
+                session=sess,
+                customer_phone=test_phone,
+                client=fake_evo,
+                settings=settings,
+            )
+            tools = {t.name: t for t in build_agent_tools(ctx)}
+
+            # 1. Tentar chamar preview com Copacabana (nao dito pelo cliente) -> BLOQUEADO!
+            blocked_prev = json.loads(
+                await tools["calculate_order_preview"].ainvoke(
+                    {
+                        "items": [
+                            {
+                                "produto_id": str(prod.id),
+                                "quantidade": 1,
+                                "variacoes": (
+                                    [{"grupo_nome": grp_name, "opcoes": [{"id": opt.get("id"), "nome": opt.get("nome"), "quantidade": 1}]}]
+                                    if grp_name and opt
+                                    else []
+                                ),
+                            }
+                        ],
+                        "neighborhood": "Copacabana",
+                    }
+                )
+            )
+            assert blocked_prev["ok"] is False
+            assert blocked_prev["blocked_unmentioned_neighborhood"] is True
+
+            # 2. Cliente pergunta o frete de Niteroi -> check_delivery_fee responde limpo
+            sess.messages_history = list(sess.messages_history) + [
+                {"role": "user", "text": "Qual frete pra Niteroi?", "timestamp": "2026-12-10T13:25:00-03:00"}
+            ]
+            fee_res = json.loads(await tools["check_delivery_fee"].ainvoke({"neighborhood": "Niterói"}))
+            assert fee_res["found"] is True
+            assert fee_res["taxa_entrega"] == 70.0
+
+            # 3. Agora preview com Niteroi passa e NAO expoe chave_pix prematuramente
+            ok_prev = json.loads(
+                await tools["calculate_order_preview"].ainvoke(
+                    {
+                        "items": [
+                            {
+                                "produto_id": str(prod.id),
+                                "quantidade": 1,
+                                "variacoes": (
+                                    [{"grupo_nome": grp_name, "opcoes": [{"id": opt.get("id"), "nome": opt.get("nome"), "quantidade": 1}]}]
+                                    if grp_name and opt
+                                    else []
+                                ),
+                            }
+                        ],
+                        "neighborhood": "Niterói",
+                    }
+                )
+            )
+            assert ok_prev["ok"] is True
+            assert "chave_pix" not in ok_prev
+    finally:
+        await _cleanup_orders_and_sessions([], [test_phone])
+
+
+@pytest.mark.asyncio
+async def test_pix_receipt_anti_fraud_and_closed_hours_specs():
+    """Valida triagem de comprovante PIX (agendado, valor errado, destinatario errado, valido) e specs de madrugada."""
+    from src.modules.ai.receipt_analyzer import evaluate_pix_receipt_data
+    from src.modules.ai.web_specs import fetch_product_specs_web
+
+    # 1. Comprovante PIX AGENDADO -> rejeitado imediatamente
+    sched = evaluate_pix_receipt_data(
+        {
+            "is_pix_receipt": True,
+            "is_scheduled": True,
+            "status_detected": "AGENDADO",
+            "amount": 199.0,
+            "recipient_name_or_key": "21984338537",
+            "suspicion_flags": [],
+            "image_description": "Comprovante de Pix agendado para amanha",
+        },
+        expected_amount=199.0,
+        expected_pix_key="21984338537",
+    )
+    assert sched["verdict"] == "REJEITADO_AGENDADO"
+
+    # 2. Valor divergente -> bloqueado
+    wrong_amt = evaluate_pix_receipt_data(
+        {
+            "is_pix_receipt": True,
+            "is_scheduled": False,
+            "status_detected": "CONCLUIDO",
+            "amount": 10.0,
+            "recipient_name_or_key": "21984338537",
+            "suspicion_flags": [],
+            "image_description": "Comprovante Pix R$ 10,00",
+        },
+        expected_amount=199.0,
+        expected_pix_key="21984338537",
+    )
+    assert wrong_amt["verdict"] == "VALOR_DIVERGENTE"
+
+    # 3. Destinatario divergente -> bloqueado
+    wrong_key = evaluate_pix_receipt_data(
+        {
+            "is_pix_receipt": True,
+            "is_scheduled": False,
+            "status_detected": "CONCLUIDO",
+            "amount": 199.0,
+            "recipient_name_or_key": "21911112222",
+            "suspicion_flags": [],
+            "image_description": "Comprovante Pix concluido",
+        },
+        expected_amount=199.0,
+        expected_pix_key="21984338537",
+    )
+    assert wrong_key["verdict"] == "DESTINATARIO_DIVERGENTE"
+
+    # 4. Comprovante valido -> recebido com alerta obrigatorio de conferir no extrato
+    ok_pix = evaluate_pix_receipt_data(
+        {
+            "is_pix_receipt": True,
+            "is_scheduled": False,
+            "status_detected": "CONCLUIDO",
+            "amount": 199.0,
+            "recipient_name_or_key": "21984338537",
+            "transaction_date": "10/12/2026 14:00",
+            "suspicion_flags": [],
+            "image_description": "Comprovante Pix concluido",
+        },
+        expected_amount=199.0,
+        expected_pix_key="21984338537",
+    )
+    assert ok_pix["verdict"] == "RECEBIDO_CONFERIR_EXTRATO"
+    assert "extrato" in ok_pix["summary_for_agent"].lower()
+
+    # 5. Foto de produto (nao comprovante) -> NAO_E_COMPROVANTE
+    not_pix = evaluate_pix_receipt_data(
+        {
+            "is_pix_receipt": False,
+            "is_scheduled": False,
+            "status_detected": "NAO_E_COMPROVANTE",
+            "image_description": "Foto de um pod descartavel Ignite",
+        }
+    )
+    assert not_pix["verdict"] == "NAO_E_COMPROVANTE"
+
+    # 6. Busca web sem resultado com loja FECHADA -> nao oferece humano de madrugada nem PIX antecipado
+    async def empty_fetcher(_name: str) -> str:
+        return ""
+
+    closed_spec = await fetch_product_specs_web(
+        f"Modelo Desconhecido {uuid.uuid4().hex[:6]}",
+        fetcher=empty_fetcher,
+        store_open=False,
+    )
+    assert closed_spec["found"] is False
+    assert "SEM pagamento antecipado" in closed_spec["rule_notice"]
+    assert "NAO ofereca chamar atendente humano" in closed_spec["rule_notice"]
+
+
+@pytest.mark.asyncio
+async def test_session_concurrency_isolation_and_lock():
+    """Garante locks isolados entre clientes diferentes e serializacao para o mesmo cliente."""
+    from src.modules.ai.responder import _get_session_lock
+
+    lock_a1 = _get_session_lock("vaiper-shop-rio", "5521999990001")
+    lock_a2 = _get_session_lock("vaiper-shop-rio", "5521999990001")
+    lock_b = _get_session_lock("vaiper-shop-rio", "5521999990002")
+    lock_stig = _get_session_lock("stig-vape-rio", "5521999990001")
+
+    assert lock_a1 is lock_a2
+    assert lock_a1 is not lock_b
+    assert lock_a1 is not lock_stig

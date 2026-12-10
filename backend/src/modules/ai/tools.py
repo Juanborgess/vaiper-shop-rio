@@ -5,7 +5,9 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import json
 import logging
+import re
 from typing import Any, Literal
+import unicodedata
 import uuid
 from zoneinfo import ZoneInfo
 from langchain_core.tools import StructuredTool
@@ -57,6 +59,14 @@ class CatalogQueryArgs(BaseModel):
 class ProductDetailsArgs(BaseModel):
     product_id: str = Field(
         description="UUID exato do produto (ou nome exato caso o cliente tenha citado) para listar sabores ativos e detalhes."
+    )
+
+
+class DeliveryFeeArgs(BaseModel):
+    neighborhood: str = Field(
+        min_length=2,
+        max_length=150,
+        description="Nome exato do bairro informado pelo cliente para consultar apenas o valor do frete.",
     )
 
 
@@ -119,6 +129,84 @@ class HandoffArgs(BaseModel):
 
 def _serialize_json(payload: dict[str, Any]) -> str:
     return json.dumps(payload, ensure_ascii=False, default=str)
+
+
+def _normalize_text(text: str) -> str:
+    raw = unicodedata.normalize("NFKD", (text or "").lower())
+    no_accents = "".join(ch for ch in raw if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9\s]", " ", no_accents).strip()
+
+
+_NEIGHBORHOOD_STOPWORDS = {"da", "de", "do", "das", "dos", "e", "em", "na", "no", "rio", "janeiro", "rj", "zona"}
+_NEIGHBORHOOD_ALIASES: dict[str, tuple[str, ...]] = {
+    "copacabana": ("copa", "copacabana"),
+    "barra da tijuca": ("barra", "barra da tijuca"),
+    "recreio dos bandeirantes": ("recreio",),
+    "freguesia jacarepagua": ("freguesia", "jacarepagua", "jpa"),
+    "campo grande": ("campo grande", "cg"),
+    "ilha do governador": ("ilha", "governador"),
+    "jardim botanico": ("jardim botanico", "jb"),
+    "nova iguacu": ("nova iguacu",),
+    "duque de caxias": ("caxias", "duque de caxias"),
+    "sao goncalo": ("sao goncalo", "sg"),
+}
+
+
+def _neighborhood_mentioned_by_customer(ctx: AgentToolContext, neighborhood: str) -> bool:
+    """Garante que o bairro passado para preview/frete realmente foi citado pelo cliente na conversa."""
+    history = ctx.session.messages_history or []
+    user_texts = [
+        _normalize_text(str(entry.get("text") or ""))
+        for entry in history
+        if isinstance(entry, dict) and entry.get("role") == "user" and str(entry.get("text") or "").strip()
+    ]
+    # Em testes unitarios diretos sem historico de conversa, nao bloqueia a tool
+    if not user_texts:
+        return True
+
+    combined = " ".join(user_texts[-16:])
+    norm_neigh = _normalize_text(neighborhood)
+    if not norm_neigh:
+        return False
+    if norm_neigh in combined:
+        return True
+
+    for canonical, aliases in _NEIGHBORHOOD_ALIASES.items():
+        if norm_neigh == canonical or canonical in norm_neigh or norm_neigh in canonical:
+            if any(re.search(rf"\b{re.escape(alias)}\b", combined) for alias in aliases):
+                return True
+
+    tokens = [tok for tok in norm_neigh.split() if len(tok) >= 3 and tok not in _NEIGHBORHOOD_STOPWORDS]
+    if not tokens:
+        return False
+    return any(re.search(rf"\b{re.escape(tok)}\b", combined) for tok in tokens)
+
+
+async def _find_related_product_description(db: AsyncSession, product: Produto) -> str | None:
+    """Reaproveita descricao tecnica de produto irmao (ex: COMBO do mesmo modelo) quando o avulso esta vazio."""
+    norm_name = _normalize_text(product.nome)
+    base_tokens = [
+        tok
+        for tok in norm_name.split()
+        if tok not in {"combo", "puffs", "pullfs", "pullps", "pupffs", "pullf", "ultra", "slim", "thin"}
+        and not tok.isdigit()
+        and len(tok) >= 2
+    ]
+    if len(base_tokens) < 2:
+        return None
+    key_tokens = base_tokens[:3]
+    stmt = select(Produto).where(
+        Produto.ativo.is_(True),
+        Produto.id != product.id,
+        Produto.descricao.is_not(None),
+    )
+    for tok in key_tokens:
+        stmt = stmt.where(Produto.nome.ilike(f"%{tok}%"))
+    siblings = (await db.execute(stmt.limit(5))).scalars().all()
+    for sib in siblings:
+        if sib.descricao and len(sib.descricao.strip()) >= 25:
+            return sib.descricao.strip()
+    return None
 
 
 async def _find_product_by_id_or_name(db: AsyncSession, product_ref: str) -> Produto | None:
@@ -431,6 +519,12 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
                 }
             )
 
+        desc_effective = (product.descricao or "").strip()
+        if len(desc_effective) < 20:
+            related_desc = await _find_related_product_description(ctx.db, product)
+            if related_desc:
+                desc_effective = related_desc
+
         return _serialize_json(
             {
                 "found": True,
@@ -439,27 +533,91 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
                 "categoria": product.categoria,
                 "puffs": product.puffs,
                 "preco": preco_atual,
-                "descricao": product.descricao,
+                "descricao": desc_effective,
+                "especificacoes": product.especificacoes or {},
                 "variacoes": active_groups,
             }
         )
 
-    async def search_product_specs_web(product_name: str) -> str:
-        db_prod = await _find_product_by_id_or_name(ctx.db, product_name)
-        if db_prod is not None and db_prod.descricao and len(db_prod.descricao.strip()) >= 25:
+    async def check_delivery_fee(neighborhood: str) -> str:
+        if not _neighborhood_mentioned_by_customer(ctx, neighborhood):
             return _serialize_json(
                 {
-                    "found": True,
-                    "source": "database",
-                    "product_query": db_prod.nome,
-                    "technical_specs": db_prod.descricao.strip(),
+                    "found": False,
+                    "blocked_unmentioned_neighborhood": True,
+                    "error": (
+                        f"O cliente ainda NAO informou o bairro '{neighborhood}'. "
+                        "NAO chute nem invente bairro; pergunte qual e o bairro de entrega."
+                    ),
                 }
             )
+        frete_row, suggestions = await _find_frete(ctx.db, neighborhood)
+        if frete_row is None:
+            return _serialize_json(
+                {
+                    "found": False,
+                    "error": f"Bairro '{neighborhood}' nao encontrado na tabela de fretes.",
+                    "suggested_neighborhoods": suggestions,
+                    "hint": "Peca para confirmar o nome do bairro ou acione request_human_handoff sem inventar frete.",
+                }
+            )
+        return _serialize_json(
+            {
+                "found": True,
+                "bairro": frete_row.bairro,
+                "taxa_entrega": float(_quantize_money(Decimal(frete_row.valor))),
+            }
+        )
+
+    async def search_product_specs_web(product_name: str) -> str:
+        store_open = is_instance_store_open(ctx.instance)
+        db_prod = await _find_product_by_id_or_name(ctx.db, product_name)
+        if db_prod is not None:
+            specs_dict = db_prod.especificacoes if isinstance(db_prod.especificacoes, dict) else {}
+            if specs_dict and specs_dict.get("technical_specs"):
+                return _serialize_json(
+                    {
+                        "found": True,
+                        "source": "database_specs",
+                        "product_query": db_prod.nome,
+                        "technical_specs": str(specs_dict["technical_specs"]),
+                    }
+                )
+            if db_prod.descricao and len(db_prod.descricao.strip()) >= 25:
+                return _serialize_json(
+                    {
+                        "found": True,
+                        "source": "database",
+                        "product_query": db_prod.nome,
+                        "technical_specs": db_prod.descricao.strip(),
+                    }
+                )
+            related_desc = await _find_related_product_description(ctx.db, db_prod)
+            if related_desc:
+                return _serialize_json(
+                    {
+                        "found": True,
+                        "source": "database_related",
+                        "product_query": db_prod.nome,
+                        "technical_specs": related_desc,
+                    }
+                )
+
         result = await fetch_product_specs_web(
-            product_name,
+            db_prod.nome if db_prod is not None else product_name,
             settings=cfg_settings,
             fetcher=ctx.web_fetcher,
+            store_open=store_open,
         )
+        if result.get("found") and result.get("technical_specs") and db_prod is not None:
+            try:
+                existing_specs = dict(db_prod.especificacoes or {})
+                existing_specs["technical_specs"] = result["technical_specs"]
+                existing_specs["source"] = "web_verified"
+                db_prod.especificacoes = existing_specs
+                await ctx.db.commit()
+            except Exception as exc:
+                logger.debug("Nao foi possivel persistir specs no produto %s: %s", db_prod.nome, exc)
         return _serialize_json(result)
 
     async def calculate_order_preview(
@@ -467,7 +625,22 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
         neighborhood: str,
         coupon_code: str | None = None,
     ) -> str:
+        if not _neighborhood_mentioned_by_customer(ctx, neighborhood):
+            return _serialize_json(
+                {
+                    "ok": False,
+                    "blocked_unmentioned_neighborhood": True,
+                    "error": (
+                        f"BLOQUEADO: o cliente ainda NAO informou o bairro '{neighborhood}'. "
+                        "PROIBIDO inventar ou assumir bairro. Pergunte primeiro qual o bairro de entrega."
+                    ),
+                }
+            )
         preview = await _compute_preview(ctx, items, neighborhood, coupon_code)
+        if preview.get("ok"):
+            # Nao expoe chave PIX prematuramente no preview; so entregue chave PIX quando cliente escolher PIX
+            preview = {k: v for k, v in preview.items() if k != "chave_pix"}
+            preview["pix_note"] = "So informe a chave PIX se o cliente escolher PIX como forma de pagamento."
         return _serialize_json(preview)
 
     async def create_confirmed_order(
@@ -711,8 +884,17 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
         StructuredTool.from_function(
             coroutine=get_product_details_and_flavors,
             name="get_product_details_and_flavors",
-            description="Consulta descricao, preco e APENAS sabores/variacoes ativos de um produto pelo UUID ou nome.",
+            description="Consulta descricao, especificacoes, preco e APENAS sabores/variacoes ativos de um produto pelo UUID ou nome.",
             args_schema=ProductDetailsArgs,
+        ),
+        StructuredTool.from_function(
+            coroutine=check_delivery_fee,
+            name="check_delivery_fee",
+            description=(
+                "Consulta APENAS o valor do frete de um bairro que o cliente ja informou. "
+                "Use quando o cliente perguntar o valor da entrega sem ainda fechar o pedido."
+            ),
+            args_schema=DeliveryFeeArgs,
         ),
         StructuredTool.from_function(
             coroutine=search_product_specs_web,

@@ -44,10 +44,12 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
     AI_MODEL_GROQ: str = "openai/gpt-oss-120b"
+    AI_VISION_MODEL_GROQ: str = "meta-llama/llama-4-scout-17b-16e-instruct"
     AI_MODEL_OPENAI: str = "gpt-4o-mini"
     AI_MODEL_GEMINI: str = "gemini-2.5-flash-lite"
     AI_WHISPER_MODEL_GROQ: str = "whisper-large-v3-turbo"
     AI_WHISPER_MODEL_OPENAI: str = "gpt-4o-mini-transcribe"
+    TAVILY_API_KEY: str = ""
     AI_DEBOUNCE_SECONDS: float = 2.2
     AI_HISTORY_LIMIT: int = 12
     STORE_PUBLIC_URL: str = "https://vaipershoprio.com.br"

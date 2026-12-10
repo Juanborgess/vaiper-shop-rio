@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 import logging
 from typing import Any
@@ -8,21 +9,79 @@ from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 from src.config.database import AsyncSessionLocal
 from src.config.settings import Settings, get_settings
-from src.models import WhatsAppInstance, WhatsAppSession
+from src.models import ConfiguracaoLoja, Pedido, WhatsAppInstance, WhatsAppSession
 from src.modules.ai.agent_graph import run_sales_agent
 from src.modules.ai.audio_processor import download_and_transcribe_whatsapp_audio
 from src.modules.ai.debounce import debounce_buffer
+from src.modules.ai.receipt_analyzer import download_and_analyze_whatsapp_image
 from src.modules.ai.tools import AgentToolContext
 from src.modules.orders.events import order_broker
 from src.modules.whatsapp.client import EvolutionClient, evolution_client
 from src.modules.whatsapp.evolution import MAX_HISTORY_MESSAGES
 from src.modules.whatsapp.schedule import should_bot_respond
+from src.modules.whatsapp.shield import normalize_phone
 
 logger = logging.getLogger(__name__)
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 
+# Lock por (instance_name, phone): clientes diferentes rodam 100% em paralelo,
+# mas o mesmo cliente nunca recebe duas respostas atropeladas.
+_SESSION_LOCKS: dict[tuple[str, str], asyncio.Lock] = {}
+
+
+def _get_session_lock(instance_name: str, phone: str) -> asyncio.Lock:
+    key = (instance_name, phone)
+    lock = _SESSION_LOCKS.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        _SESSION_LOCKS[key] = lock
+    return lock
+
+
+async def _find_recent_pix_order(
+    db: Any,
+    store_slug: str,
+    phone: str,
+) -> Pedido | None:
+    digits = normalize_phone(phone)
+    last8 = digits[-8:] if len(digits) >= 8 else digits
+    if not last8:
+        return None
+    return (
+        await db.execute(
+            select(Pedido)
+            .where(
+                Pedido.loja_codigo == store_slug,
+                Pedido.cliente_telefone.ilike(f"%{last8}%"),
+                Pedido.metodo_pagamento == "PIX",
+                Pedido.status.in_(("PENDENTE", "PREPARANDO")),
+            )
+            .order_by(Pedido.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
 
 async def _process_batched_turn(
+    instance_name: str,
+    phone: str,
+    batch_items: list[dict[str, Any]],
+    *,
+    client: EvolutionClient | None = None,
+    settings: Settings | None = None,
+) -> None:
+    lock = _get_session_lock(instance_name, phone)
+    async with lock:
+        await _process_batched_turn_locked(
+            instance_name,
+            phone,
+            batch_items,
+            client=client,
+            settings=settings,
+        )
+
+
+async def _process_batched_turn_locked(
     instance_name: str,
     phone: str,
     batch_items: list[dict[str, Any]],
@@ -54,7 +113,7 @@ async def _process_batched_turn(
 
         now_sp = datetime.now(SAO_PAULO_TZ)
 
-        # Revalida handoff e horario apos janela de debounce (humano pode ter assumido durante os 4.5s)
+        # Revalida handoff e horario apos janela de debounce (humano pode ter assumido)
         if session.handoff_active:
             if session.handoff_until is None or now_sp < session.handoff_until.astimezone(SAO_PAULO_TZ):
                 return
@@ -63,13 +122,27 @@ async def _process_batched_turn(
         if not bot_active:
             return
 
-        # Transcreve eventuais audios pendentes do lote e atualiza o historico da sessao
+        # Transcreve audios e analisa imagens/comprovantes PIX do lote
         combined_texts: list[str] = []
         history = list(session.messages_history or [])
         history_changed = False
 
+        store_cfg: ConfiguracaoLoja | None = None
+        recent_pix_order: Pedido | None = None
+        has_images = any(item.get("is_image") and item.get("raw_event_data") for item in batch_items)
+        if has_images:
+            store_cfg = (await db.execute(select(ConfiguracaoLoja).limit(1))).scalar_one_or_none()
+            recent_pix_order = await _find_recent_pix_order(db, instance.store_slug, phone)
+
+        expected_pix_key = (
+            instance.pix_key or (store_cfg.chave_pix if store_cfg else "") or None
+        ) if has_images else None
+        expected_amount = float(recent_pix_order.total) if recent_pix_order and recent_pix_order.total else None
+
         for item in batch_items:
             text = str(item.get("text") or "").strip()
+            mid = item.get("message_id")
+
             if item.get("is_audio") and not text and item.get("raw_event_data"):
                 transcribed = await download_and_transcribe_whatsapp_audio(
                     instance_name,
@@ -79,7 +152,6 @@ async def _process_batched_turn(
                 )
                 if transcribed:
                     text = transcribed
-                    mid = item.get("message_id")
                     for h in reversed(history):
                         if isinstance(h, dict) and mid and h.get("message_id") == mid:
                             h["text"] = f"[Audio] {transcribed}"
@@ -87,6 +159,24 @@ async def _process_batched_turn(
                             break
                 else:
                     text = "[Cliente enviou um audio que nao foi possivel transcrever]"
+
+            if item.get("is_image") and item.get("raw_event_data"):
+                receipt_res = await download_and_analyze_whatsapp_image(
+                    instance_name,
+                    item["raw_event_data"],
+                    expected_amount=expected_amount,
+                    expected_pix_key=expected_pix_key,
+                    client=evo,
+                    settings=cfg,
+                )
+                img_summary = str(receipt_res.get("summary_for_agent") or "").strip()
+                if img_summary:
+                    text = f"{text}\n{img_summary}".strip() if text else img_summary
+                    for h in reversed(history):
+                        if isinstance(h, dict) and mid and h.get("message_id") == mid:
+                            h["text"] = text
+                            history_changed = True
+                            break
 
             if text:
                 combined_texts.append(text)
@@ -156,7 +246,7 @@ async def handle_incoming_ai_message(
     session: WhatsAppSession,
     ctx_payload: dict[str, Any],
 ) -> None:
-    """Callback assincrono plugado no webhook da Evolution com debounce de 4.5s."""
+    """Callback assincrono plugado no webhook da Evolution com debounce configuravel."""
     cfg = get_settings()
     phone = str(ctx_payload.get("phone") or session.customer_phone)
     await debounce_buffer.enqueue(

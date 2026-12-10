@@ -133,11 +133,11 @@ def unwrap_message_content(message: dict[str, Any] | None) -> dict[str, Any]:
 def extract_text_and_media(raw_message: dict[str, Any] | None) -> dict[str, Any]:
     msg = unwrap_message_content(raw_message)
     if not msg:
-        return {"text": None, "is_audio": False, "is_protocol_only": True, "message": {}}
+        return {"text": None, "is_audio": False, "is_image": False, "is_protocol_only": True, "message": {}}
 
     present_keys = set(msg.keys())
     if present_keys and present_keys.issubset(PROTOCOL_ONLY_KEYS):
-        return {"text": None, "is_audio": False, "is_protocol_only": True, "message": msg}
+        return {"text": None, "is_audio": False, "is_image": False, "is_protocol_only": True, "message": msg}
 
     text_val: str | None = None
     if isinstance(msg.get("conversation"), str):
@@ -156,12 +156,14 @@ def extract_text_and_media(raw_message: dict[str, Any] | None) -> dict[str, Any]
         text_val = msg["templateButtonReplyMessage"].get("selectedDisplayText")
 
     is_audio = isinstance(msg.get("audioMessage"), dict)
+    is_image = isinstance(msg.get("imageMessage"), dict)
     cleaned_text = text_val.strip() if isinstance(text_val, str) and text_val.strip() else None
 
     return {
         "text": cleaned_text,
         "is_audio": is_audio,
-        "is_protocol_only": cleaned_text is None and not is_audio,
+        "is_image": is_image,
+        "is_protocol_only": cleaned_text is None and not is_audio and not is_image,
         "message": msg,
     }
 
