@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
-    AI_MODEL_GROQ: str = "llama-3.3-70b-versatile"
+    AI_MODEL_GROQ: str = "openai/gpt-oss-120b"
     AI_MODEL_OPENAI: str = "gpt-4o-mini"
     AI_MODEL_GEMINI: str = "gemini-2.5-flash-lite"
     AI_WHISPER_MODEL_GROQ: str = "whisper-large-v3-turbo"
