@@ -679,3 +679,83 @@ async def test_session_concurrency_isolation_and_lock():
     assert lock_a1 is lock_a2
     assert lock_a1 is not lock_b
     assert lock_a1 is not lock_stig
+
+
+@pytest.mark.asyncio
+async def test_receipt_tuple_unpack_change_for_guard_and_product_lookup():
+    """Regressao dos bugs reais: tupla download_media_base64, troco menor que total, lookup por tokens e sanitizacao."""
+    from src.modules.ai.agent_graph import _sanitize_whatsapp_reply
+    from src.modules.ai.receipt_analyzer import download_and_analyze_whatsapp_image
+    from src.modules.ai.tools import _find_product_by_id_or_name
+
+    # 1. download_media_base64 retorna tupla (b64, mimetype) -> nao pode dar AttributeError
+    fake_evo = FakeEvolutionClient()
+
+    async def fake_vision(_b64: str, mime: str, _prompt: str) -> dict[str, Any]:
+        assert mime.startswith("image/")
+        return {
+            "is_pix_receipt": True,
+            "is_scheduled": True,
+            "status_detected": "AGENDADO",
+            "amount": 370.0,
+            "recipient_name_or_key": "21984338537",
+            "suspicion_flags": [],
+            "image_description": "Comprovante Pix agendado",
+        }
+
+    res = await download_and_analyze_whatsapp_image(
+        "vaiper-shop-rio",
+        {"key": {"id": "img_1"}, "message": {"imageMessage": {"mimetype": "image/jpeg"}}},
+        expected_amount=370.0,
+        expected_pix_key="21984338537",
+        client=fake_evo,
+        vision_caller=fake_vision,
+    )
+    assert res["verdict"] == "REJEITADO_AGENDADO"
+
+    # 2. Lookup por tokens ("Ignite V155 Ice") acha o Ignite V155 real e nao diz fora de estoque
+    test_phone = "5521998810006"
+    try:
+        async with AsyncSessionLocal() as db:
+            found_v155 = await _find_product_by_id_or_name(db, "Ignite V155 Ice")
+            assert found_v155 is not None
+            assert "V155" in found_v155.nome.upper()
+
+            # 3. Troco menor que o total e bloqueado na preview
+            vaiper = (await db.execute(select(WhatsAppInstance).where(WhatsAppInstance.store_slug == "vaiper"))).scalar_one()
+            sess = WhatsAppSession(
+                instance_id=vaiper.id,
+                customer_phone=test_phone,
+                customer_name="Teste Troco",
+                messages_history=[{"role": "user", "text": "Entrega em Niteroi", "timestamp": "2026-12-10T14:15:00-03:00"}],
+            )
+            db.add(sess)
+            await db.flush()
+            ctx = AgentToolContext(db=db, instance=vaiper, session=sess, customer_phone=test_phone, client=fake_evo)
+            tools = {t.name: t for t in build_agent_tools(ctx)}
+
+            grp = (found_v155.variacoes or [])[0]
+            opt = next(o for o in grp["opcoes"] if o.get("ativo", True))
+            bad_change = json.loads(
+                await tools["calculate_order_preview"].ainvoke(
+                    {
+                        "items": [
+                            {
+                                "produto_id": str(found_v155.id),
+                                "quantidade": 1,
+                                "variacoes": [{"grupo_nome": grp["titulo"], "opcoes": [{"id": opt["id"], "nome": opt["nome"], "quantidade": 1}]}],
+                            }
+                        ],
+                        "neighborhood": "Niterói",
+                        "payment_method": "DINHEIRO",
+                        "change_for": 200.0,
+                    }
+                )
+            )
+            assert bad_change["ok"] is False
+            assert bad_change["invalid_change_for"] is True
+    finally:
+        await _cleanup_orders_and_sessions([], [test_phone])
+
+    # 4. Sanitizacao remove [No further response], **negrito** e espaco colado
+    assert _sanitize_whatsapp_reply("Resumo **Total:** R$ 370?E agora[No further response]") == "Resumo *Total:* R$ 370? E agora"

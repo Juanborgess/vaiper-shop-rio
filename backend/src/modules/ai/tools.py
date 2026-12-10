@@ -95,6 +95,14 @@ class OrderPreviewArgs(BaseModel):
     items: list[ToolOrderItem] = Field(min_length=1)
     neighborhood: str = Field(description="Nome do bairro de entrega no Rio de Janeiro.")
     coupon_code: str | None = Field(default=None, description="Codigo de cupom opcional.")
+    payment_method: Literal["PIX", "CREDITO", "DEBITO", "DINHEIRO"] | None = Field(
+        default=None,
+        description="Forma de pagamento se o cliente ja escolheu.",
+    )
+    change_for: float | None = Field(
+        default=None,
+        description="Valor de troco caso pagamento seja DINHEIRO (deve ser maior ou igual ao total).",
+    )
 
 
 class ConfirmOrderArgs(BaseModel):
@@ -217,7 +225,7 @@ async def _find_product_by_id_or_name(db: AsyncSession, product_ref: str) -> Pro
         uid = uuid.UUID(ref)
         return (await db.execute(select(Produto).where(Produto.id == uid))).scalar_one_or_none()
     except ValueError:
-        return (
+        direct = (
             await db.execute(
                 select(Produto)
                 .where(Produto.ativo.is_(True), Produto.nome.ilike(f"%{ref}%"))
@@ -225,6 +233,21 @@ async def _find_product_by_id_or_name(db: AsyncSession, product_ref: str) -> Pro
                 .limit(1)
             )
         ).scalar_one_or_none()
+        if direct is not None:
+            return direct
+
+        # Fallback inteligente por tokens (ex: LLM passou "Ignite V155 Ice" misturando produto + sabor)
+        tokens = [tok for tok in _normalize_text(ref).split() if len(tok) >= 2]
+        if len(tokens) >= 2:
+            for prefix_len in range(min(len(tokens), 4), 1, -1):
+                sub_tokens = tokens[:prefix_len]
+                stmt = select(Produto).where(Produto.ativo.is_(True))
+                for tok in sub_tokens:
+                    stmt = stmt.where(Produto.nome.ilike(f"%{tok}%"))
+                found = (await db.execute(stmt.order_by(Produto.ordem.asc()).limit(1))).scalar_one_or_none()
+                if found is not None:
+                    return found
+        return None
 
 
 async def _find_frete(db: AsyncSession, neighborhood: str) -> tuple[TaxaFrete | None, list[str]]:
@@ -624,6 +647,8 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
         items: list[ToolOrderItem],
         neighborhood: str,
         coupon_code: str | None = None,
+        payment_method: Literal["PIX", "CREDITO", "DEBITO", "DINHEIRO"] | None = None,
+        change_for: float | None = None,
     ) -> str:
         if not _neighborhood_mentioned_by_customer(ctx, neighborhood):
             return _serialize_json(
@@ -638,6 +663,22 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
             )
         preview = await _compute_preview(ctx, items, neighborhood, coupon_code)
         if preview.get("ok"):
+            total_val = float(preview["total"])
+            if payment_method == "DINHEIRO" and change_for is not None and float(change_for) < total_val:
+                return _serialize_json(
+                    {
+                        "ok": False,
+                        "invalid_change_for": True,
+                        "total": total_val,
+                        "change_for": float(change_for),
+                        "error": (
+                            f"Troco invalido: o cliente pediu troco para R$ {float(change_for):.2f}, "
+                            f"mas o total do pedido com frete e R$ {total_val:.2f}. "
+                            f"Avise o total exato (R$ {total_val:.2f}) e pergunte para qual valor acima de R$ {total_val:.2f} "
+                            "ele precisa de troco (ou se vai pagar o valor exato / outra forma de pagamento)."
+                        ),
+                    }
+                )
             # Nao expoe chave PIX prematuramente no preview; so entregue chave PIX quando cliente escolher PIX
             preview = {k: v for k, v in preview.items() if k != "chave_pix"}
             preview["pix_note"] = "So informe a chave PIX se o cliente escolher PIX como forma de pagamento."
@@ -664,6 +705,20 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
         preview = await _compute_preview(ctx, items, neighborhood, coupon_code)
         if not preview.get("ok"):
             return _serialize_json({"created": False, **preview})
+
+        if payment_method == "DINHEIRO" and change_for is not None and float(change_for) < float(preview["total"]):
+            return _serialize_json(
+                {
+                    "created": False,
+                    "invalid_change_for": True,
+                    "total": float(preview["total"]),
+                    "change_for": float(change_for),
+                    "error": (
+                        f"Troco para R$ {float(change_for):.2f} e menor que o total do pedido (R$ {float(preview['total']):.2f}). "
+                        "Corrija com o cliente antes de gravar o pedido."
+                    ),
+                }
+            )
 
         order_items_schema = [
             OrderItemCreate(

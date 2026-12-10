@@ -272,7 +272,18 @@ async def download_and_analyze_whatsapp_image(
     cfg = settings or get_settings()
 
     media = await evo.download_media_base64(instance_name, raw_event_data)
-    if not media or not media.get("base64"):
+    b64_data: str | None = None
+    mime_raw: str = "image/jpeg"
+    if isinstance(media, tuple) and len(media) >= 1:
+        b64_data = str(media[0]) if media[0] else None
+        if len(media) >= 2 and media[1]:
+            mime_raw = str(media[1])
+    elif isinstance(media, dict):
+        b64_data = str(media.get("base64")) if media.get("base64") else None
+        if media.get("mimetype"):
+            mime_raw = str(media["mimetype"])
+
+    if not b64_data:
         return {
             "verdict": "ILEGIVEL",
             "is_pix_receipt": False,
@@ -282,12 +293,14 @@ async def download_and_analyze_whatsapp_image(
             ),
         }
 
-    mime = str(media.get("mimetype") or "image/jpeg").split(";")[0].strip()
+    mime = mime_raw.split(";")[0].strip().lower()
+    if not mime.startswith("image/"):
+        mime = "image/jpeg"
     try:
         if vision_caller is not None:
-            extracted = await vision_caller(media["base64"], mime, _VISION_PROMPT)
+            extracted = await vision_caller(b64_data, mime, _VISION_PROMPT)
         else:
-            extracted = await _default_vision_caller(media["base64"], mime, _VISION_PROMPT, settings=cfg)
+            extracted = await _default_vision_caller(b64_data, mime, _VISION_PROMPT, settings=cfg)
     except Exception as exc:
         logger.warning("Falha na analise de imagem/comprovante PIX (%s): %s", instance_name, exc)
         return {
