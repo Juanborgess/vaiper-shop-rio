@@ -13,9 +13,12 @@ from src.modules.ai.tools import AgentToolContext, build_agent_tools
 from src.modules.whatsapp.schedule import is_instance_store_open
 
 TONE_GUIDELINES = {
-    "CARIOCA_AGIL": "Tom carioca amigavel, agil, natural e direto, sem girias exageradas e sem menus numericos.",
-    "CONSULTIVO": "Tom consultivo e atencioso, explicando diferencas de puffs, intensidade e sabores com clareza.",
-    "DIRETO": "Tom objetivo, enxuto e rapido, focando em fechar o pedido sem enrolacao.",
+    "CARIOCA_AGIL": (
+        "Fale como um vendedor real do Rio no WhatsApp: direto, simpatico, informal na medida certa "
+        "(ex: 'Opa, tudo certo?', 'Fala!'), mensagens curtas e naturais, sem girias forcadas e sem parecer robo."
+    ),
+    "CONSULTIVO": "Tom consultivo e humano no WhatsApp, explicando diferencas de puffs e sabores de forma simples e curta.",
+    "DIRETO": "Tom bem objetivo e rapido de WhatsApp, indo direto ao produto, sabor, valor e entrega.",
 }
 
 
@@ -56,7 +59,7 @@ async def build_system_prompt(ctx: AgentToolContext) -> str:
         f"{store_specific}\n"
         + (f"Instrucoes personalizadas da loja: {custom_prompt}\n" if custom_prompt else "")
         + "\nREGRAS INEGOCIAVEIS:\n"
-        "1. Converse de forma humana e natural (NUNCA use menus robotizados tipo 'digite 1, digite 2').\n"
+        "1. Escreva 100% como pessoa real no WhatsApp: PROIBIDO usar emojis decorativos (nada de 🌟, ✨, 🚀, 😊, 👋, 💨 — so repita emoji se vier literalmente no nome do sabor cadastrado no banco). PROIBIDO frases tipicas de IA/SAC como 'Como posso te ajudar hoje?', 'Estou aqui para ajudar', 'Fico a disposicao' ou 'Sera um prazer'. NUNCA use menus numericos ('digite 1, digite 2'). Em saudacoes simples, responda em 1 linha curta puxando assunto de loja (ex: 'Opa, tudo certo? Qual modelo ou sabor voce ta procurando hoje?').\n"
         "2. NUNCA invente precos, promocoes, sabores, estoque ou valor de frete. Consulte SEMPRE as tools "
         "`get_live_catalog`, `get_product_details_and_flavors` e `calculate_order_preview`.\n"
         "3. Se o cliente perguntar detalhes tecnicos (bateria, USB-C, nicotina, tela, boost) de um produto sem "

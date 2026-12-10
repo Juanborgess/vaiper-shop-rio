@@ -18,12 +18,15 @@ def build_chat_model(
             raise RuntimeError("GROQ_API_KEY nao configurada.")
         from langchain_groq import ChatGroq
 
-        return ChatGroq(
-            api_key=cfg.GROQ_API_KEY,
-            model=cfg.AI_MODEL_GROQ,
-            temperature=temperature,
-            max_retries=2,
-        )
+        groq_kwargs: dict[str, Any] = {
+            "api_key": cfg.GROQ_API_KEY,
+            "model": cfg.AI_MODEL_GROQ,
+            "temperature": temperature,
+            "max_retries": 2,
+        }
+        if cfg.AI_MODEL_GROQ.startswith("openai/gpt-oss"):
+            groq_kwargs["reasoning_effort"] = "low"
+        return ChatGroq(**groq_kwargs)
 
     if provider == "openai":
         if not cfg.OPENAI_API_KEY:

@@ -190,7 +190,7 @@ class EvolutionClient:
         await anti_echo_tracker.register_outgoing(instance_name, target_phone, text)
 
         if show_typing and target_jid:
-            await self.send_presence(instance_name, target_jid, presence="composing", delay_ms=1200)
+            await self.send_presence(instance_name, target_jid, presence="composing", delay_ms=600)
 
         async with self._http(12.0) as client:
             resp = await client.post(

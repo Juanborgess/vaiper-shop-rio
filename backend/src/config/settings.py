@@ -48,8 +48,8 @@ class Settings(BaseSettings):
     AI_MODEL_GEMINI: str = "gemini-2.5-flash-lite"
     AI_WHISPER_MODEL_GROQ: str = "whisper-large-v3-turbo"
     AI_WHISPER_MODEL_OPENAI: str = "gpt-4o-mini-transcribe"
-    AI_DEBOUNCE_SECONDS: float = 4.5
-    AI_HISTORY_LIMIT: int = 16
+    AI_DEBOUNCE_SECONDS: float = 2.2
+    AI_HISTORY_LIMIT: int = 12
     STORE_PUBLIC_URL: str = "https://vaipershoprio.com.br"
     WHATSAPP_TEST_ALLOWED_PHONES: str = "5521967122042"
 
