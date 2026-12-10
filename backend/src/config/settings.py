@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     AI_MODEL_GROQ: str = "openai/gpt-oss-120b"
     AI_VISION_MODEL_GROQ: str = "meta-llama/llama-4-scout-17b-16e-instruct"
     AI_MODEL_OPENAI: str = "gpt-4o-mini"
-    AI_MODEL_GEMINI: str = "gemini-2.5-flash-lite"
+    AI_MODEL_GEMINI: str = "gemini-2.5-flash"
     AI_WHISPER_MODEL_GROQ: str = "whisper-large-v3-turbo"
     AI_WHISPER_MODEL_OPENAI: str = "gpt-4o-mini-transcribe"
     TAVILY_API_KEY: str = ""

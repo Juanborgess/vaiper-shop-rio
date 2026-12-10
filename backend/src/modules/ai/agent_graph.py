@@ -205,9 +205,15 @@ def _dedupe_repeated_sentences(text: str) -> str:
     return "\n".join(out_lines).strip()
 
 
+_DECORATIVE_EMOJIS_RE = re.compile(
+    r"[✅📦📍💰🔑🔗🌟✨🚀😊👋🎉🔥👍🙌💬🛒📲⚡✔️☑️🎯💎🤖]+"
+)
+
+
 def _sanitize_whatsapp_reply(text: str) -> str:
-    """Remove artefatos internos de LLM (ex: [No further response]), loops de repeticao e converte **negrito**."""
+    """Remove artefatos internos de LLM, emojis decorativos, loops de repeticao e converte **negrito**."""
     cleaned = re.sub(r"\[No further response\]", "", text or "", flags=re.IGNORECASE)
+    cleaned = _DECORATIVE_EMOJIS_RE.sub("", cleaned)
     cleaned = re.sub(r"\*\*(.+?)\*\*", r"*\1*", cleaned)
     cleaned = re.sub(r"([?!.])([A-ZÀ-Ú])", r"\1 \2", cleaned)
     cleaned = _dedupe_repeated_sentences(cleaned)

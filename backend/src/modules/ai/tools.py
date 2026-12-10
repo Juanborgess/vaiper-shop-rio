@@ -168,6 +168,33 @@ _NEIGHBORHOOD_ALIASES: dict[str, tuple[str, ...]] = {
 }
 
 
+_CONFIRM_POSITIVE_RE = re.compile(
+    r"\b(sim|confirmo|confirmar|confirmado|pode confirmar|pode fechar|fechado|fechar|pode mandar|manda|isso|certo|perfeito|bora|show|blz|beleza|ok|okay|yes|confirm|dale|tudo certo)\b",
+    re.IGNORECASE,
+)
+_CONFIRM_BLOCK_RE = re.compile(
+    r"(\?|checklist|resumo|quanto deu|quanto fica|qual valor|muda|troca|altera|espera|calma|nao|não|cancel)",
+    re.IGNORECASE,
+)
+
+
+def _customer_explicitly_confirmed(ctx: AgentToolContext) -> bool:
+    """Impede que o modelo crie o pedido quando o cliente pediu checklist/resumo ou ainda nao confirmou."""
+    history = ctx.session.messages_history or []
+    user_msgs = [
+        str(entry.get("text") or "").strip()
+        for entry in history
+        if isinstance(entry, dict) and entry.get("role") == "user" and str(entry.get("text") or "").strip()
+    ]
+    if not user_msgs:
+        return True
+    last_msg = _normalize_text(user_msgs[-1])
+    raw_last = user_msgs[-1]
+    if _CONFIRM_BLOCK_RE.search(raw_last) or _CONFIRM_BLOCK_RE.search(last_msg):
+        return False
+    return bool(_CONFIRM_POSITIVE_RE.search(last_msg))
+
+
 def _neighborhood_mentioned_by_customer(ctx: AgentToolContext, neighborhood: str) -> bool:
     """Garante que o bairro passado para preview/frete realmente foi citado pelo cliente na conversa."""
     history = ctx.session.messages_history or []
@@ -756,11 +783,17 @@ def build_agent_tools(ctx: AgentToolContext) -> list[StructuredTool]:
         change_for: float | None = None,
         client_confirmed: bool = False,
     ) -> str:
-        if not client_confirmed:
+        if not client_confirmed or not _customer_explicitly_confirmed(ctx):
             return _serialize_json(
                 {
                     "created": False,
-                    "error": "Apresente primeiro o resumo completo ao cliente e so chame create_confirmed_order com client_confirmed=True apos confirmacao explicita.",
+                    "blocked_missing_confirmation": True,
+                    "error": (
+                        "BLOQUEADO: o cliente ainda NAO confirmou explicitamente o checklist final "
+                        "(ou pediu para ver o resumo/checklist primeiro). "
+                        "Apresente o checklist completo com todos os itens, frete, total, endereco e pagamento, "
+                        "e pergunte 'Posso confirmar o pedido?' antes de chamar create_confirmed_order."
+                    ),
                 }
             )
 
