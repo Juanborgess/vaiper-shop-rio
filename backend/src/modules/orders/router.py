@@ -13,6 +13,7 @@ from src.models import AdminUser, ItemPedido, Motoboy, Pedido
 from src.modules.auth.security import get_current_admin
 from src.modules.orders.events import order_broker
 from src.modules.orders.service import create_validated_order
+from src.modules.whatsapp.notifications import notify_order_status_whatsapp
 from src.schemas.api import (
     ItemPedidoOut,
     MotoboyMiniOut,
@@ -233,6 +234,7 @@ async def update_admin_order_status(
     if pedido is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido nao encontrado.")
 
+    prev_status = pedido.status
     pedido.status = payload.status
     await db.commit()
     await db.refresh(pedido)
@@ -240,6 +242,8 @@ async def update_admin_order_status(
         "order_updated",
         {"id": str(pedido.id), "codigo_pedido": pedido.codigo_pedido, "status": pedido.status},
     )
+    if prev_status != pedido.status and pedido.status in ("PREPARANDO", "SAIU_ENTREGA"):
+        await notify_order_status_whatsapp(db, pedido)
     return _serialize_pedido(pedido)
 
 
@@ -282,6 +286,8 @@ async def dispatch_admin_order(
             "motoboy_id": str(refreshed.motoboy_id) if refreshed.motoboy_id else None,
         },
     )
+    if payload.motoboy_id is not None and refreshed.status == "SAIU_ENTREGA":
+        await notify_order_status_whatsapp(db, refreshed)
     return _serialize_pedido(refreshed)
 
 

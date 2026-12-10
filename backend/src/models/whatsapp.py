@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, time
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, Time, UniqueConstraint, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Time, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.config.database import Base
@@ -53,6 +53,9 @@ class WhatsAppInstance(Base):
     )
     global_paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     global_paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notify_status_updates: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    followup_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    followup_minutes: Mapped[int] = mapped_column(Integer, default=4, server_default=text("4"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 

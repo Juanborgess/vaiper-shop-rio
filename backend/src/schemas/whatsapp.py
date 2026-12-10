@@ -1,5 +1,5 @@
 from datetime import datetime, time
-from typing import Literal
+from typing import Any, Literal
 import uuid
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -34,6 +34,9 @@ class WhatsAppInstanceOut(BaseModel):
     last_connection_status: str
     global_paused: bool
     global_paused_until: datetime | None = None
+    notify_status_updates: bool = True
+    followup_enabled: bool = False
+    followup_minutes: int = 4
     created_at: datetime
     updated_at: datetime
     active_handoffs_count: int = 0
@@ -57,6 +60,9 @@ class WhatsAppInstanceUpdate(BaseModel):
     offline_message: str | None = None
     handoff_phone: str | None = None
     order_routing_mode: OrderRoutingMode | None = None
+    notify_status_updates: bool | None = None
+    followup_enabled: bool | None = None
+    followup_minutes: int | None = Field(default=None, ge=1, le=30)
 
     @field_validator("open_days", "bot_days")
     @classmethod
@@ -90,3 +96,36 @@ class WhatsAppSessionOut(BaseModel):
     last_message_at: datetime | None = None
     messages_count: int = 0
     last_preview: str | None = None
+    catchup_scheduled: bool = False
+
+
+class WhatsAppSessionDetailOut(WhatsAppSessionOut):
+    messages_history: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class GlobalPauseRequest(BaseModel):
+    minutes: int | None = Field(default=None, ge=1, le=1440)
+    resume: bool = False
+
+
+class SessionPauseRequest(BaseModel):
+    minutes: int = Field(default=120, ge=5, le=1440)
+    reason: str = Field(default="manual_admin_pause", max_length=200)
+
+
+class SimulatorMessageIn(BaseModel):
+    store_slug: Literal["vaiper", "stig"] = "vaiper"
+    message: str = Field(min_length=1, max_length=2000)
+    history: list[dict[str, Any]] = Field(default_factory=list)
+    simulate_closed: bool | None = None
+    tone_style_override: ToneStyle | None = None
+    custom_prompt_override: str | None = None
+    customer_name: str = Field(default="Cliente Teste", max_length=120)
+
+
+class SimulatorMessageOut(BaseModel):
+    reply: str
+    store_slug: str
+    store_display_name: str
+    simulated_store_open: bool
+    history: list[dict[str, Any]] = Field(default_factory=list)

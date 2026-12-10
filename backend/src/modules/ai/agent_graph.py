@@ -57,9 +57,13 @@ def _build_temporal_context_note(history: list[dict[str, Any]] | None) -> str:
     return ""
 
 
-async def build_system_prompt(ctx: AgentToolContext) -> str:
+async def build_system_prompt(
+    ctx: AgentToolContext,
+    *,
+    store_open_override: bool | None = None,
+) -> str:
     cfg = (await ctx.db.execute(select(ConfiguracaoLoja).limit(1))).scalar_one_or_none()
-    store_open = is_instance_store_open(ctx.instance)
+    store_open = is_instance_store_open(ctx.instance) if store_open_override is None else store_open_override
     min_order = float(cfg.pedido_minimo or 0) if cfg else 0.0
     pix_key = ctx.instance.pix_key or (cfg.chave_pix if cfg else "") or "Consulte com o atendente"
     tone_desc = TONE_GUIDELINES.get(ctx.instance.tone_style, TONE_GUIDELINES["CARIOCA_AGIL"])
@@ -241,6 +245,7 @@ async def run_sales_agent(
     chat_model: Any | None = None,
     settings: Settings | None = None,
     latest_user_text: str | None = None,
+    store_open_override: bool | None = None,
 ) -> str:
     """Executa uma rodada completa do grafo LangGraph (agent <-> tools) e retorna a resposta final."""
     cfg = settings or ctx.settings or get_settings()
@@ -248,7 +253,7 @@ async def run_sales_agent(
     llm = chat_model or build_chat_model(cfg)
     llm_with_tools = llm.bind_tools(tools)
 
-    system_prompt = await build_system_prompt(ctx)
+    system_prompt = await build_system_prompt(ctx, store_open_override=store_open_override)
 
     async def agent_node(state: AgentState) -> dict[str, list[BaseMessage]]:
         response = await llm_with_tools.ainvoke([SystemMessage(content=system_prompt), *state["messages"]])

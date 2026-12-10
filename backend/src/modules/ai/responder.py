@@ -13,6 +13,7 @@ from src.models import ConfiguracaoLoja, Pedido, WhatsAppInstance, WhatsAppSessi
 from src.modules.ai.agent_graph import run_sales_agent
 from src.modules.ai.audio_processor import download_and_transcribe_whatsapp_audio
 from src.modules.ai.debounce import debounce_buffer
+from src.modules.ai.followup import followup_scheduler
 from src.modules.ai.receipt_analyzer import download_and_analyze_whatsapp_image
 from src.modules.ai.tools import AgentToolContext
 from src.modules.orders.events import order_broker
@@ -241,6 +242,166 @@ async def _process_batched_turn_locked(
             {"store_slug": instance.store_slug, "kind": "assistant_reply", "phone": phone},
         )
 
+        # Agenda follow-up leve se habilitado na instancia e o pedido ainda nao foi fechado
+        if instance.followup_enabled:
+            low_reply = reply_text.lower()
+            is_closed_order = any(
+                marker in low_reply for marker in ("numero do pedido", "pedido #", "pedido confirmado", "rastreio")
+            )
+            if is_closed_order:
+                followup_scheduler.cancel(instance_name, phone)
+            else:
+                delay_sec = max(60, int(instance.followup_minutes or 4) * 60)
+                followup_scheduler.schedule(
+                    instance_name,
+                    phone,
+                    delay_seconds=float(delay_sec),
+                    reply_jid=reply_jid,
+                    client=evo,
+                )
+
+
+def has_unanswered_recent_user_messages(
+    history: list[dict[str, Any]] | None,
+    *,
+    max_age_minutes: int = 45,
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Retorna mensagens recentes do cliente enviadas apos a ultima resposta da loja/robo (dentro de max_age_minutes)."""
+    hist = history or []
+    if not hist:
+        return []
+    pending: list[dict[str, Any]] = []
+    for entry in reversed(hist):
+        if not isinstance(entry, dict):
+            continue
+        role = entry.get("role")
+        if role in ("assistant", "human_agent"):
+            break
+        if role == "user":
+            pending.append(entry)
+    if not pending:
+        return []
+    pending.reverse()
+
+    ref_now = now or datetime.now(SAO_PAULO_TZ)
+    recent: list[dict[str, Any]] = []
+    for entry in pending:
+        ts_raw = entry.get("timestamp")
+        if not ts_raw:
+            recent.append(entry)
+            continue
+        try:
+            dt = datetime.fromisoformat(str(ts_raw))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=SAO_PAULO_TZ)
+            age_min = (ref_now - dt.astimezone(SAO_PAULO_TZ)).total_seconds() / 60.0
+            if age_min <= max_age_minutes:
+                recent.append(entry)
+        except Exception:
+            recent.append(entry)
+    return recent
+
+
+async def trigger_resume_catchup(
+    instance_name: str,
+    phone: str,
+    *,
+    max_age_minutes: int = 45,
+    client: EvolutionClient | None = None,
+    settings: Settings | None = None,
+    chat_model: Any | None = None,
+) -> bool:
+    """Ao retomar o robo apos handoff, responde automaticamente mensagens recentes pendentes do cliente (< 45 min)."""
+    lock = _get_session_lock(instance_name, phone)
+    async with lock:
+        cfg = settings or get_settings()
+        evo = client or evolution_client
+        async with AsyncSessionLocal() as db:
+            instance = (
+                await db.execute(select(WhatsAppInstance).where(WhatsAppInstance.instance_name == instance_name))
+            ).scalar_one_or_none()
+            if instance is None:
+                return False
+
+            session = (
+                await db.execute(
+                    select(WhatsAppSession).where(
+                        WhatsAppSession.instance_id == instance.id,
+                        WhatsAppSession.customer_phone == phone,
+                    )
+                )
+            ).scalar_one_or_none()
+            if session is None or session.handoff_active:
+                return False
+
+            now_sp = datetime.now(SAO_PAULO_TZ)
+            bot_active, _ = should_bot_respond(instance, now_sp)
+            if not bot_active:
+                return False
+
+            pending_msgs = has_unanswered_recent_user_messages(
+                session.messages_history,
+                max_age_minutes=max_age_minutes,
+                now=now_sp,
+            )
+            if not pending_msgs:
+                return False
+
+            merged_pending = "\n".join(str(m.get("text") or "").strip() for m in pending_msgs if m.get("text")).strip()
+            if not merged_pending:
+                return False
+
+            ctx = AgentToolContext(
+                db=db,
+                instance=instance,
+                session=session,
+                customer_phone=phone,
+                client=evo,
+                settings=cfg,
+            )
+            try:
+                reply_text = await run_sales_agent(
+                    ctx,
+                    chat_model=chat_model,
+                    settings=cfg,
+                    latest_user_text=merged_pending,
+                )
+            except Exception as exc:
+                logger.exception("Falha no auto-resume catchup (%s / %s): %s", instance_name, phone, exc)
+                return False
+
+            if not reply_text:
+                return False
+
+            try:
+                await evo.send_text(instance_name, phone, reply_text, show_typing=True)
+            except Exception as exc:
+                logger.exception("Falha ao enviar auto-resume (%s / %s): %s", instance_name, phone, exc)
+                return False
+
+            updated_history = list(session.messages_history or [])
+            updated_history.append(
+                {
+                    "role": "assistant",
+                    "text": reply_text,
+                    "is_audio": False,
+                    "is_resume_catchup": True,
+                    "timestamp": datetime.now(SAO_PAULO_TZ).isoformat(),
+                    "message_id": None,
+                }
+            )
+            session.messages_history = updated_history[-MAX_HISTORY_MESSAGES:]
+            session.last_message_at = datetime.now(SAO_PAULO_TZ)
+            flag_modified(session, "messages_history")
+            await db.commit()
+
+            await order_broker.publish(
+                "whatsapp_updated",
+                {"store_slug": instance.store_slug, "kind": "resume_catchup", "phone": phone},
+            )
+            return True
+
 
 async def handle_incoming_ai_message(
     instance: WhatsAppInstance,
@@ -250,6 +411,8 @@ async def handle_incoming_ai_message(
     """Callback assincrono plugado no webhook da Evolution com debounce configuravel."""
     cfg = get_settings()
     phone = str(ctx_payload.get("phone") or session.customer_phone)
+    # Cancela qualquer follow-up pendente assim que o cliente responder
+    followup_scheduler.cancel(instance.instance_name, phone)
     await debounce_buffer.enqueue(
         instance.instance_name,
         phone,

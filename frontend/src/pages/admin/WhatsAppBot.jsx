@@ -99,6 +99,9 @@ const WhatsAppBot = () => {
       order_routing_mode: inst.order_routing_mode || 'MAIN_PANEL',
       system_prompt: inst.system_prompt || '',
       offline_message: inst.offline_message || '',
+      notify_status_updates: inst.notify_status_updates !== false,
+      followup_enabled: Boolean(inst.followup_enabled),
+      followup_minutes: Number(inst.followup_minutes || 4),
     });
   }, []);
 
@@ -712,6 +715,55 @@ const WhatsAppBot = () => {
                         onChange={(e) => setForm({ ...form, offline_message: e.target.value })}
                         className="w-full bg-surface-dark border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-neon leading-relaxed"
                       />
+                    </div>
+
+                    {/* Automacoes da Fase 6: Notificacao de Status + Follow-up Leve */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/[0.06]">
+                      <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-surface-dark border border-white/[0.08] cursor-pointer">
+                        <div>
+                          <p className="text-xs font-bold text-white">Avisos de Status no WhatsApp</p>
+                          <p className="text-[11px] text-neutral-400 mt-0.5">
+                            Avisa o cliente ao entrar em Preparo ou Saiu p/ Entrega (com motoboy).
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(form.notify_status_updates)}
+                          onChange={(e) => setForm({ ...form, notify_status_updates: e.target.checked })}
+                          className="mt-1 accent-cyan-400 w-4 h-4 shrink-0"
+                        />
+                      </label>
+
+                      <div className="p-3 rounded-xl bg-surface-dark border border-white/[0.08] space-y-2">
+                        <label className="flex items-start justify-between gap-3 cursor-pointer">
+                          <div>
+                            <p className="text-xs font-bold text-white">Follow-up Leve Automatico</p>
+                            <p className="text-[11px] text-neutral-400 mt-0.5">
+                              Envia 1 lembrete suave se o cliente parar no meio do pedido.
+                            </p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(form.followup_enabled)}
+                            onChange={(e) => setForm({ ...form, followup_enabled: e.target.checked })}
+                            className="mt-1 accent-cyan-400 w-4 h-4 shrink-0"
+                          />
+                        </label>
+                        {form.followup_enabled && (
+                          <div className="flex items-center gap-2 pt-1">
+                            <span className="text-[11px] text-neutral-400">Aguardar:</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={30}
+                              value={form.followup_minutes}
+                              onChange={(e) => setForm({ ...form, followup_minutes: Number(e.target.value) || 4 })}
+                              className="w-16 px-2 py-1 rounded-lg bg-eerie-black border border-white/10 text-xs text-white text-center"
+                            />
+                            <span className="text-[11px] text-neutral-400">min</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </>
