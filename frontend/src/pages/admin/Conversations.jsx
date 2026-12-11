@@ -244,7 +244,7 @@ const Conversations = () => {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl font-display font-black text-white uppercase tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-display font-black text-white uppercase tracking-tight">
               Central de Conversas
             </h1>
             {liveConnected && (
@@ -256,7 +256,7 @@ const Conversations = () => {
           </div>
           <p className="text-xs text-neutral-400 mt-0.5 flex items-center gap-1.5">
             <Eye size={13} className="text-cyan-neon shrink-0" />
-            Monitoramento silencioso: abrir e ler uma conversa nao pausa o robo automaticamente.
+            Monitoramento silencioso: abrir e ler uma conversa não pausa o robô automaticamente.
           </p>
         </div>
 
@@ -300,11 +300,11 @@ const Conversations = () => {
               <p className="text-[11px] text-neutral-400 truncate">
                 {activeInstance.global_paused
                   ? activeInstance.global_paused_until
-                    ? `Robo pausado ate ${formatDateTime(activeInstance.global_paused_until)}`
-                    : 'Robo em pausa global por tempo indeterminado'
+                    ? `Robô pausado até ${formatDateTime(activeInstance.global_paused_until)}`
+                    : 'Robô em pausa global por tempo indeterminado'
                   : activeInstance.is_bot_active_now
-                  ? 'Robo ativo e respondendo clientes normalmente'
-                  : `Standby (${activeInstance.bot_schedule_reason || 'fora do horario'})`}
+                  ? 'Robô ativo e respondendo clientes normalmente'
+                  : `Standby (${activeInstance.bot_schedule_reason || 'fora do horário'})`}
               </p>
             </div>
           </div>
@@ -375,7 +375,7 @@ const Conversations = () => {
             <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-dark">
               {[
                 { id: 'all', label: `Todas (${sessions.length})` },
-                { id: 'bot', label: 'Robo Ativo' },
+                { id: 'bot', label: 'Robô Ativo' },
                 { id: 'paused', label: `Pausadas (${sessions.filter((s) => s.handoff_active).length})` },
               ].map((f) => (
                 <button
@@ -432,7 +432,7 @@ const Conversations = () => {
                             : 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/25'
                         }`}
                       >
-                        {sess.handoff_active ? 'Humano' : 'Robo'}
+                        {sess.handoff_active ? 'Humano' : 'Robô'}
                       </span>
                     </div>
 
@@ -458,12 +458,12 @@ const Conversations = () => {
               <MessageSquare size={32} className="text-neutral-700" />
               <p className="text-sm font-semibold text-neutral-300">Selecione uma conversa</p>
               <p className="text-xs max-w-sm">
-                Acompanhe atendimentos ao vivo em modo silencioso, pause para assumir manualmente ou devolva para o robo retomar de onde parou.
+                Acompanhe atendimentos ao vivo em modo silencioso, pause para assumir manualmente ou devolva para o robô retomar de onde parou.
               </p>
             </div>
           ) : loadingDetail && !sessionDetail ? (
             <div className="flex-1 flex items-center justify-center text-xs text-neutral-500">
-              Carregando historico...
+              Carregando histórico...
             </div>
           ) : sessionDetail ? (
             <>
@@ -489,7 +489,7 @@ const Conversations = () => {
                             : 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/25'
                         }`}
                       >
-                        {sessionDetail.handoff_active ? 'Pausado (Humano)' : 'Robo Ativo'}
+                        {sessionDetail.handoff_active ? 'Pausado (Humano)' : 'Robô Ativo'}
                       </span>
                     </div>
                     <p className="text-[11px] font-mono text-neutral-400 truncate">
@@ -507,7 +507,7 @@ const Conversations = () => {
                       className="px-3 py-1.5 rounded-xl bg-emerald-500 text-eerie-black font-bold text-xs hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <PlayCircle size={14} />
-                      Retomar Robo
+                      Retomar Robô
                     </button>
                   ) : (
                     <button
@@ -516,7 +516,7 @@ const Conversations = () => {
                       className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold text-xs hover:bg-amber-500/25 transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <PauseCircle size={14} />
-                      Pausar Robo
+                      Pausar Robô
                     </button>
                   )}
 
@@ -546,7 +546,7 @@ const Conversations = () => {
               <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#0c0d10]">
                 {(sessionDetail.messages_history || []).length === 0 ? (
                   <div className="text-center text-xs text-neutral-500 py-10">
-                    Nenhuma mensagem nesta sessao.
+                    Nenhuma mensagem nesta sessão.
                   </div>
                 ) : (
                   (sessionDetail.messages_history || []).map((msg, idx) => {
@@ -579,7 +579,7 @@ const Conversations = () => {
                                 </>
                               ) : (
                                 <>
-                                  <Bot size={11} /> {msg.is_followup ? 'Robo (Follow-up)' : 'Robo IA'}
+                                  <Bot size={11} /> {msg.is_followup ? 'Robô (Follow-up)' : 'Robô IA'}
                                 </>
                               )}
                             </span>

@@ -1051,7 +1051,7 @@ const Catalog = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2 shrink-0 w-full md:w-auto">
+        <div className="flex flex-wrap gap-1.5 sm:flex-nowrap sm:items-center sm:gap-2 shrink-0 w-full md:w-auto">
           <button
             onClick={() => setPhotoFilter('all')}
             className={`py-2 px-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all text-center flex items-center justify-center cursor-pointer whitespace-nowrap active:scale-95 ${

@@ -444,8 +444,8 @@ const Orders = () => {
 
         {/* Minimalist Control Strip: Queue Filters (left) + Store & Thermal Width (right) */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0 scrollbar-hide">
-            <div className="inline-flex items-center bg-eerie-black border border-white/10 rounded-xl p-1 gap-1">
+          <div className="w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex items-center bg-eerie-black border border-white/10 rounded-xl p-1 gap-1 w-full sm:w-auto">
               {[
                 { id: 'pendentes', label: 'Pendentes / Rota', Icon: Clock, activeClass: 'bg-cyan-neon text-eerie-black' },
                 { id: 'concluidos_hoje', label: 'Concluídos', Icon: CheckCircle2, activeClass: 'bg-emerald-500 text-eerie-black' },

@@ -122,12 +122,12 @@ const AISimulator = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-display font-black text-white uppercase tracking-tight flex items-center gap-2">
-            <Sparkles size={22} className="text-cyan-neon" />
-            Simulador de Lapidacao IA
+          <h1 className="text-xl sm:text-2xl font-display font-black text-white uppercase tracking-tight flex items-center gap-2">
+            <Sparkles size={20} className="text-cyan-neon shrink-0" />
+            Simulador de Lapidação IA
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5">
-            Teste e ajuste o jeito que o robo fala usando o catalogo e fretes reais — sem enviar mensagens no WhatsApp.
+            Teste e ajuste o jeito que o robô fala usando o catálogo e fretes reais — sem enviar mensagens no WhatsApp.
           </p>
         </div>
 
@@ -155,12 +155,12 @@ const AISimulator = () => {
         <div className="lg:col-span-4 bg-eerie-black rounded-2xl border border-white/[0.07] p-4 space-y-4 self-start">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-300">
             <SlidersHorizontal size={14} className="text-cyan-neon" />
-            Parametros de Teste
+            Parâmetros de Teste
           </div>
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-              Cenario de Horario
+              Cenário de Horário
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -196,7 +196,7 @@ const AISimulator = () => {
               onChange={(e) => setToneStyle(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-surface-dark border border-white/[0.08] text-xs text-white focus:outline-none focus:border-cyan-neon/50"
             >
-              <option value="CARIOCA_AGIL">Carioca Agil (Padrao)</option>
+              <option value="CARIOCA_AGIL">Carioca Ágil (Padrão)</option>
               <option value="CONSULTIVO">Consultivo (Explica Puffs/Sabores)</option>
               <option value="DIRETO">Direto ao Ponto</option>
             </select>
@@ -216,13 +216,13 @@ const AISimulator = () => {
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-              Instrucoes Personalizadas da Loja
+              Instruções Personalizadas da Loja
             </label>
             <textarea
               rows={4}
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
-              placeholder="Ex: Sempre destaque que entrega no Leblon leva 25 min. Se cliente pedir recomendacao doce, sugira Strawberry Banana..."
+              placeholder="Ex: Sempre destaque que entrega no Leblon leva 25 min. Se cliente pedir recomendação doce, sugira Strawberry Banana..."
               className="w-full px-3 py-2 rounded-xl bg-surface-dark border border-white/[0.08] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-neon/50 resize-none"
             />
           </div>
@@ -238,7 +238,7 @@ const AISimulator = () => {
 
           <div className="pt-2 border-t border-white/[0.06] space-y-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-              Testes Rapidos (1 clique)
+              Testes Rápidos (1 clique)
             </p>
             <div className="space-y-1.5">
               {QUICK_TESTS.map((promptText, idx) => (
@@ -257,8 +257,7 @@ const AISimulator = () => {
 
         {/* Chat Column */}
         <div
-          className="lg:col-span-8 bg-eerie-black rounded-2xl border border-white/[0.07] flex flex-col overflow-hidden"
-          style={{ height: '72vh', minHeight: '520px' }}
+          className="lg:col-span-8 bg-eerie-black rounded-2xl border border-white/[0.07] flex flex-col overflow-hidden h-[460px] lg:h-[72vh]"
         >
           <div className="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between gap-2 bg-surface-dark/60">
             <div className="flex items-center gap-2 min-w-0">
@@ -292,7 +291,7 @@ const AISimulator = () => {
                 <Sparkles size={28} className="text-neutral-700" />
                 <p className="text-sm font-semibold text-neutral-300">Ambiente seguro de testes</p>
                 <p className="text-xs max-w-md">
-                  Digite abaixo como se fosse um cliente real ou clique em um dos testes rapidos ao lado para avaliar o tom de voz com o Jonathan.
+                  Digite abaixo como se fosse um cliente real ou clique em um dos testes rápidos ao lado para avaliar o tom de voz com o Jonathan.
                 </p>
               </div>
             ) : (
@@ -309,7 +308,7 @@ const AISimulator = () => {
                     >
                       <div className="flex items-center gap-1.5 mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
                         {isUser ? <User size={11} /> : <Bot size={11} className="text-cyan-neon" />}
-                        {isUser ? customerName || 'Cliente' : 'Robo IA'}
+                        {isUser ? customerName || 'Cliente' : 'Robô IA'}
                       </div>
                       <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                     </div>

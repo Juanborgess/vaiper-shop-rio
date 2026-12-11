@@ -360,11 +360,11 @@ const Finance = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-display font-black uppercase tracking-wider text-white flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-neon/20 border border-emerald-400/30">
-              <Wallet size={20} className="text-emerald-400" />
+          <h1 className="text-xl sm:text-2xl font-display font-black uppercase tracking-wider text-white flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-neon/20 border border-emerald-400/30 shrink-0">
+              <Wallet size={18} className="text-emerald-400" />
             </span>
-            Financeiro & Caixa
+            <span className="truncate">Financeiro & Caixa</span>
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5">
             Abertura/fechamento antifraude, acerto de motoboys, despesas e resultado líquido.
@@ -400,12 +400,12 @@ const Finance = () => {
       </div>
 
       {/* 4 Tabs Navigation */}
-      <div className="grid grid-cols-2 sm:flex flex-wrap gap-2 bg-[#131722] p-1.5 rounded-2xl border border-white/[0.08]">
+      <div className="grid grid-cols-2 sm:flex flex-wrap gap-1.5 sm:gap-2 bg-[#131722] p-1.5 rounded-2xl border border-white/[0.08]">
         {[
-          { id: 'caixa', label: 'Caixa do Dia', icon: Wallet },
-          { id: 'motoboys', label: 'Acerto Motoboys', icon: Truck },
-          { id: 'dre', label: 'Despesas & DRE', icon: Receipt },
-          { id: 'historico', label: 'Fechamentos', icon: History },
+          { id: 'caixa', label: 'Caixa do Dia', shortLabel: 'Caixa', icon: Wallet },
+          { id: 'motoboys', label: 'Acerto Motoboys', shortLabel: 'Motoboys', icon: Truck },
+          { id: 'dre', label: 'Despesas & DRE', shortLabel: 'Despesas', icon: Receipt },
+          { id: 'historico', label: 'Fechamentos', shortLabel: 'Fechamentos', icon: History },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -413,14 +413,15 @@ const Finance = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-all ${
+              className={`px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all ${
                 isActive
                   ? 'bg-gradient-to-r from-cyan-neon to-purple-electric text-eerie-black shadow-lg'
                   : 'text-neutral-400 hover:text-white hover:bg-white/[0.05]'
               }`}
             >
-              <Icon size={14} />
-              {tab.label}
+              <Icon size={14} className="shrink-0" />
+              <span className="sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
             </button>
           );
         })}
@@ -428,19 +429,19 @@ const Finance = () => {
 
       {/* TAB 1: CAIXA DO DIA */}
       {activeTab === 'caixa' && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           {loadingCash ? (
             <div className="p-10 text-center text-xs text-neutral-500">Carregando caixa...</div>
           ) : !cashState.is_open ? (
             <form
               onSubmit={handleOpenCash}
-              className="max-w-lg mx-auto bg-[#131722] border border-cyan-neon/30 rounded-2xl p-6 space-y-4 text-center shadow-[0_0_30px_rgba(0,229,255,0.08)]"
+              className="max-w-lg mx-auto bg-[#131722] border border-cyan-neon/30 rounded-2xl p-4 sm:p-6 space-y-3.5 sm:space-y-4 text-center shadow-[0_0_30px_rgba(0,229,255,0.08)]"
             >
-              <div className="w-12 h-12 rounded-2xl bg-cyan-neon/15 border border-cyan-neon/30 text-cyan-neon flex items-center justify-center mx-auto">
-                <Unlock size={24} />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-cyan-neon/15 border border-cyan-neon/30 text-cyan-neon flex items-center justify-center mx-auto">
+                <Unlock size={20} className="sm:w-6 sm:h-6" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-white uppercase">Caixa Fechado</h2>
+                <h2 className="text-base sm:text-lg font-black text-white uppercase">Caixa Fechado</h2>
                 <p className="text-xs text-neutral-400 mt-1">
                   Informe o fundo de troco inicial na gaveta para abrir o turno de hoje.
                 </p>
@@ -455,7 +456,7 @@ const Finance = () => {
                   min="0"
                   value={openInitialSaldo}
                   onChange={(e) => setOpenInitialSaldo(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-surface-dark border border-white/10 text-white font-bold text-lg text-center focus:outline-none focus:border-cyan-neon"
+                  className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-surface-dark border border-white/10 text-white font-bold text-lg text-center focus:outline-none focus:border-cyan-neon"
                 />
               </div>
               <button
@@ -615,7 +616,44 @@ const Finance = () => {
             </div>
           </div>
 
-          <div className="bg-[#131722] border border-white/[0.08] rounded-2xl overflow-hidden">
+          {/* Mobile Cards: Motoboys */}
+          <div className="md:hidden space-y-2.5">
+            {(motoboyData?.motoboys || []).length === 0 ? (
+              <div className="bg-[#131722] border border-white/[0.08] rounded-2xl p-6 text-center text-xs text-neutral-500">
+                Nenhuma entrega vinculada a motoboy neste período.
+              </div>
+            ) : (
+              motoboyData.motoboys.map((mb) => (
+                <div
+                  key={mb.motoboy_id}
+                  className="bg-[#131722] border border-white/[0.08] rounded-2xl p-4 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white truncate">{mb.nome}</p>
+                      {mb.telefone && (
+                        <p className="text-[11px] text-neutral-500 font-mono truncate">{mb.telefone}</p>
+                      )}
+                    </div>
+                    <span className="text-sm font-black text-emerald-400 shrink-0">
+                      {formatBRL(mb.total_taxas)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-neutral-400 pt-1.5 border-t border-white/[0.06]">
+                    <span>
+                      Entregas: <strong className="text-cyan-300">{mb.entregas}</strong>
+                    </span>
+                    <span>
+                      Movimentado: <strong className="text-neutral-200">{formatBRL(mb.valor_pedidos)}</strong>
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table: Motoboys */}
+          <div className="hidden md:block bg-[#131722] border border-white/[0.08] rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-white/[0.03] text-neutral-400 uppercase text-[11px]">
@@ -811,7 +849,62 @@ const Finance = () => {
 
       {/* TAB 4: HISTÓRICO DE FECHAMENTOS */}
       {activeTab === 'historico' && (
-        <div className="bg-[#131722] border border-white/[0.08] rounded-2xl overflow-hidden">
+        <div className="space-y-3">
+          {/* Mobile Cards: Histórico */}
+          <div className="md:hidden space-y-2.5">
+            {historyList.length === 0 ? (
+              <div className="bg-[#131722] border border-white/[0.08] rounded-2xl p-6 text-center text-xs text-neutral-500">
+                Nenhum fechamento de caixa registrado neste período.
+              </div>
+            ) : (
+              historyList.map((row) => {
+                const diff = Number(row.diferenca_quebra || 0);
+                const exact = Math.abs(diff) < 0.01;
+                return (
+                  <div
+                    key={row.id}
+                    className="bg-[#131722] border border-white/[0.08] rounded-2xl p-4 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-white">{formatDateTime(row.fechado_em)}</p>
+                        <p className="text-[11px] text-neutral-500">Aberto: {formatDateTime(row.aberto_em)}</p>
+                      </div>
+                      {exact ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold text-[10px]">
+                          <CheckCircle2 size={11} />
+                          Bateu 100%
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30 font-bold text-[10px]">
+                          <AlertTriangle size={11} />
+                          {diff > 0 ? `Sobra ${formatBRL(diff)}` : `Falta ${formatBRL(Math.abs(diff))}`}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between text-xs pt-2 border-t border-white/[0.06]">
+                      <div>
+                        <span className="font-black text-cyan-neon block">{formatBRL(row.total_vendas_sistema)}</span>
+                        <span className="text-[11px] text-neutral-400">
+                          {row.pedidos_validos} pedidos • {row.fechado_por}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => printCashSummary80mm(row)}
+                        className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-cyan-neon/20 text-neutral-200 hover:text-cyan-neon font-bold text-xs inline-flex items-center gap-1.5"
+                      >
+                        <Printer size={13} />
+                        80mm
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table: Histórico */}
+          <div className="hidden md:block bg-[#131722] border border-white/[0.08] rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-white/[0.03] text-neutral-400 uppercase text-[11px]">
@@ -877,15 +970,16 @@ const Finance = () => {
               </tbody>
             </table>
           </div>
+          </div>
         </div>
       )}
 
       {/* Modal: Sangria / Suprimento */}
       {movModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleAddMovement}
-            className="w-full max-w-md bg-[#131722] border border-white/15 rounded-2xl p-5 space-y-4"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#131722] border border-white/15 rounded-2xl p-5 space-y-4 shadow-2xl"
           >
             <h3 className="text-base font-black uppercase text-white">
               Registrar {movModal === 'SANGRIA' ? 'Sangria (-)' : 'Suprimento (+)'}
@@ -935,10 +1029,10 @@ const Finance = () => {
 
       {/* Modal: Fechamento de Caixa */}
       {showCloseModal && caixa && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleCloseCash}
-            className="w-full max-w-md bg-[#131722] border border-purple-electric/40 rounded-2xl p-5 space-y-4"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#131722] border border-purple-electric/40 rounded-2xl p-5 space-y-4 shadow-2xl"
           >
             <div>
               <h3 className="text-base font-black uppercase text-white">Fechar Caixa & Conferir</h3>

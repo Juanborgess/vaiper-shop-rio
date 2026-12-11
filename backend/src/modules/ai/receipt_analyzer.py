@@ -310,8 +310,8 @@ def evaluate_pix_receipt_data(
                 "reason": f"Comprovante antigo ({tx_date}, ha {delta_days} dias).",
                 "summary_for_agent": (
                     f"[Comprovante PIX analisado: VEREDITO=COMPROVANTE_ANTIGO. "
-                    f"Este comprovante e antigo (data: {tx_date}, destinatario: {recipient or 'nao informado'}, valor: R$ {amount or 0:.2f}). "
-                    "Recuse educadamente e peca o comprovante do PIX feito hoje para a loja.]"
+                    f"Hoje e {today_sp.strftime('%d/%m/%Y')} e este comprovante e de {delta_days} dias atras (data: {tx_date}, destinatario: {recipient or 'nao informado'}, valor: R$ {amount or 0:.2f}). "
+                    "Recuse educadamente explicando que o comprovante e de outra data anterior e peca o comprovante do PIX feito hoje para a loja.]"
                 ),
             }
 

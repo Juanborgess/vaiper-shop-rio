@@ -272,18 +272,18 @@ const AdminLayout = () => {
           isDesktopSidebarClosed ? 'w-0 border-r-0 opacity-0 pointer-events-none' : 'w-60 border-r border-white/5 opacity-100'
         }`}
       >
-        <div className="p-5 border-b border-white/5 flex flex-col gap-4 w-60">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="font-display font-black text-2xl uppercase tracking-wider whitespace-nowrap">
+        <div className="px-4 py-4 border-b border-white/5 flex flex-col gap-3 w-full box-border">
+          <div className="flex items-center justify-between gap-2 w-full min-w-0">
+            <h1 className="font-display font-black text-lg uppercase tracking-wider whitespace-nowrap">
               Vaiper <span className="text-cyan-neon">Admin</span>
             </h1>
             <button
               onClick={toggleDesktopSidebar}
-              className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
               title="Fechar menu lateral"
               aria-label="Fechar menu lateral"
             >
-              <PanelLeftClose size={18} />
+              <PanelLeftClose size={17} />
             </button>
           </div>
           {showInstallBtn && (
@@ -297,7 +297,7 @@ const AdminLayout = () => {
           )}
         </div>
         
-        <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto w-60">
+        <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto w-full">
           {menuItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
@@ -319,7 +319,7 @@ const AdminLayout = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/5 space-y-2 w-60">
+        <div className="p-4 border-t border-white/5 space-y-2 w-full">
           <button 
             onClick={handleClearCache}
             className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-cyan-neon hover:bg-cyan-neon/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm lg:text-base"

@@ -11,6 +11,10 @@
   --font-body: "Inter", sans-serif;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 @layer utilities {
   .text-glow-cyan {
     text-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
@@ -23,11 +27,13 @@
   }
   
   /* Hide scrollbar for Chrome, Safari and Opera */
-  .hide-scrollbar::-webkit-scrollbar {
+  .hide-scrollbar::-webkit-scrollbar,
+  .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
   /* Hide scrollbar for IE, Edge and Firefox */
-  .hide-scrollbar {
+  .hide-scrollbar,
+  .scrollbar-hide {
     -ms-overflow-style: none;  /* IE and Edge */
     scrollbar-width: none;  /* Firefox */
   }
@@ -53,15 +59,65 @@
   100% { transform: translateX(-50%); }
 }
 
+html,
 body {
   margin: 0;
   padding: 0;
   overflow-x: hidden;
+  background-color: #0A0A0A;
+  color: #ffffff;
 }
 
 /* Elimina o delay de 300ms de toque em navegadores mobile */
 button, a, input, select, textarea, [role="button"] {
   touch-action: manipulation;
+}
+
+/* Remove setinhas brancas nativas feias de inputs numericos em Desktop/Windows */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Garante dropdowns e calendarios nativos em tema escuro */
+select,
+select option,
+input[type="date"],
+input[type="time"] {
+  color-scheme: dark;
+}
+select option {
+  background-color: #14161f;
+  color: #f3f4f6;
+}
+
+/* Scrollbar minimalista dark/neon global para todo o painel e loja */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.45);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 /* Custom Scrollbar fluida para modais */
@@ -70,7 +126,7 @@ button, a, input, select, textarea, [role="button"] {
   height: 5px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(18, 18, 18, 0.5);
+  background: rgba(18, 18, 18, 0.4);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(0, 229, 255, 0.3);
