@@ -11,6 +11,8 @@ import {
   Wallet,
   TrendingUp,
   Package,
+  Edit2,
+  Tags,
   Megaphone,
   MessagesSquare,
   Bot,
@@ -39,6 +41,8 @@ const ICON_MAP = {
   Wallet,
   TrendingUp,
   Package,
+  Edit2,
+  Tags,
   Megaphone,
   MessagesSquare,
   Bot,
@@ -49,6 +53,7 @@ const ICON_MAP = {
   Truck,
   ShieldCheck,
   Settings,
+  Compass,
 };
 
 const startAdminTourEvent = (stepIndex = 0) => {
