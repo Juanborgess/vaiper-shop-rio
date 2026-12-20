@@ -27,6 +27,7 @@ import Conversations from './pages/admin/Conversations';
 import AISimulator from './pages/admin/AISimulator';
 import Finance from './pages/admin/Finance';
 import TeamAccess from './pages/admin/TeamAccess';
+import SystemGuide from './pages/admin/SystemGuide';
 
 function App() {
   return (
@@ -80,6 +81,7 @@ function App() {
             <Route path="simulador-ia" element={<AISimulator />} />
             <Route path="financeiro" element={<Finance />} />
             <Route path="acessos" element={<TeamAccess />} />
+            <Route path="guia" element={<SystemGuide />} />
           </Route>
         </Route>
       </Routes>

@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import api, { TOKEN_STORAGE_KEY, getOrderStreamUrl } from '../../services/api';
 import { checkForNewAppVersion } from '../../utils/versionCheck';
-import { Menu, X, Download, BellRing, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Menu, X, Download, BellRing, PanelLeftClose, PanelLeftOpen, Compass } from 'lucide-react';
+import AdminGuidedTour from '../../components/AdminGuidedTour';
+import { GUIDE_MODULES } from '../../data/adminGuideData';
 import toast from 'react-hot-toast';
 
 // Instância global para burlar o bloqueio de autoplay do navegador
@@ -42,6 +44,38 @@ const AdminLayout = () => {
     });
   };
   const [showIosInstructions, setShowIosInstructions] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStepIndex, setTourStepIndex] = useState(0);
+
+  const goToTourStep = useCallback(
+    (idx) => {
+      const clamped = Math.max(0, Math.min(idx, GUIDE_MODULES.length - 1));
+      setTourStepIndex(clamped);
+      setTourOpen(true);
+      setIsMobileMenuOpen(false);
+      const targetRoute = GUIDE_MODULES[clamped]?.route;
+      if (targetRoute && location.pathname !== targetRoute) {
+        navigate(targetRoute);
+      }
+    },
+    [location.pathname, navigate]
+  );
+
+  const finishTour = useCallback(() => {
+    setTourOpen(false);
+    toast.success('Tour concluído! Sempre que precisar, abra Como Usar no menu.', {
+      duration: 4000,
+    });
+  }, []);
+
+  useEffect(() => {
+    const onStartTour = (evt) => {
+      const requestedIdx = Number(evt.detail?.stepIndex ?? 0);
+      goToTourStep(Number.isFinite(requestedIdx) ? requestedIdx : 0);
+    };
+    window.addEventListener('vaiper-start-tour', onStartTour);
+    return () => window.removeEventListener('vaiper-start-tour', onStartTour);
+  }, [goToTourStep]);
   
   // Detecção de iOS e Standalone (se já está instalado)
   const isIos = () => {
@@ -265,7 +299,8 @@ const AdminLayout = () => {
     { name: 'Clientes', path: '/admin/customers', icon: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M16 3.13a4 4 0 010 7.75M22 21v-2a4 4 0 00-3-3.87M10 11a4 4 0 100-8 4 4 0 000 8z' },
     { name: 'Entregas', path: '/admin/shipping', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
     { name: 'Acessos', path: '/admin/acessos', icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
-    { name: 'Configurações', path: '/admin/schedule', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' }
+    { name: 'Configurações', path: '/admin/schedule', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
+    { name: 'Como Usar', path: '/admin/guia', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' }
   ];
 
   return (
@@ -308,6 +343,7 @@ const AdminLayout = () => {
               <Link 
                 key={item.name} 
                 to={item.path}
+                data-tour-nav={item.path}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 active:scale-[0.98] font-medium text-sm lg:text-base ${
                   isActive 
                     ? 'bg-cyan-neon/10 text-cyan-neon border border-cyan-neon/20 shadow-[0_4px_20px_rgba(0,229,255,0.05)]' 
@@ -372,6 +408,7 @@ const AdminLayout = () => {
               <Link 
                 key={item.name} 
                 to={item.path}
+                data-tour-nav={item.path}
                 onClick={() => setIsMobileMenuOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 active:scale-[0.98] font-medium text-sm ${
                   isActive 
@@ -432,29 +469,40 @@ const AdminLayout = () => {
             )}
           </div>
 
-          {waInstances.length > 0 && (
-            <Link
-              to="/admin/whatsapp"
-              className="flex items-center gap-3 px-3 py-1 rounded-full bg-surface-dark border border-white/10 hover:border-cyan-neon/40 transition-colors text-[11px] font-bold"
-              title="Gerenciar Conexão e Robô WhatsApp"
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => goToTourStep(0)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-neon/10 hover:bg-cyan-neon/20 border border-cyan-neon/30 text-cyan-neon transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+              title="Iniciar tour guiado interativo pelo painel"
             >
-              {waInstances.map((inst) => {
-                const st = inst.last_connection_status;
-                const dotColor =
-                  st === 'connected'
-                    ? 'bg-emerald-400'
-                    : st === 'connecting'
-                      ? 'bg-amber-400 animate-pulse'
-                      : 'bg-red-500';
-                return (
-                  <span key={inst.id} className="inline-flex items-center gap-1.5 text-neutral-300">
-                    <span className={`w-2 h-2 rounded-full ${dotColor}`}></span>
-                    <span className="uppercase">{inst.store_slug}</span>
-                  </span>
-                );
-              })}
-            </Link>
-          )}
+              <Compass size={13} />
+              Tour Guiado
+            </button>
+            {waInstances.length > 0 && (
+              <Link
+                to="/admin/whatsapp"
+                className="flex items-center gap-3 px-3 py-1 rounded-full bg-surface-dark border border-white/10 hover:border-cyan-neon/40 transition-colors text-[11px] font-bold"
+                title="Gerenciar Conexão e Robô WhatsApp"
+              >
+                {waInstances.map((inst) => {
+                  const st = inst.last_connection_status;
+                  const dotColor =
+                    st === 'connected'
+                      ? 'bg-emerald-400'
+                      : st === 'connecting'
+                        ? 'bg-amber-400 animate-pulse'
+                        : 'bg-red-500';
+                  return (
+                    <span key={inst.id} className="inline-flex items-center gap-1.5 text-neutral-300">
+                      <span className={`w-2 h-2 rounded-full ${dotColor}`}></span>
+                      <span className="uppercase">{inst.store_slug}</span>
+                    </span>
+                  );
+                })}
+              </Link>
+            )}
+          </div>
         </div>
         {/* Mobile Header */}
         <div className="md:hidden flex items-center justify-between px-3.5 py-3 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative gap-2">
@@ -493,6 +541,15 @@ const AdminLayout = () => {
                 <Download size={13} />
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => goToTourStep(0)}
+              className="p-2 text-cyan-neon bg-cyan-neon/10 hover:bg-cyan-neon/20 rounded-lg border border-cyan-neon/30 transition-colors"
+              title="Iniciar tour guiado"
+              aria-label="Iniciar tour guiado"
+            >
+              <Compass size={19} />
+            </button>
             <button 
               onClick={() => setIsMobileMenuOpen(true)}
               className="p-2 text-zinc-400 hover:text-white bg-white/5 rounded-lg border border-white/10"
@@ -507,6 +564,15 @@ const AdminLayout = () => {
           <Outlet />
         </main>
       </div>
+
+      {/* Tour Guiado Interativo */}
+      <AdminGuidedTour
+        isOpen={tourOpen}
+        stepIndex={tourStepIndex}
+        onStepChange={goToTourStep}
+        onClose={() => setTourOpen(false)}
+        onFinish={finishTour}
+      />
 
       {/* iOS Install Instructions Modal */}
       {showIosInstructions && (
