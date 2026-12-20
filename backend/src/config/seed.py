@@ -1,15 +1,10 @@
 import asyncio
 from datetime import time
-import bcrypt
 from sqlalchemy import select, text
 from src.config.database import AsyncSessionLocal
 from src.config.settings import get_settings
 from src.models import AdminUser, ConfiguracaoLoja, WhatsAppInstance
-
-
-def hash_password(plain_password: str) -> str:
-    salt = bcrypt.gensalt(rounds=12)
-    return bcrypt.hashpw(plain_password.encode("utf-8"), salt).decode("utf-8")
+from src.modules.auth.security import hash_password
 
 
 async def run_seed() -> None:

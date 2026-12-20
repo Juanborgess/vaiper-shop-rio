@@ -1,3 +1,9 @@
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
 (vaiper_routes) {
     encode gzip zstd
 
@@ -9,9 +15,14 @@
     }
 
     @no_cache_pwa {
-        path /sw.js /index.html /manifest.webmanifest /workbox-*.js
+        path /sw.js /index.html /manifest.webmanifest /workbox-*.js /version.json
     }
     header @no_cache_pwa Cache-Control "no-cache, no-store, must-revalidate"
+
+    @immutable_assets {
+        path /assets/*
+    }
+    header @immutable_assets Cache-Control "public, max-age=31536000, immutable"
 
     handle /api/admin/orders/stream* {
         reverse_proxy backend:8000 {
@@ -35,8 +46,17 @@
         file_server
     }
 
+    @static_assets {
+        path /assets/* /images/* /sounds/* /pwa-*.png /maskable-icon-*.png /apple-touch-icon*.png /favicon.* /icons.svg
+    }
+    handle @static_assets {
+        root * /srv/frontend
+        file_server
+    }
+
     handle {
         root * /srv/frontend
+        header Cache-Control "no-cache, no-store, must-revalidate"
         try_files {path} /index.html
         file_server
     }

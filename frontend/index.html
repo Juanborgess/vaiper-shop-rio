@@ -146,6 +146,42 @@
   </head>
   <body class="bg-eerie-black text-white font-inter selection:bg-cyan-neon selection:text-eerie-black antialiased">
     <div id="root"></div>
+    <script>
+      (function () {
+        var guardKey = 'vaiper_asset_reload';
+        function recoverStaleBuild() {
+          try {
+            if (sessionStorage.getItem(guardKey)) return;
+            sessionStorage.setItem(guardKey, String(Date.now()));
+          } catch (_) {}
+          var tasks = [];
+          if ('caches' in window) {
+            tasks.push(
+              caches.keys().then(function (names) {
+                return Promise.all(names.map(function (n) { return caches.delete(n); }));
+              })
+            );
+          }
+          if ('serviceWorker' in navigator) {
+            tasks.push(
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+              })
+            );
+          }
+          Promise.all(tasks).finally(function () {
+            window.location.reload();
+          });
+        }
+        window.addEventListener('error', function (ev) {
+          var el = ev && ev.target;
+          if (el && (el.tagName === 'SCRIPT' || (el.tagName === 'LINK' && el.rel === 'stylesheet'))) {
+            recoverStaleBuild();
+          }
+        }, true);
+        window.addEventListener('vite:preloadError', recoverStaleBuild);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

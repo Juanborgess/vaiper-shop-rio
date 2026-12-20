@@ -2,9 +2,26 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const buildVersion = String(Date.now())
+
+const emitVersionJsonPlugin = () => ({
+  name: 'emit-version-json',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: JSON.stringify({ version: buildVersion }),
+    })
+  },
+})
+
 export default defineConfig({
+  define: {
+    __APP_BUILD_VERSION__: JSON.stringify(buildVersion),
+  },
   plugins: [
     react(),
+    emitVersionJsonPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
@@ -42,14 +59,31 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: [
+          'assets/*.{js,css}',
+          'index.html',
+          'favicon.*',
+          'icons.svg',
+          'apple-touch-icon-*.png',
+          'pwa-*.png',
+          'maskable-icon-*.png',
+        ],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
-        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/docs/, /^\/openapi\.json/],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/uploads\//,
+          /^\/assets\//,
+          /^\/images\//,
+          /^\/sounds\//,
+          /^\/version\.json/,
+          /^\/docs/,
+          /^\/openapi\.json/,
+        ],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname === '/version.json',
             handler: 'NetworkOnly',
           },
           {
@@ -59,6 +93,17 @@ export default defineConfig({
               cacheName: 'vaiper-uploads-v1',
               expiration: {
                 maxEntries: 200,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+            },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'vaiper-static-images-v1',
+              expiration: {
+                maxEntries: 160,
                 maxAgeSeconds: 60 * 60 * 24 * 7,
               },
             },

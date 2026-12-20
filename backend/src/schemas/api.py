@@ -13,6 +13,21 @@ class AdminUserOut(BaseModel):
     email: str
     role: str
     is_active: bool
+    created_at: datetime | None = None
+
+
+class AdminUserCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=6, max_length=128)
+    role: Literal["ADMIN", "OPERADOR"] = "ADMIN"
+
+
+class AdminUserUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    password: str | None = Field(default=None, min_length=6, max_length=128)
+    role: Literal["ADMIN", "OPERADOR"] | None = None
+    is_active: bool | None = None
 
 
 class LoginRequest(BaseModel):

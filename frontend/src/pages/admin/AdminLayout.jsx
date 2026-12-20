@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import api, { TOKEN_STORAGE_KEY, getOrderStreamUrl } from '../../services/api';
+import { checkForNewAppVersion } from '../../utils/versionCheck';
 import { Menu, X, Download, BellRing, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -242,9 +243,11 @@ const AdminLayout = () => {
     };
     loadStatus();
     const timer = setInterval(loadStatus, 25000);
+    const versionTimer = setInterval(checkForNewAppVersion, 300000);
     return () => {
       active = false;
       clearInterval(timer);
+      clearInterval(versionTimer);
     };
   }, []);
 
@@ -261,6 +264,7 @@ const AdminLayout = () => {
     { name: 'Motoboys', path: '/admin/motoboys', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
     { name: 'Clientes', path: '/admin/customers', icon: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M16 3.13a4 4 0 010 7.75M22 21v-2a4 4 0 00-3-3.87M10 11a4 4 0 100-8 4 4 0 000 8z' },
     { name: 'Entregas', path: '/admin/shipping', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+    { name: 'Acessos', path: '/admin/acessos', icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
     { name: 'Configurações', path: '/admin/schedule', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' }
   ];
 
