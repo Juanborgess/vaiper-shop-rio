@@ -1,29 +1,51 @@
+export const TOUR_STORAGE_KEY = 'vaiper_admin_tour_state';
+
+export function loadTourState() {
+  try {
+    const raw = localStorage.getItem(TOUR_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.stepIndex !== 'number') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveTourState(state) {
+  try {
+    localStorage.setItem(TOUR_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const GUIDE_CATEGORIES = [
-  { id: 'all', label: 'Tudo' },
+  { id: 'all', label: 'Tudo (15)' },
   { id: 'operacao', label: 'Dia a dia' },
   { id: 'financeiro', label: 'Financeiro' },
   { id: 'atendimento', label: 'WhatsApp & IA' },
-  { id: 'catalogo', label: 'Catálogo & Site' },
-  { id: 'gestao', label: 'Equipe & Regras' },
+  { id: 'catalogo', label: 'Catálogo & Vendas' },
+  { id: 'gestao', label: 'Gestão & Sistema' },
 ];
 
 export const DAILY_WORKFLOW_STEPS = [
   {
     step: '01',
-    title: 'Cliente tira dúvida ou compra no Site',
-    desc: 'O robô conversa no WhatsApp (texto e áudio), informa sabores/estoque em tempo real e envia o link direto do produto para o cliente fechar no site.',
+    title: 'Cliente tira dúvida ou fecha no Site',
+    desc: 'O robô conversa no WhatsApp (texto e áudio), informa sabores/estoque em tempo real e envia o link direto do produto para o cliente finalizar pelo site.',
     accent: 'text-cyan-neon border-cyan-neon/30 bg-cyan-neon/10',
   },
   {
     step: '02',
-    title: 'Pedido cai ao vivo na aba Pedidos',
-    desc: 'Toca alerta sonoro na hora, aparece no painel sem precisar atualizar a página e você despacha com 1 clique para o motoboy + impressão térmica.',
+    title: 'Pedido entra ao vivo na aba Pedidos',
+    desc: 'Toca alerta sonoro na hora sem atualizar a página. A equipe confere pagamento/troco, vincula o motoboy, imprime a comanda térmica e avança o status.',
     accent: 'text-purple-electric border-purple-electric/30 bg-purple-electric/10',
   },
   {
     step: '03',
-    title: 'Caixa e Lucro fecham sem furo',
-    desc: 'Na aba Financeiro você abre/fecha o caixa do dia, faz o acerto exato dos motoboys e acompanha o DRE. Cada funcionário entra com o próprio login.',
+    title: 'Caixa, Motoboys e Lucro sob controle',
+    desc: 'Em Financeiro você abre/fecha o caixa, faz o acerto dos motoboys e vê o DRE real. Em Acessos cada atendente usa seu próprio login.',
     accent: 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10',
   },
 ];
@@ -33,207 +55,316 @@ export const GUIDE_MODULES = [
     id: 'dashboard',
     title: 'Visão Geral',
     route: '/admin/dashboard',
+    navRoute: '/admin/dashboard',
     category: 'operacao',
-    badge: 'Resumo ao Vivo',
+    badge: 'Resumo & Métricas',
     iconName: 'LayoutDashboard',
     summary:
-      'Painel principal para bater o olho e saber como estão as vendas, pedidos ativos e faturamento em qualquer período.',
+      'Painel executivo para acompanhar faturamento, pedidos, formas de pagamento e produtos campeões de venda em qualquer período.',
     bullets: [
-      'Filtre por Hoje, 7 dias, 30 dias ou escolha qualquer data exata no calendário customizado.',
-      'Acompanhe faturamento, ticket médio, pedidos entregues/cancelados e ranking dos itens mais vendidos.',
-      'Veja no gráfico a evolução diária das vendas entre Vaiper e pedidos registrados.',
+      'Filtre por Hoje, 7 dias, 30 dias ou selecione qualquer intervalo no calendário customizado.',
+      'Compare vendas por dia no gráfico e veja a divisão entre PIX, Crédito, Débito e Dinheiro.',
+      'Acompanhe faturamento total, ticket médio, pedidos entregues/cancelados e ranking dos mais vendidos.',
     ],
     tourTitle: 'Visão Geral — Termômetro da Loja',
     tourText:
-      'Aqui você acompanha o faturamento, quantidade de pedidos e o ranking dos produtos que mais saem. Use o filtro de datas no topo para olhar hoje, a semana ou qualquer dia específico no calendário.',
-    tourTip: 'Clique no botão de data para comparar períodos anteriores em segundos.',
+      'Esta é a tela inicial de acompanhamento. Ela reúne o faturamento do período, o ticket médio e os itens mais vendidos para você saber como a loja está indo em segundos.',
+    tourTip: 'Use o seletor de datas e o filtro no topo para comparar dias ou semanas específicas no calendário.',
   },
   {
     id: 'orders',
     title: 'Pedidos',
     route: '/admin/orders',
+    navRoute: '/admin/orders',
     category: 'operacao',
-    badge: 'Operação Diária',
+    badge: 'Operação ao Vivo',
     iconName: 'ClipboardList',
     summary:
-      'Tela principal do balcão/atendimento. Todo pedido do site entra aqui automaticamente com som e notificação em tempo real.',
+      'Central do balcão em tempo real. Todo pedido finalizado no site chega aqui automaticamente com alerta sonoro.',
     bullets: [
-      'Avance o status com 1 clique: Recebido -> Preparando -> Saiu p/ Entrega -> Entregue (ou Cancelado).',
-      'Vincule o Motoboy responsável antes de sair — o cliente recebe aviso automático se o WhatsApp estiver ativo.',
-      'Imprima a comanda 80mm/térmica direto do card ou abra os detalhes para conferir troco, pagamento e bairro.',
+      'Receba pedidos ao vivo sem dar F5, com aviso sonoro automático e badge por status.',
+      'Avance o fluxo em 1 clique: Recebido -> Preparando -> Saiu p/ Entrega -> Entregue ou Cancelado.',
+      'Vincule o Motoboy responsável pelo pedido (com aviso automático no WhatsApp se ativado).',
+      'Imprima a comanda térmica (58mm ou 80mm) e confira bairro, taxa de entrega, cupom e troco.',
     ],
-    tourTitle: 'Pedidos — Central de Despacho em Tempo Real',
+    tourTitle: 'Pedidos — Central de Despacho',
     tourText:
-      'Todo pedido fechado no site cai aqui na hora com som de alerta. Por aqui você muda o status, escolhe o motoboy da entrega, imprime a comanda e confere endereço, pagamento e troco.',
-    tourTip: 'Pedidos fechados pelo site garantem que estoque, caixa e histórico fiquem 100% registrados.',
+      'É aqui que a operação acontece o dia todo. Quando um cliente fecha no site, o card aparece na hora com alerta sonoro para a equipe preparar, vincular motoboy e imprimir a comanda.',
+    tourTip: 'Clique em "Testar Tela" abaixo se quiser abrir um pedido ou testar a impressão antes de avançar.',
   },
   {
-    id: 'financeiro',
-    title: 'Financeiro',
+    id: 'finance_caixa',
+    title: 'Financeiro — Caixa do Dia',
     route: '/admin/financeiro',
+    navRoute: '/admin/financeiro',
     category: 'financeiro',
-    badge: 'Caixa & DRE',
+    badge: 'Abertura & Fechamento',
     iconName: 'Wallet',
     summary:
-      'Controle antifraude do caixa diário, acerto individual de motoboys, lançamento de despesas e DRE (lucro real).',
+      'Controle antifraude do turno: abertura com fundo de troco, sangrias, reforços e fechamento com conferência de valores.',
     bullets: [
-      'Caixa do Dia: abra o turno informando o fundo de troco, registre sangrias/reforços e feche conferindo dinheiro, PIX e cartão.',
-      'Acerto de Motoboys: veja exatamente quantas corridas e taxas cada entregador acumulou no período e quite em 1 clique.',
-      'DRE & Despesas: lance aluguel, energia, compras e acompanhe receita bruta, taxas, custos e lucro líquido.',
+      'Abra o caixa informando o valor em dinheiro inicial (fundo de troco) da loja.',
+      'Registre sangrias (retiradas) e reforços (entradas) ao longo do expediente com observação.',
+      'Feche o turno conferindo dinheiro, PIX e cartão e consulte caixas antigos na aba Histórico.',
     ],
-    tourTitle: 'Financeiro — Caixa, Motoboys e Lucro Real',
+    tourTitle: 'Financeiro — Caixa do Dia e Histórico',
     tourText:
-      'Use as abas internas (Caixa do Dia, Motoboys, DRE & Despesas e Histórico) para abrir/fechar o caixa, registrar sangrias e fechar a conta de cada motoboy sem calculadora.',
-    tourTip: 'Sempre abra o caixa no início do expediente e faça a conferência cega ao fechar o turno.',
+      'Aqui fica o controle diário do caixa (abas internas "Caixa do Dia" e "Histórico"). Todo dinheiro que entra ou sai fora das vendas fica registrado com horário e responsável.',
+    tourTip: 'Sempre abra o caixa ao iniciar o expediente e feche no fim do turno para evitar divergências.',
+  },
+  {
+    id: 'finance_dre',
+    title: 'Financeiro — Motoboys & DRE',
+    route: '/admin/financeiro',
+    navRoute: '/admin/financeiro',
+    category: 'financeiro',
+    badge: 'Repasses & Lucro',
+    iconName: 'TrendingUp',
+    summary:
+      'Acerto automático das corridas dos motoboys e demonstrativo DRE com despesas fixas/variáveis e lucro líquido.',
+    bullets: [
+      'Na aba interna Motoboys: veja quantas entregas e o total de taxas acumulado por entregador e quite o repasse em 1 clique.',
+      'Na aba interna DRE & Despesas: lance custos (aluguel, estoque, energia, marketing) por categoria.',
+      'Acompanhe receita bruta, taxas de entrega, despesas lançadas e lucro líquido real do negócio.',
+    ],
+    tourTitle: 'Financeiro — Acerto de Motoboys e DRE',
+    tourText:
+      'Dentro de Financeiro, use a aba "Motoboys" para fechar a conta exata de cada entregador e a aba "DRE & Despesas" para lançar custos da loja e acompanhar o lucro líquido.',
+    tourTip: 'Tudo fica cruzado automaticamente com os pedidos entregues no período selecionado.',
   },
   {
     id: 'catalog',
     title: 'Catálogo',
     route: '/admin/catalog',
+    navRoute: '/admin/catalog',
     category: 'catalogo',
-    badge: 'Produtos & Sabores',
+    badge: 'Produtos, Fotos & Sabores',
     iconName: 'Package',
     summary:
-      'Gerencie todos os pods, essências, coils, categorias, preços, fotos e sabores ativos que aparecem no site e para a IA.',
+      'Gerencie categorias, produtos, preços, promoções por item, fotos (com Ctrl+V) e sabores ativos ou esgotados.',
     bullets: [
-      'Ative ou pause produtos e sabores individuais (ex.: se acabar Strawberry Ice, desative só esse sabor sem tirar o produto inteiro).',
-      'Edite preços, valor promocional e fotos (aceita upload ou Ctrl+V direto da área de transferência).',
-      'Organize categorias e ordem de exibição na vitrine pública.',
+      'Crie, edite, reordene ou pause categorias e produtos da vitrine pública em tempo real.',
+      'Suba fotos do aparelho ou cole imagens com Ctrl+V diretamente no cadastro do produto.',
+      'Configure Variações/Sabores: ative ou pause cada sabor individualmente (escolha única ou combo múltiplo) com preço adicional opcional.',
     ],
-    tourTitle: 'Catálogo — Produtos, Fotos e Sabores',
+    tourTitle: 'Catálogo — Produtos, Categorias e Sabores',
     tourText:
-      'Tudo que o cliente vê no site e que o robô responde no WhatsApp sai daqui. Você pode editar preços, colar fotos com Ctrl+V e ativar/pausar sabores específicos na hora.',
-    tourTip: 'Pausar um sabor esgotado aqui atualiza o site e impede a IA de oferecer aquele sabor.',
+      'Tudo o que aparece no site e o que o robô consulta para responder clientes sai desta tela. Você cria categorias, ajusta preços, cola fotos com Ctrl+V e controla o estoque de cada sabor.',
+    tourTip: 'Acabou um sabor? Desative só aquele sabor nas variações em vez de ocultar o pod inteiro.',
+  },
+  {
+    id: 'promos',
+    title: 'Promoções',
+    route: '/admin/promos',
+    navRoute: '/admin/promos',
+    category: 'catalogo',
+    badge: 'Destaques & Combos',
+    iconName: 'Megaphone',
+    summary:
+      'Monte campanhas, combos e banners promocionais exibidos em destaque para os clientes logo na entrada do site.',
+    bullets: [
+      'Cadastre título, descrição, preço promocional, imagem e vínculo com produto do catálogo.',
+      'Ative ou pause campanhas rapidamente sem apagar o cadastro para reutilizar depois.',
+    ],
+    tourTitle: 'Promoções — Banners e Ofertas da Vitrine',
+    tourText:
+      'Aqui você cria e ativa banners e combos promocionais para chamar atenção na loja virtual e aumentar o ticket médio dos pedidos.',
+    tourTip: 'Você pode pausar uma promoção fora de campanha e reativar com 1 clique quando quiser.',
+  },
+  {
+    id: 'coupons',
+    title: 'Cupons',
+    route: '/admin/coupons',
+    navRoute: '/admin/coupons',
+    category: 'catalogo',
+    badge: 'Códigos de Desconto',
+    iconName: 'Tag',
+    summary:
+      'Crie cupons de desconto por porcentagem (%) ou valor fixo (R$) com regras validadas no servidor.',
+    bullets: [
+      'Defina o código do cupom (ex.: VAIPER10), tipo de desconto (% ou R$) e valor mínimo do pedido.',
+      'Configure validade, limite máximo de usos e ligue ou desligue o cupom na hora.',
+      'A validação acontece no backend durante o checkout — ninguém consegue burlar o valor.',
+    ],
+    tourTitle: 'Cupons — Descontos com Trava Antifraude',
+    tourText:
+      'Nesta aba você cria códigos promocionais com valor mínimo de compra, validade e controle de quantidade. Todo cálculo é conferido no servidor antes de gerar o pedido.',
+    tourTip: 'Use cupons específicos para campanhas no WhatsApp ou retorno de clientes VIP.',
   },
   {
     id: 'conversas',
     title: 'Conversas IA',
     route: '/admin/conversas',
+    navRoute: '/admin/conversas',
     category: 'atendimento',
-    badge: 'Histórico ao Vivo',
+    badge: 'Atendimento ao Vivo',
     iconName: 'MessagesSquare',
     summary:
-      'Acompanhe as conversas do WhatsApp atendidas pelo robô em tempo real e assuma manualmente quando precisar.',
+      'Acompanhe as conversas do WhatsApp em tempo real por loja e assuma manualmente qualquer cliente com 1 clique.',
     bullets: [
-      'Veja o histórico completo do cliente (áudios transcritos e mensagens de texto) separado por loja (Vaiper / Stig).',
-      'Clique em Assumir / Pausar Robô para responder você mesmo sem o robô atropelar sua conversa.',
-      'Reative o robô na conversa quando terminar o atendimento humano.',
+      'Alterne entre Vaiper e Stig para ler mensagens recebidas, áudios transcritos e respostas da IA.',
+      'Clique em Pausar Robô / Assumir quando um humano precisar negociar ou resolver algo direto.',
+      'Ao reativar o robô, ele lê as mensagens trocadas durante a pausa para responder no contexto certo.',
     ],
-    tourTitle: 'Conversas IA — Monitoramento e Handoff',
+    tourTitle: 'Conversas IA — Histórico e Assumir Chat',
     tourText:
-      'Veja o que o robô está conversando com cada cliente no WhatsApp em tempo real. Se quiser entrar na conversa manualmente, pause o robô só para aquele contato ou globalmente.',
-    tourTip: 'Ao reativar o robô em uma conversa pausada, ele lê o contexto recente antes de responder.',
-  },
-  {
-    id: 'whatsapp',
-    title: 'Robô WhatsApp',
-    route: '/admin/whatsapp',
-    category: 'atendimento',
-    badge: 'QR Code & Horários',
-    iconName: 'Bot',
-    summary:
-      'Conecte os WhatsApps oficiais da Vaiper Shop Rio e da Stig Vape via QR Code, defina o horário de atuação do robô e pause tudo em emergências.',
-    bullets: [
-      'Escaneie o QR Code de cada loja e confira na pílula no topo da tela se a conexão está verde (online).',
-      'Defina se o robô atende só fora do horário comercial, 24h ou em dias específicos da semana.',
-      'Use a pausa global temporizada caso queira segurar o atendimento automático durante uma manutenção.',
-    ],
-    tourTitle: 'Robô WhatsApp — Conexão e Horários',
-    tourText:
-      'Aqui ficam os QR Codes das instâncias (Vaiper e Stig), a chave de ativação do robô e a agenda de horários em que ele deve responder automaticamente (inclusive virando a madrugada).',
-    tourTip: 'As bolinhas coloridas na barra superior mostram o status em tempo real de qualquer aba.',
+      'Acompanhe ao vivo tudo que o robô responde no WhatsApp. Se você ou um funcionário quiser assumir o atendimento daquele cliente, basta pausar o robô na conversa sem atrapalhar os outros.',
+    tourTip: 'Se você responder direto pelo WhatsApp no celular, o handoff automático também pausa o robô naquela conversa.',
   },
   {
     id: 'simulador',
     title: 'Simulador IA',
     route: '/admin/simulador-ia',
+    navRoute: '/admin/simulador-ia',
     category: 'atendimento',
-    badge: 'Teste Seguro',
+    badge: 'Ambiente de Teste',
     iconName: 'Sparkles',
     summary:
-      'Teste perguntas de clientes como se estivesse no WhatsApp, sem mandar mensagem real para ninguém.',
+      'Converse com o robô dentro do painel para testar catálogo, sabores, fretes e links antes de atender clientes reais.',
     bullets: [
-      'Simule dúvidas sobre estoque, sabores, preços, bairro/frete e links do site.',
-      'Escolha qual loja simular (Vaiper Shop Rio ou Stig Vape) e veja exatamente como a IA responde hoje.',
+      'Escolha a loja (Vaiper Shop Rio ou Stig Vape) e envie perguntas reais como cliente.',
+      'Confira se preços, sabores ativos, taxa do bairro e link direto do site estão saindo certinhos.',
     ],
-    tourTitle: 'Simulador IA — Teste Antes de Ligar',
+    tourTitle: 'Simulador IA — Teste Seguro Sem Enviar Zap',
     tourText:
-      'Quer conferir como o robô responde sobre um sabor novo ou frete de um bairro? Teste aqui dentro mesmo com segurança antes de ir para o WhatsApp real.',
-    tourTip: 'Ótimo para validar promoções ou produtos recém-cadastrados no Catálogo.',
+      'Antes de liberar alguma mudança ou cadastrar produto novo, use o Simulador IA para conversar com o robô aqui dentro mesmo sem mandar mensagem para nenhum número real.',
+    tourTip: 'Ideal para testar perguntas difíceis ou conferir se o link de produto novo está abrindo certinho.',
   },
   {
-    id: 'promos_coupons',
-    title: 'Promoções & Cupons',
-    route: '/admin/promos',
-    category: 'catalogo',
-    badge: 'Ofertas & Descontos',
-    iconName: 'Tag',
+    id: 'whatsapp',
+    title: 'Robô WhatsApp',
+    route: '/admin/whatsapp',
+    navRoute: '/admin/whatsapp',
+    category: 'atendimento',
+    badge: 'QR Code, Horários & PIX',
+    iconName: 'Bot',
     summary:
-      'Crie banners/combos promocionais na vitrine (Promoções) e códigos de desconto com validade e limite de uso (Cupons).',
+      'Conecte o WhatsApp oficial de cada loja via QR Code, controle horários de resposta do robô, transbordo e pausa global.',
     bullets: [
-      'Em Promoções: monte combos e destaques visuais que puxam a atenção logo na home.',
-      'Em Cupons: defina código (ex.: VIP10), desconto em % ou R$, pedido mínimo e ative/desative na hora.',
+      'Gere o QR Code e conecte Vaiper e Stig; o status verde/vermelho aparece no topo de todas as telas.',
+      'Na aba Horários: escolha se o robô atende só quando a loja fecha (madrugada), 24h ou em dias específicos.',
+      'Na aba Pix, Transbordo & IA: defina chave PIX, telefone de transbordo para alertas humanos e URL da loja.',
+      'Use Pausa Global temporizada para segurar respostas automáticas em emergências ou manutenção.',
     ],
-    tourTitle: 'Promoções & Cupons — Campanhas de Venda',
+    tourTitle: 'Robô WhatsApp — QR Code, Horários e Transbordo',
     tourText:
-      'Monte banners promocionais na aba Promoções e gerencie códigos de desconto na aba Cupons logo abaixo no menu lateral.',
-    tourTip: 'O checkout valida tudo no servidor — ninguém consegue forjar desconto pelo navegador.',
+      'Aqui você conecta os dois números via QR Code, ativa ou desativa o robô, escolhe os horários de funcionamento da IA (como madrugada) e configura chave PIX, link da loja e telefone de transbordo.',
+    tourTip: 'A pílula colorida no topo do painel mostra se Vaiper e Stig estão conectados de qualquer aba.',
   },
   {
-    id: 'motoboys_shipping_customers',
-    title: 'Motoboys, Entregas & Clientes',
-    route: '/admin/shipping',
+    id: 'motoboys',
+    title: 'Motoboys',
+    route: '/admin/motoboys',
+    navRoute: '/admin/motoboys',
     category: 'operacao',
-    badge: 'Logística & Base',
+    badge: 'Equipe de Entrega',
+    iconName: 'Bike',
+    summary:
+      'Cadastre entregadores parceiros com telefone WhatsApp e chave PIX para vincular nos pedidos e fechar o acerto no Financeiro.',
+    bullets: [
+      'Cadastre nome, WhatsApp e chave PIX de cada motoboy ativo na operação.',
+      'Ative ou desative entregadores sem apagar o histórico antigo de corridas já pagas.',
+    ],
+    tourTitle: 'Motoboys — Cadastro de Entregadores',
+    tourText:
+      'Todos os entregadores cadastrados aqui ficam disponíveis na tela Pedidos na hora do despacho e têm suas taxas somadas automaticamente no módulo Financeiro.',
+    tourTip: 'Preencha a chave PIX do motoboy para agilizar o pagamento no fechamento do turno.',
+  },
+  {
+    id: 'customers',
+    title: 'Clientes',
+    route: '/admin/customers',
+    navRoute: '/admin/customers',
+    category: 'operacao',
+    badge: 'Base de Compradores',
+    iconName: 'Users',
+    summary:
+      'Consulte todos os clientes cadastrados automaticamente a partir dos pedidos no site, com busca rápida por nome ou telefone.',
+    bullets: [
+      'Pesquise por nome ou WhatsApp para achar endereço, bairro habitual e histórico de compras.',
+      'Identifique compradores recorrentes e total gasto na loja para ações promocionais.',
+    ],
+    tourTitle: 'Clientes — Histórico e Busca Rápida',
+    tourText:
+      'Cada cliente que fecha um pedido alimenta esta base automaticamente. Você pode buscar por nome ou telefone para ver quantos pedidos ele já fez e o valor total comprado.',
+    tourTip: 'Ajuda muito quando um cliente recorrente chama pedindo para conferir uma compra anterior.',
+  },
+  {
+    id: 'shipping',
+    title: 'Entregas',
+    route: '/admin/shipping',
+    navRoute: '/admin/shipping',
+    category: 'operacao',
+    badge: 'Bairros & Fretes',
     iconName: 'Truck',
     summary:
-      'Cadastre os bairros atendidos com taxa exata (Entregas), a equipe de entregadores (Motoboys) e consulte o histórico de compradores (Clientes).',
+      'Tabela oficial de bairros atendidos e taxas de entrega usada tanto no checkout do site quanto pelo robô do WhatsApp.',
     bullets: [
-      'Em Entregas: ajuste taxas por bairro do Rio/Niterói — o site e o robô consultam essa mesma tabela.',
-      'Em Motoboys: cadastre nome, WhatsApp e chave PIX para agilizar despachos e acertos financeiros.',
-      'Em Clientes: consulte quem mais compra, histórico de pedidos e dados de contato.',
+      'Adicione novos bairros, edite o valor do frete ou pause bairros temporariamente.',
+      'Qualquer ajuste aqui reflete na hora no carrinho do site e nas respostas de frete da IA.',
     ],
-    tourTitle: 'Entregas, Motoboys & Clientes',
+    tourTitle: 'Entregas — Tabela de Bairros e Fretes',
     tourText:
-      'A tabela de fretes por bairro configurada em Entregas alimenta o checkout do site e as consultas do robô no WhatsApp automaticamente.',
-    tourTip: 'Mantenha o telefone dos motoboys atualizado para agilizar o despacho diário.',
+      'Defina aqui quais bairros a loja atende e quanto custa cada entrega. O checkout do site calcula exatamente esse valor e o robô consulta esta tabela antes de responder o frete.',
+    tourTip: 'Se chover ou precisar reajustar a taxa de uma região, altere aqui e já vale na hora.',
   },
   {
-    id: 'acessos_schedule',
-    title: 'Acessos & Configurações',
+    id: 'acessos',
+    title: 'Acessos',
     route: '/admin/acessos',
+    navRoute: '/admin/acessos',
     category: 'gestao',
-    badge: 'Segurança & Loja',
+    badge: 'Logins da Equipe',
     iconName: 'ShieldCheck',
     summary:
-      'Crie logins individuais para cada funcionário (Acessos) e ajuste horário de funcionamento da loja, PIX e status de abertura (Configurações).',
+      'Crie logins separados para sócios, gerentes ou funcionários sem precisar compartilhar a mesma senha entre todos.',
     bullets: [
-      'Em Acessos: crie um e-mail e senha para cada atendente, troque senhas ou desative quem saiu sem afetar sua conta.',
-      'Em Configurações: defina horários de abertura/fechamento da loja, chave PIX exibida no checkout e mensagens padrão.',
-      'No rodapé do menu: o botão "Atualizar Sistema" limpa cache local caso um aparelho precise recarregar na hora.',
+      'Clique em + Novo Acesso para cadastrar nome, e-mail de login e senha.',
+      'Altere a senha de qualquer usuário ou desative/exclua um acesso antigo em segundos.',
+      'Por segurança, o sistema bloqueia desativar ou excluir sua própria conta ou o último admin ativo.',
     ],
-    tourTitle: 'Acessos & Configurações — Controle Total',
+    tourTitle: 'Acessos — Contas Individuais da Equipe',
     tourText:
-      'Aqui em Acessos você cria contas separadas para sua equipe sem compartilhar sua senha pessoal. Em Configurações você controla horários da loja e chave PIX.',
-    tourTip: 'O sistema impede excluir ou desativar seu próprio usuário atual por segurança.',
+      'Nunca mais compartilhe a senha principal com funcionários. Aqui você cria um login para cada pessoa, redefine senhas e desativa quem não faz mais parte da loja.',
+    tourTip: 'Na tela de login agora também existe o ícone de olho para conferir a senha digitada.',
+  },
+  {
+    id: 'schedule',
+    title: 'Configurações & Barra Superior',
+    route: '/admin/schedule',
+    navRoute: '/admin/schedule',
+    category: 'gestao',
+    badge: 'Loja, PIX & Sistema',
+    iconName: 'Settings',
+    summary:
+      'Configure abertura/fechamento da loja, pedido mínimo, chave PIX, faixa promocional no site e atalhos de atualização do app.',
+    bullets: [
+      'Defina o valor de pedido mínimo (R$), horários de expediente por dia da semana e abertura manual.',
+      'Ajuste a Chave Pix da Loja exibida no checkout e a frase da faixa de aviso no topo do site.',
+      'No menu lateral e topo: acompanhe o status online do WhatsApp, instale como app (PWA) e use Atualizar Sistema quando precisar limpar o cache do aparelho.',
+    ],
+    tourTitle: 'Configurações — Regras da Loja e Sistema',
+    tourText:
+      'Fechando o tour: aqui em Configurações ficam horário de funcionamento da loja, pedido mínimo, chave PIX e banner do topo do site. No rodapé do menu você também encontra Atualizar Sistema e Sair.',
+    tourTip: 'Você concluiu todas as áreas do Vaiper Admin! Sempre que entrar alguém novo na equipe, basta abrir Como Usar.',
   },
 ];
 
 export const GUIDE_FAQ = [
   {
     q: 'Por que o robô envia o link do site em vez de fechar o pedido direto no WhatsApp?',
-    a: 'Para proteger o controle do dono e evitar erro de estoque/caixa: todo pedido precisa nascer registrado no sistema pelo checkout do site, garantindo registro financeiro, cálculo exato de frete/cupom e baixa correta.',
+    a: 'Para proteger o controle do dono e evitar erro de estoque ou caixa: todo pedido nasce registrado pelo checkout do site, garantindo cálculo exato de frete/cupom e baixa no financeiro.',
   },
   {
     q: 'Como dou acesso para um funcionário sem passar minha senha?',
-    a: 'Vá em Acessos no menu lateral, clique em "+ Novo Acesso", coloque o nome do funcionário, um e-mail e uma senha. Quando precisar remover ou trocar a senha, faça por lá mesmo em segundos.',
+    a: 'Vá em Acessos no menu lateral, clique em "+ Novo Acesso" e crie o e-mail e senha dele. Se ele sair ou precisar trocar a senha, faça por lá mesmo em segundos.',
   },
   {
-    q: 'O cliente reclamou de erro no áudio ou resposta travada. Como assumo no WhatsApp?',
-    a: 'Abra "Conversas IA", clique no cliente e pause o robô naquela conversa (ou use a pausa temporizada em "Robô WhatsApp"). Assim você responde direto sem o robô enviar outra resposta por cima.',
+    q: 'Posso pausar o Tour Guiado no meio para testar uma tela e depois continuar?',
+    a: 'Sim! Clique em "Testar Tela" dentro do Tour — ele recolhe para uma pílula discreta no canto da tela enquanto você mexe na página, e basta tocar para continuar exatamente de onde parou.',
   },
   {
     q: 'Posso instalar o Painel Admin como aplicativo no celular ou PC?',
-    a: 'Sim! Quando o navegador liberar o botão "Instalar App" no topo do menu (ou no iPhone usando Compartilhar -> Adicionar à Tela de Início), você usa o painel em tela cheia com ícone próprio.',
+    a: 'Sim! Use o botão "Instalar App" quando aparecer no menu (ou no iPhone toque em Compartilhar -> Adicionar à Tela de Início) para abrir o painel em tela cheia com ícone próprio.',
   },
 ];

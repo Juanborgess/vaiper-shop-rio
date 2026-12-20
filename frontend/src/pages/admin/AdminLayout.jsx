@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import api, { TOKEN_STORAGE_KEY, getOrderStreamUrl } from '../../services/api';
 import { checkForNewAppVersion } from '../../utils/versionCheck';
-import { Menu, X, Download, BellRing, PanelLeftClose, PanelLeftOpen, Compass } from 'lucide-react';
+import { Menu, X, Download, BellRing, PanelLeftClose, PanelLeftOpen, Compass, RotateCcw } from 'lucide-react';
 import AdminGuidedTour from '../../components/AdminGuidedTour';
-import { GUIDE_MODULES } from '../../data/adminGuideData';
+import { GUIDE_MODULES, loadTourState, saveTourState } from '../../data/adminGuideData';
 import toast from 'react-hot-toast';
 
 // Instância global para burlar o bloqueio de autoplay do navegador
@@ -45,14 +45,24 @@ const AdminLayout = () => {
   };
   const [showIosInstructions, setShowIosInstructions] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [tourStepIndex, setTourStepIndex] = useState(0);
+  const [tourMinimized, setTourMinimized] = useState(false);
+  const [tourStepIndex, setTourStepIndex] = useState(() => {
+    const saved = loadTourState();
+    return typeof saved?.stepIndex === 'number' ? Math.max(0, Math.min(saved.stepIndex, GUIDE_MODULES.length - 1)) : 0;
+  });
+  const [tourCompleted, setTourCompleted] = useState(() => Boolean(loadTourState()?.completed));
+
+  const hasSavedTourProgress = !tourCompleted && tourStepIndex > 0 && tourStepIndex < GUIDE_MODULES.length;
 
   const goToTourStep = useCallback(
-    (idx) => {
+    (idx, minimized = false) => {
       const clamped = Math.max(0, Math.min(idx, GUIDE_MODULES.length - 1));
       setTourStepIndex(clamped);
+      setTourCompleted(false);
+      setTourMinimized(minimized);
       setTourOpen(true);
       setIsMobileMenuOpen(false);
+      saveTourState({ stepIndex: clamped, completed: false });
       const targetRoute = GUIDE_MODULES[clamped]?.route;
       if (targetRoute && location.pathname !== targetRoute) {
         navigate(targetRoute);
@@ -61,8 +71,27 @@ const AdminLayout = () => {
     [location.pathname, navigate]
   );
 
+  const minimizeTour = useCallback(() => {
+    setTourMinimized(true);
+    saveTourState({ stepIndex: tourStepIndex, completed: false });
+  }, [tourStepIndex]);
+
+  const resumeTour = useCallback(() => {
+    goToTourStep(tourStepIndex, false);
+  }, [goToTourStep, tourStepIndex]);
+
+  const closeTour = useCallback(() => {
+    setTourOpen(false);
+    setTourMinimized(false);
+    saveTourState({ stepIndex: tourStepIndex, completed: false });
+  }, [tourStepIndex]);
+
   const finishTour = useCallback(() => {
     setTourOpen(false);
+    setTourMinimized(false);
+    setTourCompleted(true);
+    setTourStepIndex(0);
+    saveTourState({ stepIndex: 0, completed: true });
     toast.success('Tour concluído! Sempre que precisar, abra Como Usar no menu.', {
       duration: 4000,
     });
@@ -71,7 +100,7 @@ const AdminLayout = () => {
   useEffect(() => {
     const onStartTour = (evt) => {
       const requestedIdx = Number(evt.detail?.stepIndex ?? 0);
-      goToTourStep(Number.isFinite(requestedIdx) ? requestedIdx : 0);
+      goToTourStep(Number.isFinite(requestedIdx) ? requestedIdx : 0, false);
     };
     window.addEventListener('vaiper-start-tour', onStartTour);
     return () => window.removeEventListener('vaiper-start-tour', onStartTour);
@@ -469,16 +498,39 @@ const AdminLayout = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => goToTourStep(0)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-neon/10 hover:bg-cyan-neon/20 border border-cyan-neon/30 text-cyan-neon transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer"
-              title="Iniciar tour guiado interativo pelo painel"
-            >
-              <Compass size={13} />
-              Tour Guiado
-            </button>
+          <div className="flex items-center gap-2">
+            {hasSavedTourProgress ? (
+              <div className="inline-flex items-center rounded-full bg-cyan-neon/10 border border-cyan-neon/30 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => goToTourStep(tourStepIndex, false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-cyan-neon hover:bg-cyan-neon/20 transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                  title="Continuar tour de onde parou"
+                >
+                  <Compass size={13} />
+                  Continuar ({tourStepIndex + 1}/{GUIDE_MODULES.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToTourStep(0, false)}
+                  className="px-2 py-1 border-l border-cyan-neon/25 text-neutral-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Recomeçar tour do início"
+                  aria-label="Recomeçar tour do início"
+                >
+                  <RotateCcw size={12} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => goToTourStep(0, false)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-neon/10 hover:bg-cyan-neon/20 border border-cyan-neon/30 text-cyan-neon transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                title="Iniciar tour guiado interativo pelo painel"
+              >
+                <Compass size={13} />
+                Tour Guiado
+              </button>
+            )}
             {waInstances.length > 0 && (
               <Link
                 to="/admin/whatsapp"
@@ -543,10 +595,10 @@ const AdminLayout = () => {
             )}
             <button
               type="button"
-              onClick={() => goToTourStep(0)}
-              className="p-2 text-cyan-neon bg-cyan-neon/10 hover:bg-cyan-neon/20 rounded-lg border border-cyan-neon/30 transition-colors"
-              title="Iniciar tour guiado"
-              aria-label="Iniciar tour guiado"
+              onClick={() => goToTourStep(hasSavedTourProgress ? tourStepIndex : 0, false)}
+              className="p-2 text-cyan-neon bg-cyan-neon/10 hover:bg-cyan-neon/20 rounded-lg border border-cyan-neon/30 transition-colors cursor-pointer"
+              title={hasSavedTourProgress ? `Continuar tour (${tourStepIndex + 1}/${GUIDE_MODULES.length})` : 'Iniciar tour guiado'}
+              aria-label={hasSavedTourProgress ? 'Continuar tour guiado' : 'Iniciar tour guiado'}
             >
               <Compass size={19} />
             </button>
@@ -568,9 +620,13 @@ const AdminLayout = () => {
       {/* Tour Guiado Interativo */}
       <AdminGuidedTour
         isOpen={tourOpen}
+        isMinimized={tourMinimized}
         stepIndex={tourStepIndex}
-        onStepChange={goToTourStep}
-        onClose={() => setTourOpen(false)}
+        onStepChange={(idx) => goToTourStep(idx, false)}
+        onMinimize={minimizeTour}
+        onResume={resumeTour}
+        onRestart={() => goToTourStep(0, false)}
+        onClose={closeTour}
         onFinish={finishTour}
       />
 

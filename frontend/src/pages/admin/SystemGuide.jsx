@@ -9,29 +9,46 @@ import {
   LayoutDashboard,
   ClipboardList,
   Wallet,
+  TrendingUp,
   Package,
+  Megaphone,
   MessagesSquare,
   Bot,
   Sparkles,
   Tag,
+  Bike,
+  Users,
   Truck,
   ShieldCheck,
+  Settings,
   HelpCircle,
   CheckCircle2,
+  RotateCcw,
 } from 'lucide-react';
-import { DAILY_WORKFLOW_STEPS, GUIDE_CATEGORIES, GUIDE_FAQ, GUIDE_MODULES } from '../../data/adminGuideData';
+import {
+  DAILY_WORKFLOW_STEPS,
+  GUIDE_CATEGORIES,
+  GUIDE_FAQ,
+  GUIDE_MODULES,
+  loadTourState,
+} from '../../data/adminGuideData';
 
 const ICON_MAP = {
   LayoutDashboard,
   ClipboardList,
   Wallet,
+  TrendingUp,
   Package,
+  Megaphone,
   MessagesSquare,
   Bot,
   Sparkles,
   Tag,
+  Bike,
+  Users,
   Truck,
   ShieldCheck,
+  Settings,
 };
 
 const startAdminTourEvent = (stepIndex = 0) => {
@@ -42,6 +59,15 @@ const SystemGuide = () => {
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [savedTour] = useState(() => loadTourState());
+
+  const hasSavedProgress =
+    savedTour !== null &&
+    !savedTour.completed &&
+    savedTour.stepIndex > 0 &&
+    savedTour.stepIndex < GUIDE_MODULES.length;
+
+  const savedStepTitle = hasSavedProgress ? GUIDE_MODULES[savedTour.stepIndex]?.title : null;
 
   const filteredModules = GUIDE_MODULES.filter((mod) => {
     const matchesCat = selectedCategory === 'all' || mod.category === selectedCategory;
@@ -50,14 +76,14 @@ const SystemGuide = () => {
     if (!q) return true;
     return (
       mod.title.toLowerCase().includes(q) ||
+      mod.badge.toLowerCase().includes(q) ||
       mod.summary.toLowerCase().includes(q) ||
       mod.bullets.some((b) => b.toLowerCase().includes(q))
     );
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-10">
-      {/* Hero Banner */}
+    <div className="max-w-7xl mx-auto space-y-6 pb-12">
       <div className="relative overflow-hidden rounded-2xl border border-cyan-neon/25 bg-gradient-to-br from-eerie-black via-surface-dark to-[#0d1c22] p-5 sm:p-7 shadow-xl">
         <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-cyan-neon/10 blur-3xl pointer-events-none" />
 
@@ -65,58 +91,81 @@ const SystemGuide = () => {
           <div className="space-y-2.5 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-neon/10 border border-cyan-neon/30 text-cyan-neon text-[11px] font-black uppercase tracking-widest">
               <BookOpen size={13} />
-              Guia Interativo · Vaiper Shop Rio
+              Guia Completo · {GUIDE_MODULES.length} Áreas do Sistema
             </div>
             <h1 className="text-2xl sm:text-3xl font-display font-black text-white uppercase tracking-tight">
-              Como usar o Painel Admin
+              Como usar o Vaiper Admin
             </h1>
             <p className="text-sm sm:text-base text-neutral-300 leading-relaxed">
-              Tudo explicado em linguagem simples para o dia a dia da loja: onde chegam os pedidos, como fechar o
-              caixa, gerenciar o robô do WhatsApp e criar logins para a equipe.
+              Todas as funções do sistema explicadas de forma simples. Você pode iniciar o Tour Guiado completo, pausar
+              em qualquer passo para testar a tela e retomar exatamente de onde parou.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => startAdminTourEvent(0)}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-cyan-neon hover:bg-cyan-400 text-eerie-black font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_0_24px_rgba(0,229,255,0.28)] transition-all active:scale-95 cursor-pointer"
-            >
-              <Play size={16} fill="currentColor" />
-              Iniciar Tour Guiado
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/orders')}
-              className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/15 font-bold text-xs sm:text-sm uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              Ir para Pedidos
-              <ArrowUpRight size={16} />
-            </button>
+          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 shrink-0">
+            {hasSavedProgress ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => startAdminTourEvent(savedTour.stepIndex)}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-cyan-neon hover:bg-cyan-400 text-eerie-black font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_0_24px_rgba(0,229,255,0.28)] transition-all active:scale-95 cursor-pointer"
+                >
+                  <Play size={16} fill="currentColor" />
+                  Continuar ({savedTour.stepIndex + 1}/{GUIDE_MODULES.length} · {savedStepTitle})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startAdminTourEvent(0)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/15 font-bold text-xs sm:text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  <RotateCcw size={15} />
+                  Do Início
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => startAdminTourEvent(0)}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-cyan-neon hover:bg-cyan-400 text-eerie-black font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_0_24px_rgba(0,229,255,0.28)] transition-all active:scale-95 cursor-pointer"
+                >
+                  <Play size={16} fill="currentColor" />
+                  Iniciar Tour Guiado
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/admin/orders')}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/15 font-bold text-xs sm:text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Ir para Pedidos
+                  <ArrowUpRight size={16} />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Fluxo em 3 passos */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         {DAILY_WORKFLOW_STEPS.map((item) => (
           <div
             key={item.step}
-            className="bg-eerie-black border border-white/10 rounded-2xl p-4 sm:p-5 space-y-2.5"
+            className="bg-eerie-black border border-white/10 rounded-2xl p-4 sm:p-5 space-y-2.5 flex flex-col justify-between"
           >
-            <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-widest border ${item.accent}`}
-            >
-              Passo {item.step}
-            </span>
-            <h2 className="text-base font-black text-white">{item.title}</h2>
-            <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">{item.desc}</p>
+            <div className="space-y-2.5">
+              <span
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-widest border ${item.accent}`}
+              >
+                Passo {item.step}
+              </span>
+              <h2 className="text-base font-black text-white">{item.title}</h2>
+              <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">{item.desc}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Busca e Filtros */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-eerie-black border border-white/10 rounded-2xl p-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-eerie-black border border-white/10 rounded-2xl p-4">
         <div className="flex items-center gap-2 flex-wrap">
           {GUIDE_CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
@@ -125,7 +174,7 @@ const SystemGuide = () => {
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                className={`px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                   active
                     ? 'bg-cyan-neon text-eerie-black'
                     : 'bg-surface-dark text-neutral-300 hover:text-white border border-white/10'
@@ -137,20 +186,19 @@ const SystemGuide = () => {
           })}
         </div>
 
-        <div className="relative w-full md:w-72">
+        <div className="relative w-full lg:w-80 shrink-0">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar função (ex: caixa, pix, sabor)"
+            placeholder="Buscar função (ex: caixa, cupom, sabor)"
             className="w-full bg-surface-dark border border-white/10 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-cyan-neon"
           />
         </div>
       </div>
 
-      {/* Cards de cada módulo do painel */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
         {filteredModules.map((mod) => {
           const IconComponent = ICON_MAP[mod.iconName] || Compass;
           const moduleIndex = GUIDE_MODULES.findIndex((m) => m.id === mod.id);
@@ -158,7 +206,7 @@ const SystemGuide = () => {
           return (
             <div
               key={mod.id}
-              className="bg-eerie-black border border-white/10 hover:border-cyan-neon/35 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors"
+              className="h-full bg-eerie-black border border-white/10 hover:border-cyan-neon/35 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors"
             >
               <div className="space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
@@ -168,7 +216,7 @@ const SystemGuide = () => {
                     </span>
                     <div className="min-w-0">
                       <span className="block text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                        {mod.badge}
+                        Passo {moduleIndex + 1} · {mod.badge}
                       </span>
                       <h3 className="text-base sm:text-lg font-black text-white truncate">{mod.title}</h3>
                     </div>
@@ -187,7 +235,7 @@ const SystemGuide = () => {
                 </ul>
               </div>
 
-              <div className="flex items-center gap-2 pt-3 border-t border-white/10">
+              <div className="flex items-center gap-2 pt-3 border-t border-white/10 mt-auto">
                 <button
                   type="button"
                   onClick={() => startAdminTourEvent(moduleIndex >= 0 ? moduleIndex : 0)}
@@ -212,7 +260,7 @@ const SystemGuide = () => {
 
       {filteredModules.length === 0 && (
         <div className="bg-eerie-black border border-white/10 rounded-2xl p-8 text-center space-y-2">
-          <p className="text-sm font-bold text-white">Nenhuma aba encontrada para &ldquo;{searchTerm}&rdquo;</p>
+          <p className="text-sm font-bold text-white">Nenhuma função encontrada para &ldquo;{searchTerm}&rdquo;</p>
           <button
             type="button"
             onClick={() => {
@@ -226,7 +274,6 @@ const SystemGuide = () => {
         </div>
       )}
 
-      {/* Perguntas rápidas */}
       <div className="bg-eerie-black border border-white/10 rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2.5">
           <HelpCircle size={20} className="text-cyan-neon shrink-0" />
@@ -235,7 +282,7 @@ const SystemGuide = () => {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
           {GUIDE_FAQ.map((item) => (
             <div key={item.q} className="rounded-xl bg-surface-dark border border-white/10 p-4 space-y-1.5">
               <h3 className="text-sm font-bold text-white">{item.q}</h3>
