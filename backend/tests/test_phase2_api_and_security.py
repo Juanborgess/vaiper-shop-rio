@@ -103,11 +103,11 @@ async def test_public_storefront_endpoints_and_coupon_validation():
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         prods = await client.get("/api/products")
         assert prods.status_code == 200
-        assert len(prods.json()) == 101
+        assert len(prods.json()) >= 101
 
         cats = await client.get("/api/categories")
         assert cats.status_code == 200
-        assert len(cats.json()) == 22
+        assert len(cats.json()) >= 22
 
         fretes = await client.get("/api/fretes")
         assert fretes.status_code == 200

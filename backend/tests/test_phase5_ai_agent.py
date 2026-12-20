@@ -626,6 +626,10 @@ async def test_pix_receipt_anti_fraud_and_closed_hours_specs():
     assert wrong_key["verdict"] == "DESTINATARIO_DIVERGENTE"
 
     # 4. Comprovante valido -> recebido com alerta obrigatorio de conferir no extrato
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    today_br = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
     ok_pix = evaluate_pix_receipt_data(
         {
             "is_pix_receipt": True,
@@ -633,7 +637,7 @@ async def test_pix_receipt_anti_fraud_and_closed_hours_specs():
             "status_detected": "CONCLUIDO",
             "amount": 199.0,
             "recipient_name_or_key": "21984338537",
-            "transaction_date": "10/12/2026 14:00",
+            "transaction_date": today_br,
             "suspicion_flags": [],
             "image_description": "Comprovante Pix concluido",
         },

@@ -1,0 +1,55 @@
+(vaiper_routes) {
+    encode gzip zstd
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    @no_cache_pwa {
+        path /sw.js /index.html /manifest.webmanifest /workbox-*.js
+    }
+    header @no_cache_pwa Cache-Control "no-cache, no-store, must-revalidate"
+
+    handle /api/admin/orders/stream* {
+        reverse_proxy backend:8000 {
+            flush_interval -1
+            header_up X-Real-IP {remote_host}
+            transport http {
+                read_timeout 24h
+            }
+        }
+    }
+
+    handle /api/* {
+        reverse_proxy backend:8000 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
+    handle /uploads/* {
+        root * /srv
+        header Cache-Control "public, max-age=604800"
+        file_server
+    }
+
+    handle {
+        root * /srv/frontend
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+http://187.41.120.8 {
+    import vaiper_routes
+}
+
+www.vaipershoprio.com.br {
+    redir https://vaipershoprio.com.br{uri} permanent
+}
+
+vaipershoprio.com.br {
+    import vaiper_routes
+}

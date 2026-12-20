@@ -1,0 +1,149 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vaiper_prod_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: America/Sao_Paulo
+    volumes:
+      - vaiper_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+  redis:
+    image: redis:7-alpine
+    container_name: vaiper_prod_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - vaiper_prod_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  evolution-postgres:
+    image: postgres:16-alpine
+    container_name: vaiper_prod_evolution_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${EVOLUTION_DB_USER}
+      POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD}
+      POSTGRES_DB: ${EVOLUTION_DB_NAME}
+      TZ: America/Sao_Paulo
+    volumes:
+      - vaiper_prod_evolution_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EVOLUTION_DB_USER} -d ${EVOLUTION_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.8
+    container_name: vaiper_prod_evolution
+    restart: unless-stopped
+    depends_on:
+      evolution-postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SERVER_URL: https://vaipershoprio.com.br
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://${EVOLUTION_DB_USER}:${EVOLUTION_DB_PASSWORD}@evolution-postgres:5432/${EVOLUTION_DB_NAME}?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: vaiper_prod_evolution
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/1
+      CACHE_REDIS_PREFIX_KEY: vaiper_evo_prod
+      CACHE_REDIS_SAVE_INSTANCES: "false"
+      DEL_INSTANCE: "false"
+      LOG_LEVEL: ERROR,WARN
+      TZ: America/Sao_Paulo
+    volumes:
+      - vaiper_prod_evolution_instances:/evolution/instances
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: vaiper_prod_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      evolution-api:
+        condition: service_started
+    env_file:
+      - .env.prod
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      EVOLUTION_SERVER_URL: http://evolution-api:8080
+      APP_PUBLIC_WEBHOOK_URL: http://backend:8000/api/webhooks/evolution
+      UPLOADS_DIR: /app/uploads
+      TZ: America/Sao_Paulo
+    volumes:
+      - vaiper_prod_uploads:/app/uploads
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  caddy:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.caddy
+    container_name: vaiper_prod_caddy
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - vaiper_prod_uploads:/srv/uploads:ro
+      - vaiper_prod_caddy_data:/data
+      - vaiper_prod_caddy_config:/config
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+volumes:
+  vaiper_prod_pgdata:
+  vaiper_prod_redisdata:
+  vaiper_prod_evolution_pgdata:
+  vaiper_prod_evolution_instances:
+  vaiper_prod_uploads:
+  vaiper_prod_caddy_data:
+  vaiper_prod_caddy_config:
