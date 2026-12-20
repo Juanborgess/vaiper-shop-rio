@@ -59,9 +59,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // Nunca precacheia index.html nem bundles JS/CSS no SW: F5 sempre busca HTML fresco do Caddy.
         globPatterns: [
-          'assets/*.{js,css}',
-          'index.html',
           'favicon.*',
           'icons.svg',
           'apple-touch-icon-*.png',
@@ -71,6 +70,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
+        navigateFallback: null,
         navigateFallbackDenylist: [
           /^\/api\//,
           /^\/uploads\//,
@@ -83,7 +83,11 @@ export default defineConfig({
         ],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname === '/version.json',
+            urlPattern: ({ request, url }) =>
+              request.mode === 'navigate' ||
+              url.pathname.startsWith('/api/') ||
+              url.pathname === '/version.json' ||
+              url.pathname.startsWith('/assets/'),
             handler: 'NetworkOnly',
           },
           {
