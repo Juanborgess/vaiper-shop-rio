@@ -122,21 +122,21 @@ const OrderTracking = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] pt-24 pb-12 flex flex-col items-center">
+    <div className="min-h-screen bg-[var(--store-bg)] pt-8 sm:pt-12 pb-16 flex flex-col items-center transition-colors duration-200">
       <Helmet>
         <title>Rastreio de Pedido - Vaiper Shop Rio</title>
       </Helmet>
 
       <div className="w-full max-w-2xl px-4 sm:px-5">
-        <Link to="/" className="inline-flex items-center gap-2 text-neutral-400 hover:text-cyan-neon transition-colors mb-6 text-sm font-bold uppercase tracking-wider">
+        <Link to="/" className="inline-flex items-center gap-2 text-[var(--store-text-secondary)] hover:text-[var(--store-accent)] transition-colors mb-6 text-sm font-bold uppercase tracking-wider">
           <ChevronLeft size={16} /> Voltar para Loja
         </Link>
 
         <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-5xl font-black font-display uppercase tracking-wider text-white mb-3">
-            Rastreio de <span className="text-cyan-neon">Pedido</span>
+          <h1 className="text-3xl md:text-5xl font-black font-display uppercase tracking-wider text-[var(--store-text)] mb-3">
+            Rastreio de <span className="text-[var(--store-accent)]">Pedido</span>
           </h1>
-          <p className="text-neutral-400 text-sm md:text-base">
+          <p className="text-[var(--store-text-secondary)] text-sm md:text-base">
             Digite o código do seu pedido abaixo para acompanhar o status da entrega em tempo real.
           </p>
         </div>
@@ -148,12 +148,12 @@ const OrderTracking = () => {
               value={orderCode}
               onChange={(e) => setOrderCode(e.target.value)}
               placeholder="Ex: 156"
-              className="w-full bg-[#141414] border-2 border-white/10 rounded-2xl py-4 pl-5 pr-16 text-white text-lg font-bold font-display uppercase tracking-wider focus:outline-none focus:border-cyan-neon transition-colors placeholder:text-neutral-600"
+              className="w-full bg-[var(--store-surface)] border-2 border-[var(--store-border-strong)] rounded-2xl py-4 pl-5 pr-16 text-[var(--store-text)] text-lg font-bold font-display uppercase tracking-wider focus:outline-none focus:border-[var(--store-accent)] transition-colors placeholder:text-[var(--store-text-muted)] shadow-sm"
             />
             <button
               type="submit"
               disabled={loading}
-              className="absolute right-3 bg-cyan-neon text-black p-3 rounded-xl hover:bg-cyan-400 transition-colors disabled:opacity-50"
+              className="absolute right-3 bg-[var(--store-accent)] text-[var(--store-accent-fg)] p-3 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               aria-label="Buscar pedido"
             >
               <Search size={22} />
@@ -176,24 +176,22 @@ const OrderTracking = () => {
 
         {loading && (
           <div className="flex justify-center my-12 animate-pulse">
-            <div className="w-12 h-12 border-4 border-cyan-neon/30 border-t-cyan-neon rounded-full animate-spin"></div>
+            <div className="w-12 h-12 border-4 border-[var(--store-accent-border)] border-t-[var(--store-accent)] rounded-full animate-spin"></div>
           </div>
         )}
 
         {orderData && (
-          <div className="bg-[#141414] border border-white/5 rounded-3xl p-6 md:p-10 shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-500 relative overflow-hidden">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-cyan-neon/10 blur-[100px] rounded-full pointer-events-none"></div>
-
-            <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-center border-b border-white/10 pb-6 mb-8 gap-4">
+          <div className="bg-[var(--store-surface)] border border-[var(--store-border)] rounded-3xl p-6 md:p-10 shadow-[var(--store-shadow)] animate-in fade-in slide-in-from-bottom-8 duration-500 relative overflow-hidden">
+            <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-center border-b border-[var(--store-border)] pb-6 mb-8 gap-4">
               <div>
-                <p className="text-neutral-500 text-xs sm:text-sm font-bold uppercase tracking-widest mb-1">Código do Pedido</p>
-                <p className="text-white text-2xl font-black font-display font-mono tabular-nums tracking-widest">
+                <p className="text-[var(--store-text-muted)] text-xs sm:text-sm font-bold uppercase tracking-widest mb-1">Código do Pedido</p>
+                <p className="text-[var(--store-text)] text-2xl font-black font-display font-mono tabular-nums tracking-widest">
                   #{orderData.codigo_pedido}
                 </p>
               </div>
               <div className="text-left md:text-right">
-                <p className="text-neutral-500 text-xs sm:text-sm font-bold uppercase tracking-widest mb-1">Data</p>
-                <p className="text-white text-sm font-bold">
+                <p className="text-[var(--store-text-muted)] text-xs sm:text-sm font-bold uppercase tracking-widest mb-1">Data</p>
+                <p className="text-[var(--store-text)] text-sm font-bold">
                   {new Date(orderData.created_at).toLocaleDateString('pt-BR')} às {new Date(orderData.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
@@ -201,27 +199,26 @@ const OrderTracking = () => {
 
             {orderData.status === 'CANCELADO' ? (
               <div className="text-center py-8">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-500/20 text-red-500 mb-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-500/15 text-red-500 mb-4">
                   <X size={32} />
                 </div>
-                <h3 className="text-xl font-bold text-white uppercase tracking-wider mb-2">Pedido Cancelado</h3>
-                <p className="text-neutral-400">Este pedido foi cancelado. Se tiver dúvidas, contate o suporte.</p>
+                <h3 className="text-xl font-bold text-[var(--store-text)] uppercase tracking-wider mb-2">Pedido Cancelado</h3>
+                <p className="text-[var(--store-text-secondary)]">Este pedido foi cancelado. Se tiver dúvidas, contate o suporte.</p>
               </div>
             ) : isScheduledPending ? (
-              <div className="text-center py-8 border border-orange-500/20 bg-orange-500/10 rounded-2xl relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500/0 via-orange-500 to-orange-500/0"></div>
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-orange-500/20 text-orange-400 mb-4 animate-pulse shadow-[0_0_20px_rgba(249,115,22,0.3)]">
+              <div className="text-center py-8 border border-[var(--store-amber-border)] bg-[var(--store-amber-soft)] rounded-2xl relative overflow-hidden">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--store-amber-soft)] text-[var(--store-amber)] mb-4 animate-pulse">
                   <Clock size={32} />
                 </div>
-                <h3 className="text-xl font-black font-display text-white uppercase tracking-wider mb-2">Pedido Agendado</h3>
-                <p className="text-neutral-300 px-4 max-w-md mx-auto leading-relaxed">
-                  Recebemos o seu pedido, mas nossa loja encontra-se fechada neste momento. <br className="hidden md:block"/> Ele será processado com <span className="text-orange-400 font-bold">prioridade máxima</span> assim que o expediente iniciar!
+                <h3 className="text-xl font-black font-display text-[var(--store-text)] uppercase tracking-wider mb-2">Pedido Agendado</h3>
+                <p className="text-[var(--store-text-secondary)] px-4 max-w-md mx-auto leading-relaxed">
+                  Recebemos o seu pedido, mas nossa loja encontra-se fechada neste momento. <br className="hidden md:block"/> Ele será processado com <span className="text-[var(--store-amber)] font-bold">prioridade máxima</span> assim que o expediente iniciar!
                 </p>
               </div>
             ) : (
               <div className="relative">
-                <div className="hidden md:block absolute top-[28px] left-[10%] right-[10%] h-1 bg-white/10 rounded-full"></div>
-                <div className="md:hidden absolute top-[10%] bottom-[10%] left-[28px] w-1 bg-white/10 rounded-full"></div>
+                <div className="hidden md:block absolute top-[28px] left-[10%] right-[10%] h-1 bg-[var(--store-border)] rounded-full"></div>
+                <div className="md:hidden absolute top-[10%] bottom-[10%] left-[28px] w-1 bg-[var(--store-border)] rounded-full"></div>
 
                 <div className="flex flex-col md:flex-row justify-between gap-8 md:gap-4 relative z-10">
                   {statusSteps.map((step, index) => {
@@ -234,18 +231,18 @@ const OrderTracking = () => {
                         <div
                           className={`w-14 h-14 shrink-0 rounded-full flex items-center justify-center border-4 transition-all duration-500 ${
                             isCompleted
-                              ? 'bg-cyan-neon border-cyan-neon/30 text-black shadow-[0_0_20px_rgba(0,229,255,0.4)]'
-                              : 'bg-[#1E1E1E] border-white/10 text-neutral-500'
+                              ? 'bg-[var(--store-accent)] border-[var(--store-accent-border)] text-[var(--store-accent-fg)] shadow-md'
+                              : 'bg-[var(--store-bg-alt)] border-[var(--store-border-strong)] text-[var(--store-text-muted)]'
                           }`}
                         >
                           {step.icon}
                         </div>
                         <div className="md:text-center">
-                          <p className={`font-bold font-display uppercase tracking-wider ${isCompleted ? 'text-white' : 'text-neutral-500'}`}>
+                          <p className={`font-bold font-display uppercase tracking-wider ${isCompleted ? 'text-[var(--store-text)]' : 'text-[var(--store-text-muted)]'}`}>
                             {step.label}
                           </p>
                           {isCurrent && step.id === 'SAIU_ENTREGA' && orderData.motoboys && (
-                            <p className="text-cyan-neon text-xs font-bold mt-1 animate-pulse">
+                            <p className="text-[var(--store-accent)] text-xs font-bold mt-1 animate-pulse">
                               Seu motoboy {orderData.motoboys.nome} está a caminho!
                             </p>
                           )}
@@ -258,25 +255,25 @@ const OrderTracking = () => {
             )}
 
             {orderData.status === 'ENTREGUE' && orderData.google_review_url && (
-              <div className="mt-8 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 via-cyan-neon/5 to-transparent p-6 text-center space-y-4">
-                <div className="inline-flex items-center justify-center gap-1.5 text-amber-400">
+              <div className="mt-8 rounded-2xl border border-[var(--store-amber-border)] bg-[var(--store-amber-soft)] p-6 text-center space-y-4">
+                <div className="inline-flex items-center justify-center gap-1.5 text-amber-500">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} size={22} className="fill-amber-400 text-amber-400" />
+                    <Star key={n} size={22} className="fill-amber-400 text-amber-500" />
                   ))}
                 </div>
                 <div className="space-y-1.5">
-                  <h3 className="text-lg sm:text-xl font-black font-display uppercase tracking-wider text-white">
+                  <h3 className="text-lg sm:text-xl font-black font-display uppercase tracking-wider text-[var(--store-text)]">
                     Pedido Entregue! Curtiu a experiência?
                   </h3>
-                  <p className="text-sm text-neutral-300 max-w-md mx-auto">
-                    Avalie a <span className="text-cyan-neon font-bold">{orderData.google_unit_label || 'Vaiper Shop Rio'}</span> no Google — leva 10 segundos e ajuda muito a loja!
+                  <p className="text-sm text-[var(--store-text-secondary)] max-w-md mx-auto">
+                    Avalie a <span className="text-[var(--store-accent)] font-bold">{orderData.google_unit_label || 'Vaiper Shop Rio'}</span> no Google — leva 10 segundos e ajuda muito a loja!
                   </p>
                 </div>
                 <a
                   href={orderData.google_review_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-eerie-black font-black uppercase tracking-widest text-xs sm:text-sm px-6 py-3.5 rounded-xl transition-all shadow-[0_0_24px_rgba(251,191,36,0.3)]"
+                  className="inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-eerie-black font-black uppercase tracking-widest text-xs sm:text-sm px-6 py-3.5 rounded-xl transition-all shadow-md"
                 >
                   <Star size={16} className="fill-eerie-black" />
                   Avaliar 5 Estrelas no Google

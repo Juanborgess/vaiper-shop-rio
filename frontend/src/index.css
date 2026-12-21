@@ -34,12 +34,17 @@
   /* Hide scrollbar for IE, Edge and Firefox */
   .hide-scrollbar,
   .scrollbar-hide {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    -ms-overflow-style: none !important;  /* IE and Edge */
+    scrollbar-width: none !important;  /* Firefox */
   }
 
   .animate-fade-in-up {
     animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .category-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
   }
 }
 
@@ -84,7 +89,7 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* Garante dropdowns e calendarios nativos em tema escuro */
+/* Garante dropdowns e calendarios nativos em tema escuro (Admin padrão) */
 select,
 select option,
 input[type="date"],
@@ -92,6 +97,91 @@ input[type="time"] {
   color-scheme: dark;
 }
 select option {
+  background-color: #14161f;
+  color: #f3f4f6;
+}
+
+/* Tokens de tema escopados exclusivamente à área pública do cliente (Admin permanece 100% escuro) */
+.store-theme-scope[data-store-theme="light"] {
+  color-scheme: light;
+  --store-bg: #F8FAFC;
+  --store-bg-alt: #F1F5F9;
+  --store-surface: #FFFFFF;
+  --store-surface-hover: #F1F5F9;
+  --store-border: rgba(15, 23, 42, 0.10);
+  --store-border-strong: rgba(15, 23, 42, 0.20);
+  --store-text: #0F172A;
+  --store-text-secondary: #475569;
+  --store-text-muted: #64748B;
+  --store-accent: #0891B2;
+  --store-accent-strong: #0E7490;
+  --store-accent-soft: rgba(8, 145, 178, 0.10);
+  --store-accent-border: rgba(8, 145, 178, 0.32);
+  --store-accent-fg: #FFFFFF;
+  --store-purple: #7E22CE;
+  --store-purple-soft: rgba(126, 34, 206, 0.09);
+  --store-purple-border: rgba(126, 34, 206, 0.28);
+  --store-emerald: #047857;
+  --store-emerald-soft: rgba(4, 120, 87, 0.10);
+  --store-emerald-border: rgba(4, 120, 87, 0.28);
+  --store-amber: #B45309;
+  --store-amber-soft: rgba(180, 83, 9, 0.10);
+  --store-amber-border: rgba(180, 83, 9, 0.28);
+  --store-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.08);
+  --store-shadow-hover: 0 14px 32px -10px rgba(8, 145, 178, 0.22);
+  --store-pill-active-shadow: 0 4px 14px rgba(8, 145, 178, 0.25);
+}
+
+.store-theme-scope[data-store-theme="light"] select,
+.store-theme-scope[data-store-theme="light"] select option,
+.store-theme-scope[data-store-theme="light"] input,
+.store-theme-scope[data-store-theme="light"] textarea {
+  color-scheme: light;
+}
+
+.store-theme-scope[data-store-theme="light"] select option {
+  background-color: #FFFFFF;
+  color: #0F172A;
+}
+
+.store-theme-scope[data-store-theme="dark"] {
+  color-scheme: dark;
+  --store-bg: #0A0A0A;
+  --store-bg-alt: #141417;
+  --store-surface: #1A1A1F;
+  --store-surface-hover: #24242B;
+  --store-border: rgba(255, 255, 255, 0.08);
+  --store-border-strong: rgba(255, 255, 255, 0.16);
+  --store-text: #FFFFFF;
+  --store-text-secondary: #D4D4D8;
+  --store-text-muted: #A1A1AA;
+  --store-accent: #00E5FF;
+  --store-accent-strong: #06B6D4;
+  --store-accent-soft: rgba(0, 229, 255, 0.12);
+  --store-accent-border: rgba(0, 229, 255, 0.35);
+  --store-accent-fg: #0A0A0A;
+  --store-purple: #B026FF;
+  --store-purple-soft: rgba(176, 38, 255, 0.14);
+  --store-purple-border: rgba(176, 38, 255, 0.35);
+  --store-emerald: #34D399;
+  --store-emerald-soft: rgba(16, 185, 129, 0.12);
+  --store-emerald-border: rgba(16, 185, 129, 0.32);
+  --store-amber: #FBBF24;
+  --store-amber-soft: rgba(245, 158, 11, 0.12);
+  --store-amber-border: rgba(245, 158, 11, 0.30);
+  --store-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.65);
+  --store-shadow-hover: 0 18px 36px -12px rgba(0, 229, 255, 0.22);
+  --store-pill-active-shadow: 0 0 16px rgba(0, 229, 255, 0.32);
+}
+
+.store-theme-scope[data-store-theme="dark"] select,
+.store-theme-scope[data-store-theme="dark"] select option,
+.store-theme-scope[data-store-theme="dark"] input,
+.store-theme-scope[data-store-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+.store-theme-scope[data-store-theme="dark"] select option {
   background-color: #14161f;
   color: #f3f4f6;
 }

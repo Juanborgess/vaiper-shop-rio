@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, MessageCircle, ShoppingBag, ShieldCheck, Zap } from 'lucide-react';
 import api from '../services/api';
 import useCartStore from '../store/cartStore';
+import useCatalogStore from '../store/useCatalogStore';
 import toast from 'react-hot-toast';
 import { trackEvent } from '../utils/tracking';
 
@@ -38,48 +39,81 @@ const ProductDetails = () => {
   };
   
   useEffect(() => {
+    let active = true;
+    const mapRaw = (raw) => ({
+      ...raw,
+      valor: raw.valor_promocional ? Number(raw.valor_promocional) : Number(raw.valor),
+      valorOriginal: Number(raw.valor),
+      imagem: raw.imagem_url,
+      desconto: raw.badge,
+      badge: raw.badge,
+      variacoes: Array.isArray(raw.variacoes) ? raw.variacoes : [],
+    });
+
+    const applyProduct = (mappedProduct) => {
+      if (!active || !mappedProduct) return;
+      const withVars = {
+        ...mappedProduct,
+        variacoes: Array.isArray(mappedProduct.variacoes) ? mappedProduct.variacoes : [],
+      };
+      setProduct(withVars);
+      trackEvent('ViewContent', {
+        content_ids: [withVars.id],
+        content_name: withVars.nome,
+        value: withVars.valor,
+        currency: 'BRL',
+      });
+
+      const initialSelections = {};
+      withVars.variacoes.forEach((group) => {
+        const activeOpts = (group.opcoes || []).filter((o) => o.ativo);
+        if (group.min === 1 && group.max === 1 && activeOpts.length === 1) {
+          initialSelections[group.id] = { [activeOpts[0].id]: 1 };
+        }
+      });
+      setSelectedVariations(initialSelections);
+      setLoading(false);
+    };
+
     const fetchProduct = async () => {
+      // 1) Cache instantâneo do catálogo (0ms ao clicar de Home -> Produto)
+      const cached = useCatalogStore.getState().products.find(
+        (p) => String(p.id) === String(id) || String(p.codigo || '') === String(id)
+      );
+      if (cached) {
+        applyProduct(cached);
+        return;
+      }
+
+      // 2) Busca direta por UUID sem baixar os outros 100+ itens
+      setLoading(true);
       try {
-        setLoading(true);
-        const response = await api.get('/products');
-        const foundProductData = response.data.find(p => p.id === id || p.codigo === id);
-        
-        if (foundProductData) {
-          const mappedProduct = {
-            ...foundProductData,
-            valor: foundProductData.valor_promocional ? Number(foundProductData.valor_promocional) : Number(foundProductData.valor),
-            valorOriginal: Number(foundProductData.valor),
-            imagem: foundProductData.imagem_url,
-            desconto: foundProductData.badge,
-            badge: foundProductData.badge,
-            variacoes: Array.isArray(foundProductData.variacoes) ? foundProductData.variacoes : []
-          };
-          setProduct(mappedProduct);
-          trackEvent('ViewContent', {
-            content_ids: [mappedProduct.id],
-            content_name: mappedProduct.nome,
-            value: mappedProduct.valor,
-            currency: 'BRL',
-          });
-          
-          // Pre-select if there are groups with min=1 and max=1 and only 1 option
-          const initialSelections = {};
-          mappedProduct.variacoes.forEach(group => {
-            const activeOpts = (group.opcoes || []).filter(o => o.ativo);
-            if (group.min === 1 && group.max === 1 && activeOpts.length === 1) {
-              initialSelections[group.id] = { [activeOpts[0].id]: 1 };
-            }
-          });
-          setSelectedVariations(initialSelections);
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ''));
+        if (isUuid) {
+          const { data } = await api.get(`/products/${id}`);
+          if (data) {
+            applyProduct(mapRaw(data));
+            return;
+          }
+        }
+        const catalogList = await useCatalogStore.getState().fetchCatalog();
+        const found = (catalogList || []).find(
+          (p) => String(p.id) === String(id) || String(p.codigo || '') === String(id)
+        );
+        if (found) {
+          applyProduct(found);
         }
       } catch (error) {
-        console.error("Erro ao buscar detalhes do produto:", error);
+        console.error('Erro ao buscar detalhes do produto:', error);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-    
+
     fetchProduct();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   // Atualiza preço adicional quando seleções mudam
@@ -267,17 +301,17 @@ const ProductDetails = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center bg-[#0A0A0A]">
-        <div className="w-16 h-16 border-4 border-cyan-neon border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-[80vh] flex flex-col items-center justify-center bg-[var(--store-bg)]">
+        <div className="w-14 h-14 border-4 border-[var(--store-accent)] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   if (!product) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center">
-        <h2 className="text-2xl font-display font-bold text-white mb-4">Produto não encontrado</h2>
-        <button onClick={() => navigate('/')} className="text-cyan-neon hover:underline">Voltar para a loja</button>
+      <div className="min-h-[80vh] flex flex-col items-center justify-center bg-[var(--store-bg)]">
+        <h2 className="text-2xl font-display font-bold text-[var(--store-text)] mb-4">Produto não encontrado</h2>
+        <button onClick={() => navigate('/')} className="text-[var(--store-accent)] hover:underline font-bold">Voltar para a loja</button>
       </div>
     );
   }
@@ -328,7 +362,7 @@ const ProductDetails = () => {
   } : null;
 
   return (
-    <div className="w-full bg-[#0A0A0A] min-h-screen pt-24 pb-20 relative z-10">
+    <div className="w-full bg-[var(--store-bg)] min-h-screen pt-6 sm:pt-10 pb-20 relative z-10 transition-colors duration-200">
       <Helmet>
         <title>{product.nome} Original no RJ | Delivery Rápido - Vaiper Shop Rio</title>
         <meta name="description" content={`Compre ${product.nome} 100% original com entrega expressa no Rio de Janeiro. Pod Descartável, Vape e Cigarro Eletrônico na Barra da Tijuca, Recreio, Zona Sul e Centro. Peça já pelo WhatsApp!`} />
@@ -349,26 +383,26 @@ const ProductDetails = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Breadcrumb & Back Button */}
-        <div className="flex items-center gap-4 mb-8">
-          <Link to="/" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-white/10 hover:text-cyan-neon transition-colors">
+        <div className="flex items-center gap-4 mb-6 sm:mb-8">
+          <Link to="/" className="w-10 h-10 rounded-full bg-[var(--store-surface)] border border-[var(--store-border-strong)] flex items-center justify-center text-[var(--store-text)] hover:border-[var(--store-accent)] hover:text-[var(--store-accent)] transition-colors shadow-xs">
             <ArrowLeft size={20} />
           </Link>
-          <div className="text-sm font-medium text-zinc-500 flex gap-2">
-            <Link to="/" className="hover:text-white transition-colors">Início</Link>
+          <div className="text-sm font-medium text-[var(--store-text-muted)] flex gap-2">
+            <Link to="/" className="hover:text-[var(--store-text)] transition-colors">Início</Link>
             <span>/</span>
-            <span className="text-zinc-300">{product.categoria}</span>
+            <span className="text-[var(--store-text-secondary)]">{product.categoria}</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14">
           
           {/* Coluna Esquerda: Imagem */}
           <div className="w-full relative">
-            <div className="aspect-4/5 lg:aspect-square w-full bg-eerie-black rounded-3xl border border-white/5 p-8 flex items-center justify-center relative overflow-hidden group shadow-2xl">
-              <div className="absolute inset-0 bg-radial from-cyan-neon/10 via-transparent to-transparent opacity-50"></div>
+            <div className="aspect-square w-full bg-[var(--store-surface)] rounded-3xl border border-[var(--store-border)] p-6 sm:p-8 flex items-center justify-center relative overflow-hidden group shadow-[var(--store-shadow)]">
+              <div className="absolute inset-0 bg-[var(--store-bg-alt)]/50"></div>
               
               {product.badge && (
-                <div className="absolute top-6 left-6 z-20 bg-purple-electric text-white text-xs md:text-sm font-bold uppercase tracking-wider px-4 py-1.5 rounded-full shadow-[0_0_20px_rgba(176,38,255,0.4)]">
+                <div className="absolute top-5 left-5 z-20 bg-[var(--store-purple)] text-white text-xs sm:text-sm font-bold uppercase tracking-wider px-4 py-1.5 rounded-full shadow-md">
                   {product.badge}
                 </div>
               )}
@@ -376,7 +410,7 @@ const ProductDetails = () => {
               <img 
                 src={product.imagem} 
                 alt={product.nome}
-                className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105"
+                className="w-full h-full object-contain relative z-10 transition-transform duration-500 group-hover:scale-105"
               />
             </div>
           </div>
@@ -384,29 +418,29 @@ const ProductDetails = () => {
           {/* Coluna Direita: Detalhes e Compra */}
           <div className="flex flex-col">
             <div className="mb-2">
-              <span className="text-xs md:text-sm font-display font-bold text-purple-electric uppercase tracking-widest">
+              <span className="text-xs md:text-sm font-display font-bold text-[var(--store-purple)] uppercase tracking-widest">
                 {product.categoria}
               </span>
             </div>
             
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-black font-display text-white leading-tight tracking-tighter mb-6">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-display text-[var(--store-text)] leading-tight tracking-tight mb-5">
               {product.nome}
             </h1>
             
-            <div className="flex flex-col gap-1 mb-8 pb-8 border-b border-white/10">
+            <div className="flex flex-col gap-1 mb-6 pb-6 border-b border-[var(--store-border)]">
               {priceAddons > 0 && (
-                <span className="text-zinc-400 text-sm line-through">
+                <span className="text-[var(--store-text-muted)] text-sm line-through">
                   Base: R$ {product.valor.toFixed(2).replace('.', ',')}
                 </span>
               )}
-              <span className="text-4xl md:text-5xl font-black font-display text-cyan-neon drop-shadow-[0_0_15px_rgba(0,229,255,0.3)]">
+              <span className="text-3xl sm:text-4xl md:text-5xl font-black font-display text-[var(--store-accent)] tabular-nums">
                 R$ {totalPrice.toFixed(2).replace('.', ',')}
               </span>
             </div>
 
             {/* Variações */}
             {product.variacoes && product.variacoes.length > 0 && (
-              <div className="mb-8 space-y-6">
+              <div className="mb-7 space-y-5">
                 {product.variacoes.map(group => {
                   const mode = getGroupMode(group);
                   const groupSelections = selectedVariations[group.id] || {};
@@ -416,11 +450,11 @@ const ProductDetails = () => {
                   const showStepper = mode === 'combo' || mode === 'multi_unit';
 
                   return (
-                    <div key={group.id} className="bg-surface-dark border border-white/5 rounded-2xl p-4 sm:p-5">
+                    <div key={group.id} className="bg-[var(--store-surface)] border border-[var(--store-border)] rounded-2xl p-4 sm:p-5 shadow-[var(--store-shadow)]">
                       <div className="flex justify-between items-start gap-3 mb-4">
                         <div className="min-w-0">
-                          <h3 className="text-white font-bold text-base sm:text-lg mb-0.5">{group.titulo}</h3>
-                          <span className="text-zinc-400 text-xs uppercase tracking-wider block">
+                          <h3 className="text-[var(--store-text)] font-bold text-base sm:text-lg mb-0.5">{group.titulo}</h3>
+                          <span className="text-[var(--store-text-muted)] text-xs uppercase tracking-wider block">
                             {mode === 'multi_unit'
                               ? 'Escolha quantos sabores e unidades quiser (cada unidade soma no carrinho)'
                               : group.obrigatorio
@@ -428,7 +462,7 @@ const ProductDetails = () => {
                                 : `Opcional (Até ${group.max})`}
                           </span>
                         </div>
-                        <span className={`text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 font-mono tabular-nums ${isSatisfied ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                        <span className={`text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 font-mono tabular-nums ${isSatisfied ? 'bg-[var(--store-emerald-soft)] text-[var(--store-emerald)]' : 'bg-[var(--store-amber-soft)] text-[var(--store-amber)]'}`}>
                           {mode === 'multi_unit'
                             ? `${totalSelected} ${totalSelected === 1 ? 'un.' : 'uns.'}`
                             : `${totalSelected} / ${group.max}`}
@@ -448,44 +482,44 @@ const ProductDetails = () => {
                                 onClick={() => !maxReached && handleSelectOption(group, option)}
                                 className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                                   isSelected
-                                    ? 'bg-cyan-neon/10 border-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.15)]'
+                                    ? 'bg-[var(--store-accent-soft)] border-[var(--store-accent)] shadow-xs'
                                     : maxReached
-                                      ? 'bg-white/[0.03] border-transparent text-zinc-600 opacity-50 cursor-not-allowed'
-                                      : 'bg-white/5 border-white/10 text-zinc-200 hover:border-white/25 hover:bg-white/[0.08]'
+                                      ? 'bg-[var(--store-bg-alt)] border-transparent text-[var(--store-text-muted)] opacity-50 cursor-not-allowed'
+                                      : 'bg-[var(--store-bg-alt)] border-[var(--store-border)] text-[var(--store-text)] hover:border-[var(--store-accent-border)]'
                                 }`}
                               >
                                 <div className="min-w-0 flex-1">
-                                  <span className={`text-sm font-medium block leading-snug ${isSelected ? 'text-cyan-neon font-bold' : 'text-white'}`}>
+                                  <span className={`text-sm block leading-snug ${isSelected ? 'text-[var(--store-accent)] font-bold' : 'text-[var(--store-text)] font-medium'}`}>
                                     {option.nome}
                                   </span>
                                   {Number(option.adicional || 0) > 0 && (
-                                    <span className="text-[11px] text-cyan-neon/80 font-mono">
+                                    <span className="text-[11px] text-[var(--store-accent)] font-mono">
                                       + R$ {Number(option.adicional).toFixed(2).replace('.', ',')}
                                     </span>
                                   )}
                                 </div>
 
                                 <div
-                                  className="flex items-center gap-1.5 bg-eerie-black/90 rounded-full px-1.5 py-1 border border-white/10 shrink-0"
+                                  className="flex items-center gap-1.5 bg-[var(--store-surface)] rounded-full px-1.5 py-1 border border-[var(--store-border-strong)] shrink-0"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   <button
                                     type="button"
                                     onClick={() => handleOptionQtyDelta(group, option, -1)}
                                     disabled={qty === 0}
-                                    className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/10 hover:text-white disabled:opacity-30 font-bold text-base transition-colors"
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--store-text-secondary)] hover:bg-[var(--store-bg-alt)] hover:text-[var(--store-text)] disabled:opacity-30 font-bold text-base transition-colors"
                                     aria-label={`Remover 1 ${option.nome}`}
                                   >
                                     -
                                   </button>
-                                  <span className={`min-w-[18px] text-center font-mono tabular-nums text-xs font-black ${isSelected ? 'text-cyan-neon' : 'text-zinc-500'}`}>
+                                  <span className={`min-w-[18px] text-center font-mono tabular-nums text-xs font-black ${isSelected ? 'text-[var(--store-accent)]' : 'text-[var(--store-text-muted)]'}`}>
                                     {qty}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => handleOptionQtyDelta(group, option, 1)}
                                     disabled={maxReached}
-                                    className="w-7 h-7 rounded-full flex items-center justify-center bg-cyan-neon/15 text-cyan-neon hover:bg-cyan-neon hover:text-eerie-black disabled:opacity-30 font-bold text-base transition-colors"
+                                    className="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--store-accent)] text-[var(--store-accent-fg)] hover:opacity-90 disabled:opacity-30 font-bold text-base transition-opacity"
                                     aria-label={`Adicionar 1 ${option.nome}`}
                                   >
                                     +
@@ -509,20 +543,20 @@ const ProductDetails = () => {
                                 onClick={() => handleSelectOption(group, option)}
                                 className={`relative px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 border text-left flex flex-col min-w-[130px]
                                   ${isSelected
-                                    ? 'bg-cyan-neon/10 border-cyan-neon shadow-[0_0_15px_rgba(0,229,255,0.2)]'
+                                    ? 'bg-[var(--store-accent-soft)] border-[var(--store-accent)] shadow-xs'
                                     : isDisabled
-                                      ? 'bg-white/5 border-transparent text-zinc-600 opacity-50 cursor-not-allowed'
-                                      : 'bg-white/5 border-white/10 text-zinc-300 hover:border-white/30 hover:bg-white/10'
+                                      ? 'bg-[var(--store-bg-alt)] border-transparent text-[var(--store-text-muted)] opacity-50 cursor-not-allowed'
+                                      : 'bg-[var(--store-bg-alt)] border-[var(--store-border)] text-[var(--store-text)] hover:border-[var(--store-accent-border)]'
                                   }`}
                               >
-                                <span className={isSelected ? 'text-cyan-neon font-bold' : 'text-white'}>{option.nome}</span>
+                                <span className={isSelected ? 'text-[var(--store-accent)] font-bold' : 'text-[var(--store-text)]'}>{option.nome}</span>
                                 {Number(option.adicional || 0) > 0 && (
-                                  <span className={`text-xs mt-1 ${isSelected ? 'text-cyan-neon/80' : 'text-zinc-500'}`}>
+                                  <span className={`text-xs mt-1 ${isSelected ? 'text-[var(--store-accent)]' : 'text-[var(--store-text-muted)]'}`}>
                                     + R$ {Number(option.adicional).toFixed(2).replace('.', ',')}
                                   </span>
                                 )}
                                 {isSelected && (
-                                  <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-cyan-neon animate-pulse"></div>
+                                  <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--store-accent)] animate-pulse"></div>
                                 )}
                               </button>
                             );
@@ -536,31 +570,31 @@ const ProductDetails = () => {
             )}
 
             {/* Campo de Observação */}
-            <div className="mb-8">
-              <h3 className="text-sm font-medium text-zinc-400 uppercase tracking-wider mb-3">Observações (Opcional)</h3>
+            <div className="mb-7">
+              <h3 className="text-xs font-bold text-[var(--store-text-secondary)] uppercase tracking-wider mb-2.5">Observações (Opcional)</h3>
               <textarea
                 value={observation}
                 onChange={e => setObservation(e.target.value)}
                 placeholder="Ex: Quero 2 de uva e 1 de menta, ou entregar na porta verde..."
-                className="w-full bg-surface-dark border border-white/10 rounded-xl p-4 text-white placeholder:text-zinc-600 focus:outline-none focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon resize-none h-24"
+                className="w-full bg-[var(--store-surface)] border border-[var(--store-border-strong)] rounded-xl p-4 text-[var(--store-text)] placeholder:text-[var(--store-text-muted)] focus:outline-none focus:border-[var(--store-accent)] resize-none h-24"
               ></textarea>
             </div>
 
             {/* Controles de Quantidade e CTA */}
-            <div className="flex flex-col gap-4 mb-10">
+            <div className="flex flex-col gap-4 mb-8">
               
               {validationMsg && (
-                <div className="bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-sm px-4 py-3 rounded-lg flex items-center gap-2">
-                  <span className="animate-pulse">⚠️</span> {validationMsg}
+                <div className="bg-[var(--store-amber-soft)] border border-[var(--store-amber-border)] text-[var(--store-amber)] text-sm font-medium px-4 py-3 rounded-xl flex items-center gap-2">
+                  <span>⚠️</span> {validationMsg}
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row gap-3">
                 {!(multiUnitGroup && multiUnitTotalCount > 0) && (
-                  <div className="flex items-center justify-between bg-surface-dark rounded-full px-4 h-14 border border-white/5 w-full sm:w-36 shrink-0">
-                    <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">-</button>
-                    <span className="text-white font-bold font-display text-lg">{quantity}</span>
-                    <button type="button" onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white text-xl font-medium transition-colors">+</button>
+                  <div className="flex items-center justify-between bg-[var(--store-surface)] rounded-full px-4 h-14 border border-[var(--store-border-strong)] w-full sm:w-36 shrink-0">
+                    <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center text-[var(--store-text-secondary)] hover:text-[var(--store-text)] text-xl font-medium transition-colors">-</button>
+                    <span className="text-[var(--store-text)] font-bold font-display text-lg">{quantity}</span>
+                    <button type="button" onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center text-[var(--store-text-secondary)] hover:text-[var(--store-text)] text-xl font-medium transition-colors">+</button>
                   </div>
                 )}
 
@@ -570,14 +604,11 @@ const ProductDetails = () => {
                   disabled={!isFormValid()}
                   className={`group relative overflow-hidden flex justify-center items-center py-4 px-5 min-h-[56px] flex-1 rounded-full transition-all w-full
                     ${isFormValid()
-                      ? 'bg-linear-to-r from-cyan-neon to-purple-electric text-black shadow-[0_0_20px_rgba(0,229,255,0.2)] hover:shadow-[0_0_30px_rgba(176,38,255,0.4)] active:scale-95'
-                      : 'bg-white/5 border border-white/10 text-zinc-500 cursor-not-allowed'}`}
+                      ? 'bg-linear-to-r from-[#0891B2] to-[#7E22CE] text-white shadow-lg hover:opacity-95 active:scale-95'
+                      : 'bg-[var(--store-bg-alt)] border border-[var(--store-border)] text-[var(--store-text-muted)] cursor-not-allowed'}`}
                 >
-                  {isFormValid() && (
-                    <span className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
-                  )}
-                  <span className="flex items-center justify-center font-bold font-display text-[10px] sm:text-xs md:text-sm uppercase tracking-widest relative z-10 gap-2 md:gap-3">
-                    <ShoppingBag size={20} className={isFormValid() ? 'text-black' : 'text-zinc-500'} />
+                  <span className="flex items-center justify-center font-bold font-display text-xs md:text-sm uppercase tracking-wider relative z-10 gap-2 md:gap-3">
+                    <ShoppingBag size={20} />
                     {!isFormValid()
                       ? 'Selecione as Opções'
                       : multiUnitGroup && multiUnitTotalCount > 0
@@ -589,19 +620,19 @@ const ProductDetails = () => {
             </div>
 
             {/* Atalho WhatsApp */}
-            <a href={`https://wa.me/${STORE_WHATSAPP}?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Vaiper%20Shop%20e%20gostaria%20de%20fazer%20um%20pedido%20para%20entrega.`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 w-full min-h-[56px] h-auto py-3 px-4 rounded-full bg-surface-dark border border-white/5 hover:border-green-500/50 hover:bg-green-500/10 text-zinc-300 hover:text-white font-medium transition-all duration-300 mb-10 text-center text-sm md:text-base">
-              <MessageCircle size={22} className="text-green-500 shrink-0" />
+            <a href={`https://wa.me/${STORE_WHATSAPP}?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Vaiper%20Shop%20e%20gostaria%20de%20fazer%20um%20pedido%20para%20entrega.`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 w-full min-h-[52px] py-3 px-4 rounded-full bg-[var(--store-surface)] border border-[var(--store-border-strong)] hover:border-emerald-500/60 hover:bg-[var(--store-emerald-soft)] text-[var(--store-text)] font-medium transition-all duration-300 mb-8 text-center text-sm md:text-base">
+              <MessageCircle size={20} className="text-emerald-500 shrink-0" />
               <span>Dúvidas? Compre direto pelo WhatsApp</span>
             </a>
 
             {/* Badges de Confiança */}
-            <div className="grid grid-cols-2 gap-4 pt-8 border-t border-white/10 text-xs md:text-sm text-zinc-400 font-medium">
+            <div className="grid grid-cols-2 gap-4 pt-6 border-t border-[var(--store-border)] text-xs md:text-sm text-[var(--store-text-secondary)] font-medium">
               <div className="flex items-center gap-2">
-                <ShieldCheck size={20} className="text-cyan-neon" />
+                <ShieldCheck size={20} className="text-[var(--store-accent)]" />
                 <span>Produto 100% Original</span>
               </div>
               <div className="flex items-center gap-2">
-                <Zap size={20} className="text-purple-electric" />
+                <Zap size={20} className="text-[var(--store-purple)]" />
                 <span>Entrega Expressa RJ</span>
               </div>
             </div>
@@ -610,21 +641,21 @@ const ProductDetails = () => {
         </div>
         
         {/* Abas Inferiores (Tabs) */}
-        <div className="mt-20 border-t border-white/10 pt-10">
-          <div className="flex gap-8 border-b border-white/10 mb-8">
+        <div className="mt-14 border-t border-[var(--store-border)] pt-8">
+          <div className="flex gap-8 border-b border-[var(--store-border)] mb-6">
             <button 
               onClick={() => setActiveTab('descricao')}
-              className={`pb-4 text-sm md:text-base font-bold font-display uppercase tracking-wider transition-all duration-300 border-b-2 ${
+              className={`pb-3 text-sm md:text-base font-bold font-display uppercase tracking-wider transition-all duration-300 border-b-2 ${
                 activeTab === 'descricao' 
-                  ? 'border-cyan-neon text-cyan-neon drop-shadow-[0_0_8px_rgba(0,229,255,0.6)]' 
-                  : 'border-transparent text-zinc-500 hover:text-white'
+                  ? 'border-[var(--store-accent)] text-[var(--store-accent)]' 
+                  : 'border-transparent text-[var(--store-text-muted)] hover:text-[var(--store-text)]'
               }`}
             >
               Descrição Completa
             </button>
           </div>
 
-          <div className="text-zinc-300 leading-relaxed font-medium max-w-4xl">
+          <div className="text-[var(--store-text-secondary)] leading-relaxed font-medium max-w-4xl">
             {activeTab === 'descricao' && (
               <div className="space-y-4">
                 <p>Descubra a experiência premium com o {product.nome}.</p>
@@ -633,7 +664,7 @@ const ProductDetails = () => {
                 ) : (
                   <p>A linha Ignite e grandes marcas do mercado vaper se consagram por entregar clouds densas e um hit na garganta na medida certa. Essencial para quem busca praticidade sem abrir mão de alta performance.</p>
                 )}
-                <p className="text-purple-electric font-semibold mt-6">⚠️ Produto original garantido. Venda proibida para menores de 18 anos.</p>
+                <p className="text-[var(--store-purple)] font-semibold mt-6">⚠️ Produto original garantido. Venda proibida para menores de 18 anos.</p>
               </div>
             )}
           </div>

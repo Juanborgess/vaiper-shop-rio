@@ -1,24 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import api from '../services/api';
+import { useEffect } from 'react';
+import useCatalogStore from '../store/useCatalogStore';
 
 const Topbar = () => {
-  const [config, setConfig] = useState(null);
+  const config = useCatalogStore((state) => state.config);
+  const fetchConfig = useCatalogStore((state) => state.fetchConfig);
 
   useEffect(() => {
-    let active = true;
-    const fetchConfig = async () => {
-      try {
-        const { data } = await api.get('/config');
-        if (active && data) setConfig(data);
-      } catch {
-        // Fallback to default banner message if offline
-      }
-    };
     fetchConfig();
-    return () => {
-      active = false;
-    };
-  }, []);
+  }, [fetchConfig]);
 
   const buildMessage = () => {
     if (!config) {
@@ -45,7 +34,7 @@ const Topbar = () => {
 
   return (
     <div className="w-full bg-purple-electric text-white py-1.5 overflow-hidden flex relative z-[100]">
-      <div className="animate-marquee whitespace-nowrap flex font-inter font-semibold text-xs tracking-wide">
+      <div className="animate-marquee whitespace-nowrap flex font-inter font-semibold text-xs tracking-wide will-change-transform">
         <span className="mx-4">{message}</span>
         <span className="mx-4">{message}</span>
         <span className="mx-4">{message}</span>

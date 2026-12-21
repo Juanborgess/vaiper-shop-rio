@@ -55,6 +55,7 @@
     }
     handle @static_assets {
         root * /srv/frontend
+        header Cache-Control "public, max-age=86400"
         file_server
     }
 
