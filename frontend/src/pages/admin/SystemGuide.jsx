@@ -100,8 +100,8 @@ const SystemGuide = () => {
       <div className="relative overflow-hidden rounded-2xl border border-cyan-neon/25 bg-gradient-to-br from-eerie-black via-surface-dark to-[#0d1c22] p-5 sm:p-7 shadow-xl">
         <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-cyan-neon/10 blur-3xl pointer-events-none" />
 
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="space-y-2.5 max-w-2xl">
+        <div className="relative flex flex-col gap-5">
+          <div className="space-y-2.5 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-neon/10 border border-cyan-neon/30 text-cyan-neon text-[11px] font-black uppercase tracking-widest">
               <BookOpen size={13} />
               Guia Completo · {GUIDE_MODULES.length} Áreas do Sistema
@@ -115,16 +115,18 @@ const SystemGuide = () => {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
             {hasSavedProgress ? (
               <>
                 <button
                   type="button"
                   onClick={() => startAdminTourEvent(savedTour.stepIndex)}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-cyan-neon hover:bg-cyan-400 text-eerie-black font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_0_24px_rgba(0,229,255,0.28)] transition-all active:scale-95 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-cyan-neon hover:bg-cyan-400 text-eerie-black font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_0_24px_rgba(0,229,255,0.28)] transition-all active:scale-95 cursor-pointer text-left max-w-full"
                 >
-                  <Play size={16} fill="currentColor" />
-                  Continuar ({savedTour.stepIndex + 1}/{GUIDE_MODULES.length} · {savedStepTitle})
+                  <Play size={16} fill="currentColor" className="shrink-0" />
+                  <span className="truncate">
+                    Continuar ({savedTour.stepIndex + 1}/{GUIDE_MODULES.length} · {savedStepTitle})
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -289,8 +291,8 @@ const SystemGuide = () => {
 
       {/* Seção Dedicada: Instalação App PWA (Todos os 5 SOs) + Notificações Push */}
       <div className="bg-eerie-black border border-cyan-neon/25 rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
             <h2 className="text-base sm:text-lg font-black text-white uppercase tracking-tight flex items-center gap-2">
               <Smartphone size={20} className="text-cyan-neon shrink-0" />
               Instalar como Aplicativo (PWA) & Notificações Push
@@ -299,7 +301,7 @@ const SystemGuide = () => {
               Siga o passo a passo exato do seu dispositivo para instalar o Vaiper Admin e receber alertas de novos pedidos, comprovantes PIX, caixa e WhatsApp mesmo com a tela apagada.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('vaiper-open-pwa-install', { detail: { os: selectedOsGuide } }))}
