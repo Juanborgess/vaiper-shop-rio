@@ -26,6 +26,9 @@ import {
   HelpCircle,
   CheckCircle2,
   RotateCcw,
+  Download,
+  Bell,
+  Smartphone,
 } from 'lucide-react';
 import {
   DAILY_WORKFLOW_STEPS,
@@ -34,6 +37,8 @@ import {
   GUIDE_MODULES,
   loadTourState,
 } from '../../data/adminGuideData';
+import { PWA_OS_GUIDES } from '../../data/pwaInstallGuides';
+import { detectPlatformFamily } from '../../utils/pushNotifications';
 
 const ICON_MAP = {
   LayoutDashboard,
@@ -64,6 +69,7 @@ const SystemGuide = () => {
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedOsGuide, setSelectedOsGuide] = useState(() => detectPlatformFamily());
   const [savedTour] = useState(() => loadTourState());
 
   const hasSavedProgress =
@@ -278,6 +284,84 @@ const SystemGuide = () => {
           </button>
         </div>
       )}
+
+      {/* Seção Dedicada: Instalação App PWA (Todos os 5 SOs) + Notificações Push */}
+      <div className="bg-eerie-black border border-cyan-neon/25 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-base sm:text-lg font-black text-white uppercase tracking-tight flex items-center gap-2">
+              <Smartphone size={20} className="text-cyan-neon shrink-0" />
+              Instalar como Aplicativo (PWA) & Notificações Push
+            </h2>
+            <p className="text-xs sm:text-sm text-neutral-400">
+              Siga o passo a passo exato do seu dispositivo para instalar o Vaiper Admin e receber alertas de novos pedidos, comprovantes PIX, caixa e WhatsApp mesmo com a tela apagada.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('vaiper-open-pwa-install', { detail: { os: selectedOsGuide } }))}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold uppercase text-white cursor-pointer"
+            >
+              <Download size={14} className="text-cyan-neon" /> Abrir Assistente de Instalação
+            </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('vaiper-open-push-settings'))}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-neon hover:bg-cyan-400 text-eerie-black text-xs font-black uppercase cursor-pointer"
+            >
+              <Bell size={14} /> Ativar / Testar Push
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {PWA_OS_GUIDES.map((g) => {
+            const active = selectedOsGuide === g.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setSelectedOsGuide(g.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+                  active
+                    ? 'bg-cyan-neon text-eerie-black border-cyan-neon'
+                    : 'bg-surface-dark text-neutral-300 border-white/10 hover:text-white'
+                }`}
+              >
+                {g.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {(() => {
+          const guide = PWA_OS_GUIDES.find((x) => x.id === selectedOsGuide) || PWA_OS_GUIDES[0];
+          return (
+            <div className="bg-surface-dark border border-white/10 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-black text-white uppercase">{guide.label}</span>
+                <span className="text-[11px] font-bold text-cyan-neon bg-cyan-neon/10 border border-cyan-neon/25 px-2.5 py-0.5 rounded-full">
+                  {guide.browserHint}
+                </span>
+              </div>
+              <ol className="space-y-2.5">
+                {guide.steps.map((st, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                    <span className="w-5 h-5 rounded-full bg-cyan-neon/15 border border-cyan-neon/35 text-cyan-neon font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                      {idx + 1}
+                    </span>
+                    <span>{st}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3">
+                <b>Push em segundo plano:</b> {guide.pushNote}
+              </p>
+            </div>
+          );
+        })()}
+      </div>
 
       <div className="bg-eerie-black border border-white/10 rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2.5">

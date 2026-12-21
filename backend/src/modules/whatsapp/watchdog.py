@@ -5,6 +5,7 @@ from sqlalchemy import select
 from src.config.database import AsyncSessionLocal
 from src.config.settings import get_settings
 from src.models import WhatsAppInstance
+from src.modules.push.service import schedule_push_notification
 from src.modules.whatsapp.client import EvolutionClient, evolution_client
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
@@ -101,6 +102,16 @@ class EvolutionConnectionWatchdog:
                 else:
                     self._connecting_since.pop(name, None)
                     actions[name] = "disconnected"
+                    if changed:
+                        schedule_push_notification(
+                            event_type="whatsapp_alert",
+                            title=f"WhatsApp Desconectado ({inst.display_name})",
+                            body="O robô perdeu conexão com o WhatsApp. Verifique no painel.",
+                            url="/admin/whatsapp",
+                            tag=f"vaiper-wa-down-{inst.store_slug}",
+                            throttle_key=f"wa_alert:{inst.store_slug}",
+                            throttle_seconds=900,
+                        )
 
                 if changed:
                     await db.commit()

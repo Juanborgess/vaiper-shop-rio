@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     AI_HISTORY_LIMIT: int = 30
     STORE_PUBLIC_URL: str = "https://vaipershoprio.com.br"
     WHATSAPP_TEST_ALLOWED_PHONES: str = "5521967122042"
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    VAPID_SUBJECT: str = "mailto:contato@vaipershoprio.com.br"
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod

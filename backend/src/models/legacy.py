@@ -135,6 +135,8 @@ class ConfiguracaoLoja(Base):
     cashback_minimo_pedido: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"), nullable=False)
     meta_pixel_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     google_analytics_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    vapid_public_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    vapid_private_key: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Pedido(Base):

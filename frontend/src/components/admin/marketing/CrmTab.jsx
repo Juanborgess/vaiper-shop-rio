@@ -17,10 +17,48 @@ const formatWhatsAppPhone = (raw) => {
   return digits.startsWith('55') ? digits : `55${digits}`;
 };
 
+const formatRelativeTime = (iso) => {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  const diffMin = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 60000));
+  if (diffMin < 1) return 'agora';
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 24) return `há ${diffH}h ${diffMin % 60}min`;
+  const diffD = Math.floor(diffH / 24);
+  return `há ${diffD} dia(s)`;
+};
+
+const formatExactDateTime = (iso) => {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  return dt.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const splitAbandonedPayload = (rawItens) => {
+  const arr = Array.isArray(rawItens) ? rawItens : [];
+  const meta = arr.find((i) => i && i._is_checkout_meta) || null;
+  const products = arr.filter((i) => i && !i._is_checkout_meta);
+  return { products, meta };
+};
+
 const renderMessageFromTemplate = (templateStr, lead) => {
   const firstName = String(lead.nome || 'Cliente').trim().split(/\s+/)[0] || 'Cliente';
-  const itensTexto = Array.isArray(lead.itens) && lead.itens.length > 0
-    ? lead.itens.map((i) => `${i.quantidade || 1}x ${i.nome || i.nome_produto || 'Item'}`).join(', ')
+  const { products } = splitAbandonedPayload(lead.itens);
+  const itensTexto = products.length > 0
+    ? products
+        .map((i) => {
+          const base = `${i.quantidade || 1}x ${i.nome || i.nome_produto || 'Item'}`;
+          return i.sabores ? `${base} (${i.sabores})` : base;
+        })
+        .join(', ')
     : 'seu pedido';
   const subtotalTexto = lead.subtotal
     ? `R$ ${Number(lead.subtotal).toFixed(2).replace('.', ',')}`
@@ -30,7 +68,8 @@ const renderMessageFromTemplate = (templateStr, lead) => {
     .replaceAll('{nome}', firstName)
     .replaceAll('{itens}', itensTexto)
     .replaceAll('{subtotal}', subtotalTexto)
-    .replaceAll('{cupom}', lead._cupom || 'VOLTA10');
+    .replaceAll('{cupom}', lead._cupom || 'VOLTA10')
+    .replaceAll('{link}', window.location.origin || 'https://vaipershoprio.com.br');
 };
 
 const CrmTab = () => {
@@ -286,76 +325,136 @@ const CrmTab = () => {
           <div className="p-8 text-center text-zinc-500">Nenhum cliente encontrado neste segmento no momento.</div>
         ) : (
           <div className="divide-y divide-white/5">
-            {currentLeads.map((lead, idx) => (
-              <div key={lead.id || `${lead.telefone}-${idx}`} className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-white/[0.02]">
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-white text-sm">{lead.nome || 'Cliente'}</span>
-                    <span className="text-xs text-zinc-400">{lead.telefone}</span>
-                    {lead.status && (
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        lead.status === 'CHAMADO' ? 'bg-cyan-neon/15 text-cyan-neon' : 'bg-amber-500/15 text-amber-300'
-                      }`}>
-                        {lead.status}
-                      </span>
+            {currentLeads.map((lead, idx) => {
+              const { products, meta } = splitAbandonedPayload(lead.itens);
+              const capturedIso = lead.updated_at || lead.created_at;
+              return (
+                <div key={lead.id || `${lead.telefone}-${idx}`} className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4 hover:bg-white/[0.02]">
+                  <div className="space-y-2 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-white text-sm">{lead.nome || 'Cliente'}</span>
+                      <span className="text-xs text-zinc-400 font-mono">{lead.telefone}</span>
+                      {lead.status && (
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          lead.status === 'CHAMADO' ? 'bg-cyan-neon/15 text-cyan-neon' : 'bg-amber-500/15 text-amber-300'
+                        }`}>
+                          {lead.status}
+                        </span>
+                      )}
+                      {activeSeg === 'abandonados' && capturedIso && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[11px] text-cyan-neon font-semibold">
+                          <Clock size={11} />
+                          Digitou em {formatExactDateTime(capturedIso)} ({formatRelativeTime(capturedIso)})
+                        </span>
+                      )}
+                    </div>
+
+                    {activeSeg === 'abandonados' ? (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="text-zinc-300">
+                            Subtotal: <b className="text-emerald-400">R$ {Number(lead.subtotal || 0).toFixed(2).replace('.', ',')}</b>
+                          </span>
+                          {meta?.bairro && (
+                            <span className="px-2 py-0.5 rounded bg-white/5 text-zinc-300 text-[11px]">
+                              Bairro: <b>{meta.bairro}</b>
+                            </span>
+                          )}
+                          {meta?.pagamento && (
+                            <span className="px-2 py-0.5 rounded bg-white/5 text-zinc-300 text-[11px]">
+                              Pag: <b>{meta.pagamento}</b>
+                            </span>
+                          )}
+                          {meta?.endereco && (
+                            <span className="px-2 py-0.5 rounded bg-white/5 text-zinc-300 text-[11px] truncate max-w-xs">
+                              End: {meta.endereco}
+                            </span>
+                          )}
+                          {lead.chamado_em && (
+                            <span className="text-[11px] text-cyan-300">
+                              • Chamado em {formatExactDateTime(lead.chamado_em)}
+                            </span>
+                          )}
+                        </div>
+
+                        {products.length > 0 && (
+                          <div className="bg-surface-dark/70 border border-white/5 rounded-xl p-2.5 space-y-1">
+                            {products.map((item, itemIdx) => (
+                              <div key={itemIdx} className="flex items-start justify-between gap-2 text-xs">
+                                <div className="min-w-0">
+                                  <span className="font-bold text-white">{item.quantidade || 1}x</span>{' '}
+                                  <span className="text-zinc-200">{item.nome || 'Item'}</span>
+                                  {item.sabores && (
+                                    <span className="text-[11px] text-cyan-neon/90 block pl-4">
+                                      Sabores: {item.sabores}
+                                    </span>
+                                  )}
+                                  {item.observacao && (
+                                    <span className="text-[11px] text-zinc-400 italic block pl-4">
+                                      Obs: {item.observacao}
+                                    </span>
+                                  )}
+                                </div>
+                                {item.preco !== undefined && (
+                                  <span className="text-zinc-400 font-mono text-[11px] shrink-0">
+                                    R$ {(Number(item.preco) * Number(item.quantidade || 1)).toFixed(2).replace('.', ',')}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-zinc-400">
+                        {lead.total_pedidos} pedido(s) • Total gasto: <b className="text-zinc-200">R$ {Number(lead.total_gasto || 0).toFixed(2).replace('.', ',')}</b>
+                        {lead.dias_sem_comprar !== null && lead.dias_sem_comprar !== undefined && (
+                          <span> • Último há {lead.dias_sem_comprar} dia(s)</span>
+                        )}
+                      </p>
                     )}
                   </div>
-                  {activeSeg === 'abandonados' ? (
-                    <p className="text-xs text-zinc-400">
-                      Subtotal: <b className="text-zinc-200">R$ {Number(lead.subtotal || 0).toFixed(2).replace('.', ',')}</b>
-                      {Array.isArray(lead.itens) && lead.itens.length > 0 && (
-                        <span> • {lead.itens.map((i) => `${i.quantidade || 1}x ${i.nome || 'Item'}`).join(', ')}</span>
-                      )}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-zinc-400">
-                      {lead.total_pedidos} pedido(s) • Total gasto: <b className="text-zinc-200">R$ {Number(lead.total_gasto || 0).toFixed(2).replace('.', ',')}</b>
-                      {lead.dias_sem_comprar !== null && lead.dias_sem_comprar !== undefined && (
-                        <span> • Último há {lead.dias_sem_comprar} dia(s)</span>
-                      )}
-                    </p>
-                  )}
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleCallWhatsApp(lead)}
-                    className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-eerie-black font-bold text-xs uppercase px-3.5 py-2 rounded-xl transition-colors"
-                  >
-                    <MessageCircle size={14} /> Chamar no WhatsApp
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyMessage(lead)}
-                    className="inline-flex items-center gap-1.5 bg-white/5 hover:bg-white/10 text-zinc-200 font-bold text-xs uppercase px-3 py-2 rounded-xl border border-white/10"
-                  >
-                    <Copy size={13} /> Copiar
-                  </button>
-                  {activeSeg === 'abandonados' && lead.id && (
-                    <>
-                      {lead.status === 'PENDENTE' && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleCallWhatsApp(lead)}
+                      className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-eerie-black font-bold text-xs uppercase px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+                    >
+                      <MessageCircle size={14} /> Chamar no WhatsApp
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyMessage(lead)}
+                      className="inline-flex items-center gap-1.5 bg-white/5 hover:bg-white/10 text-zinc-200 font-bold text-xs uppercase px-3 py-2 rounded-xl border border-white/10 cursor-pointer"
+                    >
+                      <Copy size={13} /> Copiar
+                    </button>
+                    {activeSeg === 'abandonados' && lead.id && (
+                      <>
+                        {lead.status === 'PENDENTE' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateAbandonedStatus(lead.id, 'CHAMADO')}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-cyan-neon px-2.5 py-2 rounded-xl border border-cyan-neon/30 hover:bg-cyan-neon/10 cursor-pointer"
+                            title="Marcar como já chamado"
+                          >
+                            <Check size={13} /> Chamado
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => handleUpdateAbandonedStatus(lead.id, 'CHAMADO')}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-cyan-neon px-2.5 py-2 rounded-xl border border-cyan-neon/30 hover:bg-cyan-neon/10"
-                          title="Marcar como já chamado"
+                          onClick={() => handleUpdateAbandonedStatus(lead.id, 'DESCARTADO')}
+                          className="text-xs font-bold text-zinc-500 hover:text-red-400 px-2.5 py-2 cursor-pointer"
                         >
-                          <Check size={13} /> Chamado
+                          Descartar
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateAbandonedStatus(lead.id, 'DESCARTADO')}
-                        className="text-xs font-bold text-zinc-500 hover:text-red-400 px-2.5 py-2"
-                      >
-                        Descartar
-                      </button>
-                    </>
-                  )}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

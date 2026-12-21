@@ -14,6 +14,7 @@ from src.modules.auth.security import get_current_admin
 from src.modules.marketing.service import process_cashback_on_status_change
 from src.modules.orders.events import order_broker
 from src.modules.orders.service import create_validated_order
+from src.modules.push.service import schedule_push_notification
 from src.modules.whatsapp.notifications import notify_order_status_whatsapp
 from src.schemas.api import (
     ItemPedidoOut,
@@ -90,6 +91,15 @@ async def create_public_order(
             "origem": pedido.origem,
             "status": pedido.status,
         },
+    )
+    prefixo = "Pedido Agendado" if pedido.is_agendado else "Novo Pedido"
+    total_fmt = f"R$ {float(pedido.total or 0):.2f}".replace(".", ",")
+    schedule_push_notification(
+        event_type="new_order",
+        title=f"{prefixo} #{pedido.codigo_pedido:04d}!",
+        body=f"{pedido.cliente_nome} • {pedido.bairro} • {total_fmt} ({pedido.metodo_pagamento})",
+        url="/admin/orders",
+        tag=f"vaiper-order-{pedido.codigo_pedido}",
     )
     return OrderCreatedOut(
         id=pedido.id,

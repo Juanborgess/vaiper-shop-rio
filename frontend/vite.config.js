@@ -29,6 +29,9 @@ export default defineConfig({
     react(),
     emitVersionJsonPlugin(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
@@ -64,7 +67,7 @@ export default defineConfig({
           }
         ]
       },
-      workbox: {
+      injectManifest: {
         // Nunca precacheia index.html nem bundles JS/CSS no SW: F5 sempre busca HTML fresco do Caddy.
         globPatterns: [
           'favicon.*',
@@ -73,10 +76,8 @@ export default defineConfig({
           'pwa-*.png',
           'maskable-icon-*.png',
         ],
-        cleanupOutdatedCaches: true,
-        skipWaiting: true,
-        clientsClaim: true,
-        navigateFallback: null,
+      },
+      workbox: {
         navigateFallbackDenylist: [
           /^\/api\//,
           /^\/uploads\//,
@@ -86,38 +87,6 @@ export default defineConfig({
           /^\/version\.json/,
           /^\/docs/,
           /^\/openapi\.json/,
-        ],
-        runtimeCaching: [
-          {
-            urlPattern: ({ request, url }) =>
-              request.mode === 'navigate' ||
-              url.pathname.startsWith('/api/') ||
-              url.pathname === '/version.json' ||
-              url.pathname.startsWith('/assets/'),
-            handler: 'NetworkOnly',
-          },
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/uploads/'),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'vaiper-uploads-v1',
-              expiration: {
-                maxEntries: 200,
-                maxAgeSeconds: 60 * 60 * 24 * 7,
-              },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'vaiper-static-images-v1',
-              expiration: {
-                maxEntries: 160,
-                maxAgeSeconds: 60 * 60 * 24 * 7,
-              },
-            },
-          },
         ],
       }
     })

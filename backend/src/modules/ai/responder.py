@@ -17,6 +17,7 @@ from src.modules.ai.followup import followup_scheduler
 from src.modules.ai.receipt_analyzer import download_and_analyze_whatsapp_image
 from src.modules.ai.tools import AgentToolContext
 from src.modules.orders.events import order_broker
+from src.modules.push.service import schedule_push_notification
 from src.modules.whatsapp.client import EvolutionClient, evolution_client
 from src.modules.whatsapp.evolution import MAX_HISTORY_MESSAGES
 from src.modules.whatsapp.schedule import should_bot_respond
@@ -172,6 +173,16 @@ async def _process_batched_turn_locked(
                     settings=cfg,
                 )
                 img_summary = str(receipt_res.get("summary_for_agent") or "").strip()
+                verdict = str(receipt_res.get("verdict") or "")
+                if verdict and verdict != "NAO_E_COMPROVANTE":
+                    suspeito = verdict != "VALIDO"
+                    schedule_push_notification(
+                        event_type="pix_receipt",
+                        title=f"{'PIX Suspeito' if suspeito else 'Comprovante PIX'} ({instance.display_name})",
+                        body=f"{session.customer_name or phone} enviou imagem/PDF ({verdict}). Confira na conversa.",
+                        url="/admin/conversas",
+                        tag=f"vaiper-pix-{instance.store_slug}-{phone}",
+                    )
                 if img_summary:
                     text = f"{text}\n{img_summary}".strip() if text else img_summary
                     for h in reversed(history):

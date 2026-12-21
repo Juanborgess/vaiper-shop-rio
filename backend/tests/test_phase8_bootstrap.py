@@ -15,7 +15,7 @@ def test_alembic_single_head_includes_finance_and_whatsapp_ops():
     cfg.set_main_option("script_location", str(ROOT_DIR / "backend" / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["f4d2e9b8a10c"]
+    assert heads == ["a9c4e1d7b20f"]
 
 
 def test_production_infra_files_enforce_sse_pwa_and_single_worker():
@@ -33,11 +33,18 @@ def test_production_infra_files_enforce_sse_pwa_and_single_worker():
     assert "/version.json" in caddyfile
 
     vite_cfg = (ROOT_DIR / "frontend" / "vite.config.js").read_text(encoding="utf-8")
+    assert "injectManifest" in vite_cfg
     assert "navigateFallbackDenylist" in vite_cfg
-    assert "NetworkOnly" in vite_cfg
     assert "version.json" in vite_cfg
     assert "'**/*.{js,css,html,ico,png,svg}'" not in vite_cfg
     assert not (ROOT_DIR / "frontend" / "public" / "sw.js").exists()
+
+    sw_src = (ROOT_DIR / "frontend" / "src" / "sw.js").read_text(encoding="utf-8")
+    assert "NetworkOnly" in sw_src
+    assert "/version.json" in sw_src
+    assert "__WB_MANIFEST" in sw_src
+    assert "addEventListener('push'" in sw_src or 'addEventListener("push"' in sw_src
+    assert "addEventListener('notificationclick'" in sw_src or 'addEventListener("notificationclick"' in sw_src
 
     env_prod_example = (ROOT_DIR / ".env.prod.example").read_text(encoding="utf-8")
     assert "APP_ENV=production" in env_prod_example

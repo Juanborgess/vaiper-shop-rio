@@ -2,8 +2,11 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import api, { TOKEN_STORAGE_KEY, getOrderStreamUrl } from '../../services/api';
 import { checkForNewAppVersion } from '../../utils/versionCheck';
-import { Menu, X, Download, BellRing, PanelLeftClose, PanelLeftOpen, Compass, RotateCcw } from 'lucide-react';
+import { Menu, X, Download, BellRing, Bell, PanelLeftClose, PanelLeftOpen, Compass, RotateCcw } from 'lucide-react';
 import AdminGuidedTour from '../../components/AdminGuidedTour';
+import PwaInstallGuideModal from '../../components/PwaInstallGuideModal';
+import AdminPushSettingsModal from '../../components/AdminPushSettingsModal';
+import { getCurrentPushSubscription, isStandaloneApp } from '../../utils/pushNotifications';
 import { GUIDE_MODULES, loadTourState, saveTourState } from '../../data/adminGuideData';
 import toast from 'react-hot-toast';
 
@@ -51,7 +54,10 @@ const AdminLayout = () => {
       return next;
     });
   };
-  const [showIosInstructions, setShowIosInstructions] = useState(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [installGuideOs, setInstallGuideOs] = useState(null);
+  const [pushModalOpen, setPushModalOpen] = useState(false);
+  const [pushEnabledHere, setPushEnabledHere] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourMinimized, setTourMinimized] = useState(false);
   const [tourStepIndex, setTourStepIndex] = useState(() => {
@@ -111,40 +117,38 @@ const AdminLayout = () => {
       const requestedIdx = Number(evt.detail?.stepIndex ?? 0);
       goToTourStep(Number.isFinite(requestedIdx) ? requestedIdx : 0, false);
     };
+    const onOpenPush = () => setPushModalOpen(true);
+    const onOpenInstall = (evt) => {
+      setInstallGuideOs(evt?.detail?.os || null);
+      setInstallGuideOpen(true);
+    };
     window.addEventListener('vaiper-start-tour', onStartTour);
-    return () => window.removeEventListener('vaiper-start-tour', onStartTour);
+    window.addEventListener('vaiper-open-push-settings', onOpenPush);
+    window.addEventListener('vaiper-open-pwa-install', onOpenInstall);
+    return () => {
+      window.removeEventListener('vaiper-start-tour', onStartTour);
+      window.removeEventListener('vaiper-open-push-settings', onOpenPush);
+      window.removeEventListener('vaiper-open-pwa-install', onOpenInstall);
+    };
   }, [goToTourStep]);
-  
-  // Detecção de iOS e Standalone (se já está instalado)
-  const isIos = () => {
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    return /iphone|ipad|ipod/.test(userAgent);
-  };
-  
-  const isStandalone = () => {
-    return ('standalone' in window.navigator && window.navigator.standalone) || window.matchMedia('(display-mode: standalone)').matches;
-  };
 
-  const [showInstallBtn, setShowInstallBtn] = useState(false);
+  const showInstallBtn = !isStandaloneApp();
 
   useEffect(() => {
-    // Para Android/Desktop (quando o navegador permite instalar)
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setShowInstallBtn(true);
     };
-    
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    
-    // Para iOS (já que a Apple não dispara o evento beforeinstallprompt)
-    if (isIos() && !isStandalone()) {
-      setShowInstallBtn(true);
-    }
-    
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
+  }, []);
+
+  useEffect(() => {
+    getCurrentPushSubscription()
+      .then((sub) => setPushEnabledHere(Boolean(sub)))
+      .catch(() => {});
   }, []);
 
   // Forçar inicialização do áudio no primeiro clique do usuário na tela
@@ -247,19 +251,19 @@ const AdminLayout = () => {
     };
   }, [navigate]);
 
-  const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      // Fluxo Android/Desktop
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setDeferredPrompt(null);
-        setShowInstallBtn(false);
-      }
-    } else if (isIos()) {
-      // Fluxo iOS (mostrar manual)
-      setShowIosInstructions(true);
+  const handleNativeInstallPrompt = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null);
+      setInstallGuideOpen(false);
     }
+  };
+
+  const handleInstallClick = () => {
+    setInstallGuideOs(null);
+    setInstallGuideOpen(true);
   };
 
   const handleLogout = async () => {
@@ -464,6 +468,21 @@ const AdminLayout = () => {
         </nav>
 
         <div className="p-4 border-t border-white/5 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              setPushModalOpen(true);
+            }}
+            className="flex items-center justify-between gap-3 px-4 py-3 w-full rounded-xl text-neutral-300 hover:text-cyan-neon hover:bg-cyan-neon/10 transition-all duration-300 font-medium text-sm"
+          >
+            <span className="inline-flex items-center gap-3">
+              <Bell size={18} className={pushEnabledHere ? 'text-emerald-400' : 'text-amber-400'} />
+              Notificações Push
+            </span>
+            <span className={`w-2 h-2 rounded-full ${pushEnabledHere ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
+          </button>
+
           <button 
             onClick={handleClearCache}
             className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-neutral-400 hover:text-cyan-neon hover:bg-cyan-neon/10 transition-all duration-300 active:scale-[0.98] font-medium text-sm"
@@ -540,6 +559,19 @@ const AdminLayout = () => {
                 Tour Guiado
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setPushModalOpen(true)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer ${
+                pushEnabledHere
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                  : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+              }`}
+              title="Configurar notificações push em segundo plano neste aparelho"
+            >
+              <Bell size={13} />
+              <span>{pushEnabledHere ? 'Push Ativo' : 'Ativar Push'}</span>
+            </button>
             {waInstances.length > 0 && (
               <Link
                 to="/admin/whatsapp"
@@ -571,6 +603,19 @@ const AdminLayout = () => {
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPushModalOpen(true)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer ${
+                pushEnabledHere
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                  : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+              }`}
+              title="Configurar notificações push em segundo plano neste aparelho"
+            >
+              <Bell size={13} />
+              <span>{pushEnabledHere ? 'Push Ativo' : 'Ativar Push'}</span>
+            </button>
             {waInstances.length > 0 && (
               <Link
                 to="/admin/whatsapp"
@@ -602,6 +647,19 @@ const AdminLayout = () => {
                 <Download size={13} />
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setPushModalOpen(true)}
+              className={`p-2 rounded-lg border transition-colors cursor-pointer relative ${
+                pushEnabledHere
+                  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                  : 'text-amber-300 bg-amber-500/10 border-amber-500/30'
+              }`}
+              title="Notificações Push do App"
+              aria-label="Notificações Push do App"
+            >
+              <Bell size={18} />
+            </button>
             <button
               type="button"
               onClick={() => goToTourStep(hasSavedTourProgress ? tourStepIndex : 0, false)}
@@ -639,42 +697,23 @@ const AdminLayout = () => {
         onFinish={finishTour}
       />
 
-      {/* iOS Install Instructions Modal */}
-      {showIosInstructions && (
-        <div className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setShowIosInstructions(false)}>
-          <div className="bg-eerie-black border border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative mb-4 sm:mb-0" onClick={e => e.stopPropagation()}>
-            <button onClick={() => setShowIosInstructions(false)} className="absolute top-4 right-4 text-neutral-500 hover:text-white transition-colors"><X size={20}/></button>
-            
-            <h3 className="text-lg font-display font-black uppercase tracking-wider mb-4 flex items-center gap-2">
-              <Download className="text-cyan-neon" size={24} />
-              Instalar no iPhone
-            </h3>
-            
-            <p className="text-sm text-neutral-300 mb-6 leading-relaxed">
-              Para usar o sistema como um aplicativo nativo no seu iPhone:
-            </p>
-            
-            <ol className="space-y-4 text-sm text-neutral-400 mb-8">
-              <li className="flex items-start gap-3">
-                <span className="flex items-center justify-center bg-white/10 text-white rounded-full w-6 h-6 shrink-0 font-bold text-xs">1</span>
-                <span>Toque no botão <strong>Compartilhar</strong> (o quadrado com uma seta para cima) na barra inferior do Safari.</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="flex items-center justify-center bg-white/10 text-white rounded-full w-6 h-6 shrink-0 font-bold text-xs">2</span>
-                <span>Deslize a lista para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="flex items-center justify-center bg-white/10 text-white rounded-full w-6 h-6 shrink-0 font-bold text-xs">3</span>
-                <span>Toque em <strong>Adicionar</strong> no canto superior direito.</span>
-              </li>
-            </ol>
-            
-            <button onClick={() => setShowIosInstructions(false)} className="w-full bg-cyan-neon text-eerie-black font-bold uppercase tracking-widest text-sm py-3 rounded-xl hover:bg-cyan-400 transition-colors">
-              Entendi
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Guia Multi-OS de Instalação PWA + Painel de Notificações Push */}
+      <PwaInstallGuideModal
+        isOpen={installGuideOpen}
+        onClose={() => setInstallGuideOpen(false)}
+        initialOs={installGuideOs}
+        canNativeInstall={Boolean(deferredPrompt)}
+        onNativeInstall={handleNativeInstallPrompt}
+      />
+      <AdminPushSettingsModal
+        isOpen={pushModalOpen}
+        onClose={() => setPushModalOpen(false)}
+        onOpenInstallGuide={(os) => {
+          setInstallGuideOs(os || null);
+          setInstallGuideOpen(true);
+        }}
+        onStatusChanged={setPushEnabledHere}
+      />
     </div>
   );
 };

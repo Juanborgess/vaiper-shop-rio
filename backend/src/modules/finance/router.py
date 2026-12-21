@@ -16,6 +16,7 @@ from sqlalchemy.orm import selectinload
 from src.config.database import get_db
 from src.models import AdminUser, CaixaDiario, DespesaFinanceira, Motoboy, MovimentacaoCaixa, Pedido
 from src.modules.auth.security import get_current_admin
+from src.modules.push.service import schedule_push_notification
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 router = APIRouter(tags=["Finance & Cash Register"])
@@ -273,6 +274,16 @@ async def open_cash_register(
         )
     ).scalar_one()
     live_totals = await _compute_turn_totals(db, refreshed, datetime.now(SAO_PAULO_TZ))
+    loja_label = "Stig Vape" if payload.loja_codigo == "stig" else "Vaiper Shop"
+    operador = getattr(admin, "nome", None) or getattr(admin, "name", None) or admin.email
+    saldo_fmt = f"R$ {float(caixa.saldo_inicial or 0):.2f}".replace(".", ",")
+    schedule_push_notification(
+        event_type="cash_register",
+        title=f"Caixa Aberto — {loja_label}",
+        body=f"Operador: {operador} • Saldo inicial: {saldo_fmt}",
+        url="/admin/financeiro",
+        tag=f"vaiper-cash-open-{payload.loja_codigo}",
+    )
     return {"is_open": True, "caixa": _serialize_caixa(refreshed, live_totals)}
 
 
@@ -316,6 +327,16 @@ async def add_cash_movement(
         )
     ).scalar_one()
     live_totals = await _compute_turn_totals(db, refreshed, datetime.now(SAO_PAULO_TZ))
+    loja_label = "Stig Vape" if payload.loja_codigo == "stig" else "Vaiper Shop"
+    operador = getattr(admin, "nome", None) or getattr(admin, "name", None) or admin.email
+    saldo_fmt = f"R$ {float(caixa.saldo_inicial or 0):.2f}".replace(".", ",")
+    schedule_push_notification(
+        event_type="cash_register",
+        title=f"Caixa Aberto — {loja_label}",
+        body=f"Operador: {operador} • Saldo inicial: {saldo_fmt}",
+        url="/admin/financeiro",
+        tag=f"vaiper-cash-open-{payload.loja_codigo}",
+    )
     return {"is_open": True, "caixa": _serialize_caixa(refreshed, live_totals)}
 
 
@@ -381,6 +402,16 @@ async def close_cash_register(
 
     await db.commit()
     await db.refresh(caixa)
+    loja_label = "Stig Vape" if payload.loja_codigo == "stig" else "Vaiper Shop"
+    vendas_fmt = f"R$ {float(caixa.total_vendas_sistema or 0):.2f}".replace(".", ",")
+    quebra_fmt = f"R$ {float(caixa.diferenca_quebra or 0):.2f}".replace(".", ",")
+    schedule_push_notification(
+        event_type="cash_register",
+        title=f"Caixa Fechado — {loja_label}",
+        body=f"Vendas: {vendas_fmt} • Pedidos: {caixa.pedidos_validos} • Diferença: {quebra_fmt}",
+        url="/admin/financeiro",
+        tag=f"vaiper-cash-close-{payload.loja_codigo}",
+    )
     return {"closed": True, "caixa": _serialize_caixa(caixa)}
 
 

@@ -29,6 +29,7 @@ from src.models import (
 from src.modules.ai.web_specs import WebSpecsFetcher, fetch_product_specs_web
 from src.modules.orders.events import order_broker
 from src.modules.orders.service import _quantize_money, _resolve_and_price_variations, create_validated_order
+from src.modules.push.service import schedule_push_notification
 from src.modules.whatsapp.client import EvolutionClient, evolution_client
 from src.modules.whatsapp.schedule import is_instance_store_open
 from src.modules.whatsapp.shield import normalize_phone
@@ -966,6 +967,13 @@ def build_agent_tools(ctx: AgentToolContext, *, include_order_creation: bool = F
         await order_broker.publish(
             "whatsapp_updated",
             {"store_slug": ctx.instance.store_slug, "kind": "handoff", "phone": ctx.customer_phone},
+        )
+        schedule_push_notification(
+            event_type="human_handoff",
+            title=f"Atendimento Humano ({ctx.instance.display_name})",
+            body=f"{ctx.session.customer_name or ctx.customer_phone}: {reason[:120]}",
+            url="/admin/conversas",
+            tag=f"vaiper-handoff-{ctx.instance.store_slug}-{ctx.customer_phone}",
         )
         if ctx.instance.handoff_phone:
             try:

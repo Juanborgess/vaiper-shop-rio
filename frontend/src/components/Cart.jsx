@@ -135,22 +135,56 @@ const Cart = () => {
     if (digits.length < 8) return undefined;
 
     const timer = setTimeout(() => {
+      const trackedItems = items.map((i) => {
+        const sabores = Array.isArray(i.variacoes_selecionadas)
+          ? i.variacoes_selecionadas
+              .flatMap((v) =>
+                (v.opcoes || []).map((o) =>
+                  Number(o.quantidade || 1) > 1 ? `${o.quantidade}x ${o.nome}` : o.nome
+                )
+              )
+              .filter(Boolean)
+              .join(', ')
+          : '';
+        return {
+          produto_id: i.id,
+          nome: i.nome,
+          quantidade: i.quantity,
+          preco: i.valor_final || i.valor,
+          ...(sabores ? { sabores } : {}),
+          ...(i.observacao ? { observacao: i.observacao } : {}),
+        };
+      });
+
+      if (formData.bairro || formData.pagamento || formData.endereco.trim()) {
+        trackedItems.push({
+          _is_checkout_meta: true,
+          bairro: formData.bairro || null,
+          pagamento: formData.pagamento || null,
+          endereco: formData.endereco.trim() || null,
+        });
+      }
+
       api
         .post('/cart/abandon-track', {
           cliente_nome: formData.nome.trim() || null,
           cliente_telefone: formData.telefone.trim(),
           subtotal,
-          itens: items.map((i) => ({
-            produto_id: i.id,
-            nome: i.nome,
-            quantidade: i.quantity,
-            preco: i.valor_final || i.valor,
-          })),
+          itens: trackedItems,
         })
         .catch(() => {});
     }, 1500);
     return () => clearTimeout(timer);
-  }, [isCheckoutMode, formData.nome, formData.telefone, items, subtotal]);
+  }, [
+    isCheckoutMode,
+    formData.nome,
+    formData.telefone,
+    formData.bairro,
+    formData.pagamento,
+    formData.endereco,
+    items,
+    subtotal,
+  ]);
 
   // Frete & Totais (sincronizados com /cart/preview quando disponível)
   const selectedBairroObj = bairrosOrdenados.find(b => b.bairro === formData.bairro);

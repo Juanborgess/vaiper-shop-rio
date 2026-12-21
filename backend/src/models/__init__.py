@@ -19,6 +19,7 @@ from src.models.marketing import (
     RegraPromocional,
     TemplateCrmMarketing,
 )
+from src.models.push import PushSubscription
 from src.models.whatsapp import AdminUser, WhatsAppInstance, WhatsAppSession
 
 __all__ = [
@@ -44,4 +45,5 @@ __all__ = [
     "CashbackMovimentacao",
     "CarrinhoAbandonado",
     "TemplateCrmMarketing",
+    "PushSubscription",
 ]

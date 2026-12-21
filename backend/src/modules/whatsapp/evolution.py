@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config.settings import Settings, get_settings
 from src.models import WhatsAppInstance, WhatsAppSession
 from src.modules.orders.events import order_broker
+from src.modules.push.service import schedule_push_notification
 from src.modules.whatsapp.client import EvolutionClient, evolution_client, normalize_connection_state
 from src.modules.whatsapp.schedule import should_bot_respond
 from src.modules.whatsapp.shield import (
@@ -146,6 +147,16 @@ async def process_evolution_webhook(
             "whatsapp_updated",
             {"store_slug": instance.store_slug, "kind": "connection", "status": new_status},
         )
+        if new_status == "disconnected" or str(status_reason) == "401":
+            schedule_push_notification(
+                event_type="whatsapp_alert",
+                title=f"WhatsApp Desconectado ({instance.display_name})",
+                body="A conexão caiu. Toque para reconectar ou ler o QR Code no painel.",
+                url="/admin/whatsapp",
+                tag=f"vaiper-wa-down-{instance.store_slug}",
+                throttle_key=f"wa_alert:{instance.store_slug}",
+                throttle_seconds=900,
+            )
         return {"processed": True, "event": "CONNECTION_UPDATE", "status": new_status}
 
     if event_name != "MESSAGES_UPSERT":

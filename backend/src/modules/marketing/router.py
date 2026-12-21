@@ -32,6 +32,7 @@ from src.modules.orders.pricing import (
     is_rule_currently_active,
     normalize_customer_phone,
 )
+from src.modules.push.service import schedule_abandoned_cart_push
 from src.schemas.api import OrderItemCreate, ProdutoOut
 
 router = APIRouter(tags=["Marketing & Promotions"])
@@ -224,6 +225,12 @@ async def track_abandoned_cart(payload: AbandonTrackIn, db: AsyncSession = Depen
     db.add(created)
     await db.commit()
     await db.refresh(created)
+    schedule_abandoned_cart_push(
+        created.id,
+        created.cliente_nome,
+        norm_phone,
+        float(created.subtotal or 0),
+    )
     return {"tracked": True, "id": str(created.id)}
 
 
@@ -486,8 +493,9 @@ async def get_admin_crm_segments(
                     "subtotal": float(a.subtotal or 0),
                     "itens": a.itens or [],
                     "status": a.status,
-                    "chamado_em": a.chamado_em.isoformat() if a.chamado_em else None,
-                    "updated_at": a.updated_at.isoformat() if a.updated_at else None,
+                    "chamado_em": a.chamado_em.astimezone(SAO_PAULO_TZ).isoformat() if a.chamado_em else None,
+                    "created_at": a.created_at.astimezone(SAO_PAULO_TZ).isoformat() if a.created_at else None,
+                    "updated_at": a.updated_at.astimezone(SAO_PAULO_TZ).isoformat() if a.updated_at else None,
                 }
                 for a in abandoned
             ],

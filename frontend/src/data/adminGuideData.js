@@ -435,24 +435,24 @@ export const GUIDE_MODULES = [
   },
   {
     id: 'barra_sistema',
-    title: 'Barra Superior, Menu & Atalhos do Sistema',
+    title: 'Barra Superior, App PWA & Notificações Push',
     route: '/admin/guia',
     navRoute: '/admin/guia',
     category: 'gestao',
-    badge: 'PWA, Cache & Status',
+    badge: 'PWA Multi-OS & Push Real',
     iconName: 'Compass',
     summary:
-      'Recursos globais presentes em todo o Painel Admin: status ao vivo do WhatsApp, recolher menu lateral, instalar app e atualizar sistema.',
+      'Instale como App em Android, iPhone/iPad, Windows, macOS ou Linux e ative as Notificações Push para receber alertas de novos pedidos, comprovantes PIX, caixa e WhatsApp mesmo com a tela apagada.',
     bullets: [
-      'Pílula VAIPER / STIG no topo: bolinha verde indica WhatsApp conectado; vermelha desconectado; clique nela para ir direto ao QR Code.',
-      'Menu lateral retrátil no PC: use o ícone ao lado de "Vaiper Admin" para ganhar espaço na tela ao ver tabelas grandes.',
-      'Botão "Instalar App": instala o painel como aplicativo nativo no Android/PC (ou via Compartilhar no iPhone).',
-      'Botão "Atualizar Sistema" no rodapé do menu: força limpeza de caches do aparelho caso precise recarregar tudo do zero.',
+      'Botão de Sino (Ativar Push / Push Ativo) no topo: ativa e testa notificações em segundo plano e deixa escolher quais alertas receber neste aparelho.',
+      'Botão "Instalar App": abre o guia completo passo a passo para Android, iPhone/iPad (Safari -> Tela de Início), Windows, Mac e Linux.',
+      'Pílula VAIPER / STIG no topo: mostra se os WhatsApps estão conectados e abre a aba do robô em 1 clique.',
+      'Botão "Atualizar Sistema" no rodapé do menu: força limpeza de caches do aparelho caso precise recarregar tudo na hora.',
     ],
-    tourTitle: 'Sistema — Barra Superior, Instalar App e Atualizar Sistema',
+    tourTitle: 'Sistema — App PWA Multi-OS, Notificações Push e Atalhos',
     tourText:
-      'Por último, observe os atalhos globais de todas as telas: a pílula de status VAIPER/STIG no topo, o botão para recolher o menu lateral no PC, "Instalar App" e "Atualizar Sistema" no rodapé.',
-    tourTip: 'Parabéns, você passou por TODAS as funções do Vaiper Admin! Este guia fica sempre disponível em Como Usar.',
+      'Por último, observe o Sino de Notificações Push no topo (para receber alertas de pedidos, PIX, caixa e WhatsApp mesmo com o app fechado), o botão "Instalar App" com guia para Android, iPhone, Windows, Mac e Linux, e o status VAIPER/STIG.',
+    tourTip: 'Parabéns, você passou por TODAS as funções do Vaiper Admin! Este guia e as instruções por dispositivo ficam sempre aqui em Como Usar.',
   },
 ];
 
@@ -476,5 +476,9 @@ export const GUIDE_FAQ = [
   {
     q: 'O Cashback acumula com cupons e promoções automáticas sem dar prejuízo?',
     a: 'Sim, com proteção: regras automáticas e cupons de %/R$ não acumulam entre si (vale sempre o maior desconto único), enquanto o saldo de Cashback só nasce de pedidos realmente entregues.',
+  },
+  {
+    q: 'Como faço para as notificações tocarem no iPhone / Android / PC mesmo com o app fechado?',
+    a: 'Primeiro instale o Vaiper Admin como App seguindo a aba do seu sistema abaixo (no iPhone é obrigatório usar o Safari -> Compartilhar -> Adicionar à Tela de Início). Depois abra pelo ícone instalado, clique no Sino no topo e toque em "Ativar Notificações neste Aparelho" e em "Testar Agora".',
   },
 ];
