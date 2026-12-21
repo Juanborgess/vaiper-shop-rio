@@ -1,6 +1,8 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import ScrollToTop from './components/ScrollToTop';
+import { checkForNewAppVersion } from './utils/versionCheck';
 import ShopLayout from './pages/ShopLayout';
 import Home from './pages/Home';
 import ProductDetails from './pages/ProductDetails';
@@ -29,11 +31,20 @@ import Finance from './pages/admin/Finance';
 import TeamAccess from './pages/admin/TeamAccess';
 import SystemGuide from './pages/admin/SystemGuide';
 
+function RouteVersionWatcher() {
+  const location = useLocation();
+  useEffect(() => {
+    checkForNewAppVersion();
+  }, [location.pathname]);
+  return null;
+}
+
 function App() {
   return (
     <HelmetProvider>
     <Router>
       <ScrollToTop />
+      <RouteVersionWatcher />
       <Toaster 
         position="bottom-center" 
         toastOptions={{

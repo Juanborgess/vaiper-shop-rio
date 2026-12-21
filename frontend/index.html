@@ -148,10 +148,11 @@
     <div id="root"></div>
     <script>
       (function () {
-        var guardKey = 'vaiper_asset_reload';
-        function recoverStaleBuild() {
+        function recoverStaleBuild(targetVer) {
+          var guardKey = 'vaiper_v_reload_' + String(targetVer || 'asset');
           try {
-            if (sessionStorage.getItem(guardKey)) return;
+            var prev = sessionStorage.getItem(guardKey);
+            if (prev && Date.now() - Number(prev) < 15000) return;
             sessionStorage.setItem(guardKey, String(Date.now()));
           } catch (_) {}
           var tasks = [];
@@ -169,17 +170,39 @@
               })
             );
           }
+          tasks.push(
+            fetch(window.location.href, { cache: 'reload' }).catch(function () {})
+          );
           Promise.all(tasks).finally(function () {
             window.location.reload();
           });
         }
+
+        // Checagem imediata pré-bundle: evita exibir HTML/JS velho de deploy anterior em qualquer rota
+        try {
+          var metaEl = document.querySelector('meta[name="app-build-version"]');
+          var bakedVer = metaEl ? metaEl.getAttribute('content') : '';
+          if (bakedVer && window.fetch) {
+            fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (data) {
+                if (data && data.version && String(data.version) !== String(bakedVer)) {
+                  recoverStaleBuild(data.version);
+                }
+              })
+              .catch(function () {});
+          }
+        } catch (_) {}
+
         window.addEventListener('error', function (ev) {
           var el = ev && ev.target;
           if (el && (el.tagName === 'SCRIPT' || (el.tagName === 'LINK' && el.rel === 'stylesheet'))) {
-            recoverStaleBuild();
+            recoverStaleBuild('asset');
           }
         }, true);
-        window.addEventListener('vite:preloadError', recoverStaleBuild);
+        window.addEventListener('vite:preloadError', function () {
+          recoverStaleBuild('preload');
+        });
       })();
     </script>
     <script type="module" src="/src/main.jsx"></script>

@@ -17,7 +17,11 @@
     @no_cache_pwa {
         path /sw.js /index.html /manifest.webmanifest /workbox-*.js /version.json
     }
-    header @no_cache_pwa Cache-Control "no-cache, no-store, must-revalidate"
+    header @no_cache_pwa {
+        Cache-Control "no-cache, no-store, must-revalidate"
+        Pragma "no-cache"
+        Expires "0"
+    }
 
     @immutable_assets {
         path /assets/*
@@ -56,7 +60,11 @@
 
     handle {
         root * /srv/frontend
-        header Cache-Control "no-cache, no-store, must-revalidate"
+        header {
+            Cache-Control "no-cache, no-store, must-revalidate"
+            Pragma "no-cache"
+            Expires "0"
+        }
         try_files {path} /index.html
         file_server
     }

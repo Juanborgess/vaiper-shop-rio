@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import api, { TOKEN_STORAGE_KEY, getOrderStreamUrl } from '../../services/api';
 import { checkForNewAppVersion } from '../../utils/versionCheck';
@@ -21,6 +21,14 @@ const initAudioContext = () => {
 const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const mainRef = useRef(null);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [waInstances, setWaInstances] = useState([]);
   const [isDesktopSidebarClosed, setIsDesktopSidebarClosed] = useState(() => {
@@ -69,7 +77,7 @@ const AdminLayout = () => {
         navigate(targetRoute);
       }
     },
-    [location.pathname, navigate]
+    [location.pathname, location.search, navigate]
   );
 
   const minimizeTour = useCallback(() => {
@@ -558,8 +566,8 @@ const AdminLayout = () => {
           </div>
         </div>
         {/* Mobile Header */}
-        <div className="md:hidden flex items-center justify-between px-3.5 py-3 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative gap-2">
-          <h1 className="font-display font-black text-lg sm:text-xl uppercase tracking-wider truncate min-w-0">
+        <div className="md:hidden flex items-center justify-between px-3 py-2.5 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative gap-1.5">
+          <h1 className="font-display font-black text-[15px] sm:text-xl uppercase tracking-wide whitespace-nowrap shrink-0">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -613,7 +621,7 @@ const AdminLayout = () => {
         </div>
 
         {/* Content Outlet */}
-        <main className="flex-1 min-w-0 overflow-y-auto p-4 md:p-6 lg:p-8">
+        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto p-4 md:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

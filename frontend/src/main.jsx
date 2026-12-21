@@ -10,10 +10,10 @@ if (typeof window !== 'undefined' && 'caches' in window) {
 }
 
 window.addEventListener('vite:preloadError', () => {
-  purgeCachesAndReload();
+  purgeCachesAndReload('preload');
 });
 
-// Verifica atualizações do Service Worker e aplica automaticamente sem prender cache antigo
+// Verifica atualizações do Service Worker e aplica automaticamente em todas as áreas (loja, admin e PWA)
 const hadSwController =
   typeof navigator !== 'undefined' &&
   'serviceWorker' in navigator &&
@@ -42,14 +42,21 @@ const updateSW = registerSW({
 });
 
 if (typeof window !== 'undefined') {
-  checkForNewAppVersion();
+  checkForNewAppVersion(true);
+
+  const runVersionSync = () => {
+    swRegistration?.update().catch(() => {});
+    checkForNewAppVersion();
+  };
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      swRegistration?.update().catch(() => {});
-      checkForNewAppVersion();
+      runVersionSync();
     }
   });
+  window.addEventListener('focus', runVersionSync);
+  window.addEventListener('online', runVersionSync);
+  setInterval(runVersionSync, 60000);
 }
 
 createRoot(document.getElementById('root')).render(

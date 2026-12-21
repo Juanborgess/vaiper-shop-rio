@@ -6,6 +6,12 @@ const buildVersion = String(Date.now())
 
 const emitVersionJsonPlugin = () => ({
   name: 'emit-version-json',
+  transformIndexHtml(html) {
+    return html.replace(
+      '</head>',
+      `    <meta name="app-build-version" content="${buildVersion}" />\n  </head>`,
+    )
+  },
   generateBundle() {
     this.emitFile({
       type: 'asset',

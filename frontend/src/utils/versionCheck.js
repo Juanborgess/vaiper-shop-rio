@@ -1,12 +1,13 @@
-const VERSION_RELOAD_KEY = 'vaiper_version_reload';
+let lastCheckTs = 0;
 
-export async function purgeCachesAndReload() {
+export async function purgeCachesAndReload(targetVersion = 'latest') {
+  const guardKey = `vaiper_v_reload_${String(targetVersion)}`;
   try {
-    const prev = sessionStorage.getItem(VERSION_RELOAD_KEY);
+    const prev = sessionStorage.getItem(guardKey);
     if (prev && Date.now() - Number(prev) < 15000) {
       return;
     }
-    sessionStorage.setItem(VERSION_RELOAD_KEY, String(Date.now()));
+    sessionStorage.setItem(guardKey, String(Date.now()));
   } catch {
     // ignore storage errors
   }
@@ -29,11 +30,21 @@ export async function purgeCachesAndReload() {
     // ignore sw errors
   }
 
+  try {
+    await fetch(window.location.href, { cache: 'reload' });
+  } catch {
+    // ignore network error before reload
+  }
+
   window.location.reload();
 }
 
-export async function checkForNewAppVersion() {
+export async function checkForNewAppVersion(force = false) {
   if (typeof window === 'undefined') return false;
+  const now = Date.now();
+  if (!force && now - lastCheckTs < 5000) return false;
+  lastCheckTs = now;
+
   const currentBuild = typeof __APP_BUILD_VERSION__ !== 'undefined' ? __APP_BUILD_VERSION__ : null;
   if (!currentBuild) return false;
 
@@ -42,7 +53,7 @@ export async function checkForNewAppVersion() {
     if (!resp.ok) return false;
     const data = await resp.json();
     if (data?.version && String(data.version) !== String(currentBuild)) {
-      await purgeCachesAndReload();
+      await purgeCachesAndReload(data.version);
       return true;
     }
   } catch {
