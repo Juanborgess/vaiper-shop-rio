@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from decimal import Decimal
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config.database import get_db
 from src.models import AdminUser, Cupom
 from src.modules.auth.security import get_current_admin
+from src.modules.orders.pricing import validate_coupon_entity
 from src.schemas.api import CupomIn, CupomOut, CupomValidateOut
 
 router = APIRouter(tags=["Coupons"])
@@ -15,23 +16,19 @@ router = APIRouter(tags=["Coupons"])
 @router.get("/api/coupons/validate", response_model=CupomValidateOut)
 async def validate_coupon(
     code: str = Query(..., min_length=1),
+    subtotal: Decimal | None = Query(default=None, ge=0),
+    phone: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> CupomValidateOut:
-    normalized = code.strip().upper()
-    cupom = (
-        await db.execute(select(Cupom).where(Cupom.codigo == normalized, Cupom.ativo.is_(True)))
-    ).scalar_one_or_none()
-    if cupom is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cupom invalido ou expirado.")
-
-    if cupom.validade is not None:
-        valid_until = cupom.validade
-        if valid_until.tzinfo is None:
-            valid_until = valid_until.replace(tzinfo=timezone.utc)
-        if valid_until < datetime.now(timezone.utc):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cupom expirado.")
-
-    return CupomValidateOut(codigo=cupom.codigo, porcentagem_desconto=cupom.porcentagem_desconto)
+    cupom = await validate_coupon_entity(db, code, subtotal=subtotal, phone=phone)
+    return CupomValidateOut(
+        codigo=cupom.codigo,
+        porcentagem_desconto=int(cupom.porcentagem_desconto or 0),
+        tipo_desconto=cupom.tipo_desconto or "PERCENTUAL",
+        valor_desconto=float(cupom.valor_desconto or 0),
+        valor_minimo_pedido=float(cupom.valor_minimo_pedido or 0),
+        somente_primeira_compra=bool(cupom.somente_primeira_compra),
+    )
 
 
 @router.get("/api/admin/coupons", response_model=list[CupomOut])

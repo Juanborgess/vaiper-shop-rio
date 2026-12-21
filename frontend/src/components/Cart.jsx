@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User, Send, Clock, ChevronDown, Tag } from 'lucide-react';
+import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, MapPin, CreditCard, User, Send, Clock, ChevronDown, Tag, Truck, Wallet, Sparkles } from 'lucide-react';
 import useCartStore from '../store/cartStore';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import { trackEvent } from '../utils/tracking';
 
 const WHATSAPP_NUMBER = import.meta.env.VITE_STORE_WHATSAPP || "5521967085812";
 const STORE_URL = (import.meta.env.VITE_STORE_URL || "https://vaipershoprio.com.br").replace(/\/$/, "");
@@ -39,6 +40,8 @@ const Cart = () => {
   const [bairrosOrdenados, setBairrosOrdenados] = useState([]);
   const [storeConfig, setStoreConfig] = useState(null);
   const [isStoreOpen, setIsStoreOpen] = useState(true);
+  const [useCashback, setUseCashback] = useState(false);
+  const [cartPreview, setCartPreview] = useState(null);
 
   // Cálculos Financeiros e Pedido Mínimo Dinâmico
   const subtotal = getSubtotal();
@@ -93,13 +96,102 @@ const Cart = () => {
     }
   }, [storeConfig, isOpen]);
 
-  // Frete
-  const selectedBairroObj = bairrosOrdenados.find(b => b.bairro === formData.bairro);
-  const frete = selectedBairroObj ? selectedBairroObj.valor : 0;
+  // Prévia em tempo real no servidor (regras automáticas, frete grátis, cupom e cashback)
+  React.useEffect(() => {
+    if (!isOpen || items.length === 0) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const availableCashback = cartPreview?.cashback_disponivel ?? 0;
+        const { data } = await api.post('/cart/preview', {
+          bairro: formData.bairro || null,
+          cupom_aplicado: cupomAtivo ? cupomAtivo.codigo : null,
+          cliente_telefone: formData.telefone.trim() || null,
+          cashback_aplicado: useCashback ? (availableCashback > 0 ? availableCashback : 99999) : 0,
+          itens: items.map((item) => ({
+            produto_id: item.id,
+            quantidade: item.quantity,
+            variacoes: item.variacoes_selecionadas || [],
+            observacao: item.observacao || null,
+          })),
+        });
+        if (!cancelled && data) {
+          setCartPreview(data);
+        }
+      } catch {
+        // Fallback client-side numbers remain intact on transient failure
+      }
+    }, 220);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isOpen, items, formData.bairro, formData.telefone, cupomAtivo, useCashback, cartPreview?.cashback_disponivel]);
 
-  // Cupom
-  const valorDesconto = cupomAtivo ? subtotal * (cupomAtivo.porcentagem_desconto / 100) : 0;
-  const totalGeral = subtotal - valorDesconto + frete;
+  // Registro silencioso de carrinho abandonado quando o cliente digita WhatsApp no checkout
+  React.useEffect(() => {
+    if (!isCheckoutMode || items.length === 0) return undefined;
+    const digits = formData.telefone.replace(/\D/g, '');
+    if (digits.length < 8) return undefined;
+
+    const timer = setTimeout(() => {
+      api
+        .post('/cart/abandon-track', {
+          cliente_nome: formData.nome.trim() || null,
+          cliente_telefone: formData.telefone.trim(),
+          subtotal,
+          itens: items.map((i) => ({
+            produto_id: i.id,
+            nome: i.nome,
+            quantidade: i.quantity,
+            preco: i.valor_final || i.valor,
+          })),
+        })
+        .catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [isCheckoutMode, formData.nome, formData.telefone, items, subtotal]);
+
+  // Frete & Totais (sincronizados com /cart/preview quando disponível)
+  const selectedBairroObj = bairrosOrdenados.find(b => b.bairro === formData.bairro);
+  const baseFrete = selectedBairroObj ? selectedBairroObj.valor : 0;
+  const freteGratisAtivo = Boolean(storeConfig?.frete_gratis_ativo) && Number(storeConfig?.frete_gratis_minimo || 0) > 0;
+  const freteGratisMinimo = Number(storeConfig?.frete_gratis_minimo || 0);
+  const freteGratisProgresso = freteGratisAtivo && freteGratisMinimo > 0
+    ? Math.min(100, (subtotal / freteGratisMinimo) * 100)
+    : 0;
+  const faltamFreteGratis = freteGratisAtivo ? Math.max(0, freteGratisMinimo - subtotal) : 0;
+
+  const formatCouponBadge = (cup) => {
+    if (!cup) return '';
+    if (cup.tipo_desconto === 'FRETE_GRATIS') return 'FRETE GRÁTIS';
+    if (cup.tipo_desconto === 'VALOR_FIXO') return `-R$ ${Number(cup.valor_desconto || 0).toFixed(2).replace('.', ',')}`;
+    return `-${cup.porcentagem_desconto || 0}%`;
+  };
+
+  const clientCouponDiscount = cupomAtivo
+    ? cupomAtivo.tipo_desconto === 'VALOR_FIXO'
+      ? Math.min(subtotal, Number(cupomAtivo.valor_desconto || 0))
+      : cupomAtivo.tipo_desconto === 'FRETE_GRATIS'
+        ? 0
+        : subtotal * ((cupomAtivo.porcentagem_desconto || 0) / 100)
+    : 0;
+
+  const serverSubtotal = cartPreview ? Number(cartPreview.subtotal) : subtotal;
+  const descontoRegra = cartPreview ? Number(cartPreview.desconto_regra || 0) : 0;
+  const descontoCupom = cartPreview ? Number(cartPreview.desconto_cupom || 0) : clientCouponDiscount;
+  const valorDesconto = cartPreview ? Number(cartPreview.desconto_total || 0) : clientCouponDiscount;
+  const cashbackDisponivel = cartPreview ? Number(cartPreview.cashback_disponivel || 0) : 0;
+  const cashbackUsado = cartPreview ? Number(cartPreview.cashback_usado || 0) : 0;
+  const cashbackGerado = cartPreview ? Number(cartPreview.cashback_gerado || 0) : 0;
+  const frete = cartPreview
+    ? Number(cartPreview.taxa_entrega_final ?? baseFrete)
+    : (freteGratisAtivo && subtotal >= freteGratisMinimo) || cupomAtivo?.tipo_desconto === 'FRETE_GRATIS'
+      ? 0
+      : baseFrete;
+  const totalGeral = cartPreview
+    ? Number(cartPreview.total)
+    : Math.max(0, subtotal - valorDesconto + frete);
 
   if (!isOpen && items.length === 0) return null;
 
@@ -161,7 +253,14 @@ const Cart = () => {
   };
 
   const handleCheckoutClick = () => {
-    if (isMinimumMet) setIsCheckoutMode(true);
+    if (isMinimumMet) {
+      setIsCheckoutMode(true);
+      trackEvent('InitiateCheckout', {
+        value: Number(serverSubtotal || subtotal),
+        currency: 'BRL',
+        num_items: items.reduce((acc, i) => acc + i.quantity, 0),
+      });
+    }
   };
 
   const validateCoupon = async () => {
@@ -169,7 +268,13 @@ const Cart = () => {
     setCupomLoading(true);
     setCupomError('');
     try {
-      const response = await api.get(`/coupons/validate?code=${cupomInput.trim().toUpperCase()}`);
+      const response = await api.get('/coupons/validate', {
+        params: {
+          code: cupomInput.trim().toUpperCase(),
+          subtotal,
+          phone: formData.telefone.trim() || undefined,
+        },
+      });
       setCupomAtivo(response.data);
       setCupomInput('');
       setShowCouponBox(false);
@@ -225,6 +330,7 @@ const Cart = () => {
         endereco_completo: `${formData.endereco.trim()}${complementoPart}${cepSuffix}`,
         metodo_pagamento: formData.pagamento,
         cupom_aplicado: cupomAtivo ? cupomAtivo.codigo : null,
+        cashback_aplicado: useCashback && cashbackDisponivel > 0 ? cashbackUsado || cashbackDisponivel : null,
         troco_para: parsedTroco && !Number.isNaN(parsedTroco) && parsedTroco > 0 ? parsedTroco : null,
         itens: items.map(item => ({
           produto_id: item.id,
@@ -236,11 +342,20 @@ const Cart = () => {
 
       const { data: orderData } = await api.post('/orders', payload);
       const codigoPedido = orderData.codigo_pedido || "000";
-      const serverSubtotal = orderData.subtotal ?? subtotal;
+      const finalSubtotal = orderData.subtotal ?? serverSubtotal;
       const serverDesconto = orderData.desconto ?? valorDesconto;
+      const serverCashbackUsado = orderData.cashback_usado ?? cashbackUsado;
+      const serverCashbackGerado = orderData.cashback_gerado ?? cashbackGerado;
+      const serverRegraPromo = orderData.regra_promo_aplicada || cartPreview?.regra_promo_titulo || null;
       const serverFrete = orderData.taxa_entrega ?? frete;
       const serverTotal = orderData.total ?? totalGeral;
       const serverAgendado = typeof orderData.is_agendado === 'boolean' ? orderData.is_agendado : !isStoreOpen;
+
+      trackEvent('Purchase', {
+        value: Number(serverTotal),
+        currency: 'BRL',
+        transaction_id: String(codigoPedido),
+      });
 
       const itemsText = items.map(item => {
         let txt = `- ${item.quantity}x ${item.nome} - R$ ${((item.valor_final || item.valor) * item.quantity).toFixed(2).replace('.', ',')}`;
@@ -268,12 +383,20 @@ const Cart = () => {
       text += `*Endereco:* ${formData.endereco.trim()}${complementoPart}${cepSuffix}\n\n`;
       text += `*ITENS DO PEDIDO:*\n${itemsText}\n\n`;
       text += `*RESUMO FINANCEIRO:*\n`;
-      text += `Subtotal: R$ ${Number(serverSubtotal).toFixed(2).replace('.', ',')}\n`;
-      if (serverDesconto > 0 && cupomAtivo) {
-        text += `Desconto (${cupomAtivo.codigo}): -R$ ${Number(serverDesconto).toFixed(2).replace('.', ',')}\n`;
+      text += `Subtotal: R$ ${Number(finalSubtotal).toFixed(2).replace('.', ',')}\n`;
+      if (serverDesconto > 0) {
+        const label = serverRegraPromo || cupomAtivo?.codigo || 'Promoção';
+        text += `Desconto (${label}): -R$ ${Number(serverDesconto).toFixed(2).replace('.', ',')}\n`;
+      }
+      if (serverCashbackUsado > 0) {
+        text += `Cashback Resgatado: -R$ ${Number(serverCashbackUsado).toFixed(2).replace('.', ',')}\n`;
       }
       text += `Frete: R$ ${Number(serverFrete).toFixed(2).replace('.', ',')}\n`;
-      text += `*TOTAL A PAGAR: R$ ${Number(serverTotal).toFixed(2).replace('.', ',')}*\n\n`;
+      text += `*TOTAL A PAGAR: R$ ${Number(serverTotal).toFixed(2).replace('.', ',')}*\n`;
+      if (serverCashbackGerado > 0) {
+        text += `_Você acumula R$ ${Number(serverCashbackGerado).toFixed(2).replace('.', ',')} de cashback após a entrega!_\n`;
+      }
+      text += `\n`;
       text += `*Forma de Pagamento:* ${formData.pagamento}`;
       if (formData.pagamento === 'DINHEIRO' && formData.troco) {
         text += ` (Troco para R$ ${formData.troco})\n\n`;
@@ -406,7 +529,7 @@ const Cart = () => {
                   <div className="flex items-center gap-2 min-w-0">
                     <Tag size={14} className="text-cyan-neon shrink-0" />
                     <span className="text-cyan-neon font-bold text-xs uppercase truncate">Cupom {cupomAtivo.codigo}</span>
-                    <span className="text-cyan-neon/80 text-[11px] shrink-0">-{cupomAtivo.porcentagem_desconto}%</span>
+                    <span className="text-cyan-neon/80 text-[11px] shrink-0">{formatCouponBadge(cupomAtivo)}</span>
                   </div>
                   <button onClick={removeCoupon} className="text-cyan-neon hover:text-white p-1 shrink-0" aria-label="Remover cupom">
                     <X size={15} />
@@ -449,6 +572,29 @@ const Cart = () => {
 
       {items.length > 0 && (
         <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-white/10 bg-eerie-black shrink-0 space-y-2.5">
+          {freteGratisAtivo && (
+            <div>
+              <div className="flex justify-between items-center mb-1 gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
+                  <Truck size={12} /> Frete Grátis
+                </span>
+                {faltamFreteGratis === 0 ? (
+                  <span className="text-[11px] font-bold text-emerald-400">Frete Grátis desbloqueado!</span>
+                ) : (
+                  <span className="text-[11px] font-semibold text-zinc-300">
+                    Faltam <b className="text-emerald-300">R$ {faltamFreteGratis.toFixed(2).replace('.', ',')}</b>
+                  </span>
+                )}
+              </div>
+              <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-400 transition-all duration-500"
+                  style={{ width: `${freteGratisProgresso}%` }}
+                />
+              </div>
+            </div>
+          )}
+
           {hasMinimum && (
             <div>
               <div className="flex justify-between items-center mb-1 gap-2">
@@ -473,12 +619,17 @@ const Cart = () => {
           <div className="flex justify-between items-baseline">
             <div className="flex flex-col">
               <span className="text-xs text-zinc-400">Total Parcial ({items.reduce((acc, i) => acc + i.quantity, 0)} {items.reduce((acc, i) => acc + i.quantity, 0) === 1 ? 'item' : 'itens'})</span>
-              {cupomAtivo && (
-                <span className="text-[11px] text-cyan-neon">Desconto: - R$ {valorDesconto.toFixed(2).replace('.', ',')}</span>
+              {descontoRegra > 0 && cartPreview?.regra_promo_titulo && (
+                <span className="text-[11px] text-emerald-400 flex items-center gap-1">
+                  <Sparkles size={11} /> {cartPreview.regra_promo_titulo}: - R$ {descontoRegra.toFixed(2).replace('.', ',')}
+                </span>
+              )}
+              {descontoCupom > 0 && cupomAtivo && (
+                <span className="text-[11px] text-cyan-neon">Cupom ({cupomAtivo.codigo}): - R$ {descontoCupom.toFixed(2).replace('.', ',')}</span>
               )}
             </div>
             <span className="text-white font-display font-black font-mono tabular-nums text-lg sm:text-xl">
-              R$ {(subtotal - valorDesconto).toFixed(2).replace('.', ',')}
+              R$ {Math.max(0, serverSubtotal - valorDesconto).toFixed(2).replace('.', ',')}
             </span>
           </div>
 
@@ -649,6 +800,27 @@ const Cart = () => {
               </div>
             )}
 
+            {/* Cashback Disponível para o WhatsApp digitado */}
+            {cashbackDisponivel > 0 && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                    <Wallet size={14} /> Cashback Disponível: R$ {cashbackDisponivel.toFixed(2).replace('.', ',')}
+                  </div>
+                  <div className="text-[11px] text-zinc-300">Ative para abater do total agora.</div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={useCashback}
+                    onChange={(e) => setUseCashback(e.target.checked)}
+                  />
+                  <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-400"></div>
+                </label>
+              </div>
+            )}
+
             {/* Atalho rápido de cupom no checkout */}
             <div className="pt-1">
               {cupomAtivo ? (
@@ -656,7 +828,7 @@ const Cart = () => {
                   <div className="flex items-center gap-2 min-w-0">
                     <Tag size={14} className="text-cyan-neon shrink-0" />
                     <span className="text-cyan-neon font-bold text-xs uppercase truncate">Cupom {cupomAtivo.codigo}</span>
-                    <span className="text-cyan-neon/80 text-[11px] shrink-0">-{cupomAtivo.porcentagem_desconto}%</span>
+                    <span className="text-cyan-neon/80 text-[11px] shrink-0">{formatCouponBadge(cupomAtivo)}</span>
                   </div>
                   <button type="button" onClick={removeCoupon} className="text-cyan-neon hover:text-white p-1 shrink-0" aria-label="Remover cupom">
                     <X size={15} />
@@ -698,11 +870,21 @@ const Cart = () => {
         </form>
       </div>
 
-      <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-white/10 bg-eerie-black shrink-0 space-y-2.5">
+      <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-white/10 bg-eerie-black shrink-0 space-y-2">
+        {cashbackGerado > 0 && (
+          <div className="text-[11px] text-emerald-400 font-semibold flex items-center justify-between">
+            <span>Cashback ao receber:</span>
+            <span>+ R$ {cashbackGerado.toFixed(2).replace('.', ',')}</span>
+          </div>
+        )}
         <div className="flex justify-between items-center text-xs text-zinc-400">
-          <span>Subtotal {cupomAtivo ? `(-${cupomAtivo.porcentagem_desconto}%)` : ''} • Frete</span>
+          <span>
+            Produtos{valorDesconto > 0 ? ` (-R$ ${valorDesconto.toFixed(2).replace('.', ',')})` : ''}
+            {cashbackUsado > 0 ? ` (-Cashback R$ ${cashbackUsado.toFixed(2).replace('.', ',')})` : ''}
+            {' '}• Frete
+          </span>
           <span className="font-mono tabular-nums">
-            R$ {(subtotal - valorDesconto).toFixed(2).replace('.', ',')} + R$ {frete.toFixed(2).replace('.', ',')}
+            R$ {Math.max(0, serverSubtotal - valorDesconto - cashbackUsado).toFixed(2).replace('.', ',')} + {frete === 0 && cartPreview?.frete_gratis_motivo ? 'GRÁTIS' : `R$ ${frete.toFixed(2).replace('.', ',')}`}
           </span>
         </div>
         <div className="flex justify-between items-baseline">

@@ -12,6 +12,13 @@ from src.models.legacy import (
     TaxaFrete,
 )
 from src.models.finance import CaixaDiario, DespesaFinanceira, MovimentacaoCaixa
+from src.models.marketing import (
+    CarrinhoAbandonado,
+    CashbackCarteira,
+    CashbackMovimentacao,
+    RegraPromocional,
+    TemplateCrmMarketing,
+)
 from src.models.whatsapp import AdminUser, WhatsAppInstance, WhatsAppSession
 
 __all__ = [
@@ -32,4 +39,9 @@ __all__ = [
     "CaixaDiario",
     "MovimentacaoCaixa",
     "DespesaFinanceira",
+    "RegraPromocional",
+    "CashbackCarteira",
+    "CashbackMovimentacao",
+    "CarrinhoAbandonado",
+    "TemplateCrmMarketing",
 ]

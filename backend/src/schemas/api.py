@@ -131,7 +131,12 @@ class TaxaFreteOut(BaseModel):
 
 class CupomIn(BaseModel):
     codigo: str = Field(min_length=1, max_length=60)
-    porcentagem_desconto: int = Field(ge=1, le=100)
+    porcentagem_desconto: int = Field(default=0, ge=0, le=100)
+    tipo_desconto: Literal["PERCENTUAL", "VALOR_FIXO", "FRETE_GRATIS"] = "PERCENTUAL"
+    valor_desconto: Decimal = Field(default=Decimal("0.00"), ge=0)
+    valor_minimo_pedido: Decimal = Field(default=Decimal("0.00"), ge=0)
+    limite_usos: int | None = Field(default=None, ge=1)
+    somente_primeira_compra: bool = False
     ativo: bool = True
     validade: datetime | None = None
 
@@ -141,14 +146,24 @@ class CupomOut(BaseModel):
 
     id: uuid.UUID
     codigo: str
-    porcentagem_desconto: int
+    porcentagem_desconto: int = 0
+    tipo_desconto: str = "PERCENTUAL"
+    valor_desconto: float = 0.0
+    valor_minimo_pedido: float = 0.0
+    limite_usos: int | None = None
+    usos_atuais: int = 0
+    somente_primeira_compra: bool = False
     ativo: bool | None = True
     validade: datetime | None = None
 
 
 class CupomValidateOut(BaseModel):
     codigo: str
-    porcentagem_desconto: int
+    porcentagem_desconto: int = 0
+    tipo_desconto: str = "PERCENTUAL"
+    valor_desconto: float = 0.0
+    valor_minimo_pedido: float = 0.0
+    somente_primeira_compra: bool = False
 
 
 class MotoboyIn(BaseModel):
@@ -185,6 +200,7 @@ class PromocaoIn(BaseModel):
     card_produto_id: uuid.UUID | None = None
     card_titulo: str | None = None
     card_subtitulo: str | None = None
+    ordem: int = 0
 
 
 class PromocaoOut(BaseModel):
@@ -202,6 +218,7 @@ class PromocaoOut(BaseModel):
     card_produto_id: uuid.UUID | None = None
     card_titulo: str | None = None
     card_subtitulo: str | None = None
+    ordem: int = 0
     created_at: datetime | None = None
 
 
@@ -213,6 +230,14 @@ class ConfiguracaoLojaIn(BaseModel):
     horario_fechamento: time | None = None
     dias_funcionamento: list[int] | None = None
     pedido_minimo: Decimal | None = Field(default=None, ge=0)
+    frete_gratis_ativo: bool | None = None
+    frete_gratis_minimo: Decimal | None = Field(default=None, ge=0)
+    cashback_ativo: bool | None = None
+    cashback_percentual: Decimal | None = Field(default=None, ge=0, le=100)
+    cashback_validade_dias: int | None = Field(default=None, ge=1, le=365)
+    cashback_minimo_pedido: Decimal | None = Field(default=None, ge=0)
+    meta_pixel_id: str | None = None
+    google_analytics_id: str | None = None
 
 
 class ConfiguracaoLojaOut(BaseModel):
@@ -226,6 +251,14 @@ class ConfiguracaoLojaOut(BaseModel):
     horario_fechamento: time | None = None
     dias_funcionamento: list[int] | None = None
     pedido_minimo: float | None = 0.0
+    frete_gratis_ativo: bool = False
+    frete_gratis_minimo: float = 0.0
+    cashback_ativo: bool = False
+    cashback_percentual: float = 5.0
+    cashback_validade_dias: int = 20
+    cashback_minimo_pedido: float = 0.0
+    meta_pixel_id: str | None = None
+    google_analytics_id: str | None = None
     is_store_open: bool = True
 
 
@@ -248,6 +281,7 @@ class OrderCreate(BaseModel):
     endereco_completo: str = Field(min_length=3, max_length=500)
     metodo_pagamento: Literal["PIX", "DEBITO", "CREDITO", "DINHEIRO"]
     cupom_aplicado: str | None = None
+    cashback_aplicado: Decimal | None = Field(default=None, ge=0)
     troco_para: Decimal | None = Field(default=None, gt=0)
     itens: list[OrderItemCreate] = Field(min_length=1)
 
@@ -257,6 +291,9 @@ class OrderCreatedOut(BaseModel):
     codigo_pedido: int
     subtotal: float
     desconto: float
+    cashback_usado: float = 0.0
+    cashback_gerado: float = 0.0
+    regra_promo_aplicada: str | None = None
     taxa_entrega: float
     total: float
     is_agendado: bool
@@ -289,6 +326,9 @@ class PedidoOut(BaseModel):
     subtotal: float | None = None
     taxa_entrega: float | None = None
     desconto: float = 0.0
+    cashback_usado: float = 0.0
+    cashback_gerado: float = 0.0
+    regra_promo_aplicada: str | None = None
     total: float | None = None
     troco_para: float | None = None
     cupom_aplicado: str | None = None

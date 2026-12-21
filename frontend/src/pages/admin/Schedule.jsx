@@ -9,7 +9,8 @@ import {
   ShoppingBag, 
   CreditCard, 
   Megaphone,
-  Sparkles
+  Sparkles,
+  Activity
 } from 'lucide-react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -25,7 +26,9 @@ const Schedule = () => {
     dias_funcionamento: [0, 1, 2, 3, 4, 5, 6],
     chave_pix: '21984338537',
     texto_banner: 'Ganhe 10% OFF na sua primeira compra!',
-    pedido_minimo: 0
+    pedido_minimo: 0,
+    meta_pixel_id: '',
+    google_analytics_id: ''
   });
 
   const diasSemana = [
@@ -63,7 +66,9 @@ const Schedule = () => {
           texto_banner: data.texto_banner || '',
           pedido_minimo: data.pedido_minimo !== undefined && data.pedido_minimo !== null
             ? Number(data.pedido_minimo)
-            : 0
+            : 0,
+          meta_pixel_id: data.meta_pixel_id || '',
+          google_analytics_id: data.google_analytics_id || ''
         });
       }
     } catch (error) {
@@ -98,7 +103,9 @@ const Schedule = () => {
         dias_funcionamento: config.dias_funcionamento,
         chave_pix: config.chave_pix,
         texto_banner: config.texto_banner,
-        pedido_minimo: Math.max(0, parseFloat(config.pedido_minimo) || 0)
+        pedido_minimo: Math.max(0, parseFloat(config.pedido_minimo) || 0),
+        meta_pixel_id: (config.meta_pixel_id || '').trim() || null,
+        google_analytics_id: (config.google_analytics_id || '').trim() || null
       };
 
       await api.put('/admin/config', payload);
@@ -336,6 +343,43 @@ const Schedule = () => {
               placeholder="Ex: Ganhe 10% OFF na sua primeira compra!"
               className="w-full bg-eerie-black border border-white/10 rounded-xl p-3.5 text-white font-medium focus:border-cyan-neon focus:ring-1 focus:ring-cyan-neon outline-none"
             />
+          </div>
+        </div>
+
+        {/* Bloco 6: Rastreamento & Tráfego Pago (Meta Pixel / Google Analytics) */}
+        <div className="bg-surface-dark border border-white/5 rounded-2xl p-5 md:p-7 space-y-4">
+          <div>
+            <h3 className="text-sm md:text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <Activity size={18} className="text-purple-electric" />
+              Meta Pixel & Google Analytics (GA4)
+            </h3>
+            <p className="text-xs text-zinc-400 mt-1">
+              Opcional: cole os IDs das suas contas de anúncios para medir visualização de produto, adição ao carrinho e compras concluídas.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Meta Pixel ID (Facebook/Instagram)</label>
+              <input
+                type="text"
+                value={config.meta_pixel_id}
+                onChange={(e) => setConfig(prev => ({ ...prev, meta_pixel_id: e.target.value }))}
+                placeholder="Ex: 123456789012345"
+                className="w-full bg-eerie-black border border-white/10 rounded-xl p-3.5 text-white font-medium focus:border-purple-electric focus:ring-1 focus:ring-purple-electric outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Google Analytics 4 ID</label>
+              <input
+                type="text"
+                value={config.google_analytics_id}
+                onChange={(e) => setConfig(prev => ({ ...prev, google_analytics_id: e.target.value.toUpperCase() }))}
+                placeholder="Ex: G-XXXXXXXXXX"
+                className="w-full bg-eerie-black border border-white/10 rounded-xl p-3.5 text-white font-medium focus:border-purple-electric focus:ring-1 focus:ring-purple-electric outline-none uppercase"
+              />
+            </div>
           </div>
         </div>
 

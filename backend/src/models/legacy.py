@@ -45,12 +45,30 @@ class Produto(Base):
 class Cupom(Base):
     __tablename__ = "cupons"
     __table_args__ = (
-        CheckConstraint("porcentagem_desconto >= 1 AND porcentagem_desconto <= 100", name="cupons_porcentagem_check"),
+        CheckConstraint("porcentagem_desconto >= 0 AND porcentagem_desconto <= 100", name="cupons_porcentagem_check"),
+        CheckConstraint(
+            "tipo_desconto IN ('PERCENTUAL', 'VALOR_FIXO', 'FRETE_GRATIS')",
+            name="cupons_tipo_desconto_check",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     codigo: Mapped[str] = mapped_column(String, unique=True, nullable=False)
-    porcentagem_desconto: Mapped[int] = mapped_column(Integer, nullable=False)
+    porcentagem_desconto: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    tipo_desconto: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="PERCENTUAL", server_default=text("'PERCENTUAL'")
+    )
+    valor_desconto: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, default=Decimal("0.00"), server_default=text("0")
+    )
+    valor_minimo_pedido: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, default=Decimal("0.00"), server_default=text("0")
+    )
+    limite_usos: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    usos_atuais: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    somente_primeira_compra: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     ativo: Mapped[bool | None] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=True)
     validade: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -92,6 +110,7 @@ class Promocao(Base):
     )
     card_titulo: Mapped[str | None] = mapped_column(String, nullable=True)
     card_subtitulo: Mapped[str | None] = mapped_column(String, nullable=True)
+    ordem: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 
 
@@ -108,6 +127,14 @@ class ConfiguracaoLoja(Base):
     horario_fechamento: Mapped[time | None] = mapped_column(Time, default=time(23, 0), server_default=text("'23:00:00'"))
     dias_funcionamento: Mapped[list | None] = mapped_column(JSONB, default=lambda: [0, 1, 2, 3, 4, 5, 6], server_default=text("'[0, 1, 2, 3, 4, 5, 6]'::jsonb"), nullable=True)
     pedido_minimo: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"), nullable=True)
+    frete_gratis_ativo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    frete_gratis_minimo: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"), nullable=False)
+    cashback_ativo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    cashback_percentual: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("5.00"), server_default=text("5"), nullable=False)
+    cashback_validade_dias: Mapped[int] = mapped_column(Integer, default=20, server_default=text("20"), nullable=False)
+    cashback_minimo_pedido: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"), nullable=False)
+    meta_pixel_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    google_analytics_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class Pedido(Base):
@@ -140,6 +167,9 @@ class Pedido(Base):
     origem: Mapped[str] = mapped_column(String(32), default="SITE", server_default=text("'SITE'"))
     loja_codigo: Mapped[str] = mapped_column(String(32), default="vaiper", server_default=text("'vaiper'"))
     desconto: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"))
+    cashback_usado: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"), nullable=False)
+    cashback_gerado: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"), nullable=False)
+    regra_promo_aplicada: Mapped[str | None] = mapped_column(String(120), nullable=True)
     troco_para: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 

@@ -3,10 +3,28 @@ import ProductCard from './ProductCard';
 import api from '../services/api';
 import useSearchStore from '../store/useSearchStore';
 
+const findMatchingRule = (product, rules) => {
+  if (!Array.isArray(rules) || rules.length === 0) return null;
+  for (const r of rules) {
+    const prodList = Array.isArray(r.produtos_ids) ? r.produtos_ids.map(String) : [];
+    if (prodList.length > 0) {
+      if (prodList.includes(String(product.id))) return r;
+      continue;
+    }
+    if (r.categoria_id) {
+      if (String(product.categoria_id || '') === String(r.categoria_id)) return r;
+      continue;
+    }
+    return r;
+  }
+  return null;
+};
+
 const ProductGrid = () => {
   const [activeCategory, setActiveCategory] = useState('');
   const [productsData, setProductsData] = useState([]);
   const [categoriesData, setCategoriesData] = useState([]);
+  const [activeRules, setActiveRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const categoryRefs = useRef({});
   const searchTerm = useSearchStore(state => state.searchTerm);
@@ -15,9 +33,10 @@ const ProductGrid = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [prodRes, catRes] = await Promise.all([
+        const [prodRes, catRes, rulesRes] = await Promise.all([
           api.get('/products'),
-          api.get('/categories').catch(() => ({ data: [] }))
+          api.get('/categories').catch(() => ({ data: [] })),
+          api.get('/promos/rules-active').catch(() => ({ data: [] }))
         ]);
         
         const mappedProducts = prodRes.data.map(p => ({
@@ -31,6 +50,7 @@ const ProductGrid = () => {
         
         setProductsData(mappedProducts);
         setCategoriesData(catRes.data || []);
+        setActiveRules(Array.isArray(rulesRes.data) ? rulesRes.data : []);
       } catch (error) {
         console.error("Erro ao buscar dados:", error);
       } finally {
@@ -236,7 +256,11 @@ const ProductGrid = () => {
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                   {groupedProducts[category].map(product => (
-                    <ProductCard key={product.id} product={product} />
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      promoRule={findMatchingRule(product, activeRules)}
+                    />
                   ))}
                 </div>
               </div>

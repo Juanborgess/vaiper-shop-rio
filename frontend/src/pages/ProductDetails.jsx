@@ -5,6 +5,7 @@ import { ArrowLeft, MessageCircle, ShoppingBag, ShieldCheck, Zap } from 'lucide-
 import api from '../services/api';
 import useCartStore from '../store/cartStore';
 import toast from 'react-hot-toast';
+import { trackEvent } from '../utils/tracking';
 
 const STORE_WHATSAPP = import.meta.env.VITE_STORE_WHATSAPP || '5521967085812';
 const STORE_URL = (import.meta.env.VITE_STORE_URL || 'https://www.vaipershoprio.com.br').replace(/\/$/, '');
@@ -54,6 +55,12 @@ const ProductDetails = () => {
             variacoes: Array.isArray(foundProductData.variacoes) ? foundProductData.variacoes : []
           };
           setProduct(mappedProduct);
+          trackEvent('ViewContent', {
+            content_ids: [mappedProduct.id],
+            content_name: mappedProduct.nome,
+            value: mappedProduct.valor,
+            currency: 'BRL',
+          });
           
           // Pre-select if there are groups with min=1 and max=1 and only 1 option
           const initialSelections = {};
@@ -228,6 +235,12 @@ const ProductDetails = () => {
         addedFlavorsCount += nQty;
       });
 
+      trackEvent('AddToCart', {
+        content_ids: [product.id],
+        content_name: product.nome,
+        value: product.valor * addedFlavorsCount,
+        currency: 'BRL',
+      });
       toast.success(
         addedFlavorsCount > 1
           ? `${addedFlavorsCount} unidades adicionadas ao carrinho!`
@@ -243,6 +256,12 @@ const ProductDetails = () => {
 
     const cartVariations = buildStandardVariations();
     addItem(finalProduct, cartVariations, quantity, observation);
+    trackEvent('AddToCart', {
+      content_ids: [product.id],
+      content_name: product.nome,
+      value: finalProduct.valor_final * quantity,
+      currency: 'BRL',
+    });
     toast.success('Produto adicionado ao carrinho!');
   };
 

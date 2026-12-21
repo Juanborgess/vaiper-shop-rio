@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload
 from src.config.database import get_db
 from src.models import AdminUser, ItemPedido, Motoboy, Pedido
 from src.modules.auth.security import get_current_admin
+from src.modules.marketing.service import process_cashback_on_status_change
 from src.modules.orders.events import order_broker
 from src.modules.orders.service import create_validated_order
 from src.modules.whatsapp.notifications import notify_order_status_whatsapp
@@ -55,6 +56,9 @@ def _serialize_pedido(pedido: Pedido, include_items: bool = False) -> PedidoOut:
         subtotal=float(pedido.subtotal) if pedido.subtotal is not None else None,
         taxa_entrega=float(pedido.taxa_entrega) if pedido.taxa_entrega is not None else None,
         desconto=float(pedido.desconto or 0),
+        cashback_usado=float(getattr(pedido, "cashback_usado", 0) or 0),
+        cashback_gerado=float(getattr(pedido, "cashback_gerado", 0) or 0),
+        regra_promo_aplicada=getattr(pedido, "regra_promo_aplicada", None),
         total=float(pedido.total) if pedido.total is not None else None,
         troco_para=float(pedido.troco_para) if pedido.troco_para is not None else None,
         cupom_aplicado=pedido.cupom_aplicado,
@@ -92,6 +96,9 @@ async def create_public_order(
         codigo_pedido=pedido.codigo_pedido,
         subtotal=float(pedido.subtotal or 0),
         desconto=float(pedido.desconto or 0),
+        cashback_usado=float(getattr(pedido, "cashback_usado", 0) or 0),
+        cashback_gerado=float(getattr(pedido, "cashback_gerado", 0) or 0),
+        regra_promo_aplicada=getattr(pedido, "regra_promo_aplicada", None),
         taxa_entrega=float(pedido.taxa_entrega or 0),
         total=float(pedido.total or 0),
         is_agendado=bool(pedido.is_agendado),
@@ -236,6 +243,7 @@ async def update_admin_order_status(
 
     prev_status = pedido.status
     pedido.status = payload.status
+    await process_cashback_on_status_change(db, pedido, prev_status, payload.status)
     await db.commit()
     await db.refresh(pedido)
     await order_broker.publish(

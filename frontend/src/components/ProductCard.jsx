@@ -1,7 +1,15 @@
 import { useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-const ProductCard = ({ product }) => {
+const formatRuleLabel = (rule) => {
+  if (!rule) return '';
+  if (rule.badge_texto) return rule.badge_texto;
+  if (rule.tipo === 'LEVE_X_PAGUE_Y') return `LEVE ${rule.qtd_minima} PAGUE ${rule.pague_qtd}`;
+  if (Number(rule.desconto_percentual) > 0) return `${rule.desconto_percentual}% OFF (${rule.qtd_minima}+)`;
+  return rule.titulo;
+};
+
+const ProductCard = ({ product, promoRule = null }) => {
   const cardRef = useRef(null);
   const navigate = useNavigate();
 
@@ -39,6 +47,11 @@ const ProductCard = ({ product }) => {
         {product.badge && (
           <div className="absolute top-3 left-3 z-20 bg-purple-electric text-white text-[10px] md:text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-[0_0_15px_rgba(176,38,255,0.5)]">
             {product.badge}
+          </div>
+        )}
+        {promoRule && (
+          <div className="absolute top-3 right-3 z-20 bg-cyan-neon text-eerie-black text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-[0_0_14px_rgba(0,229,255,0.45)] max-w-[65%] truncate">
+            {formatRuleLabel(promoRule)}
           </div>
         )}
         

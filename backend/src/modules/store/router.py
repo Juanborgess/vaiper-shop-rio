@@ -20,6 +20,14 @@ def _build_config_out(cfg: ConfiguracaoLoja) -> ConfiguracaoLojaOut:
         horario_fechamento=cfg.horario_fechamento,
         dias_funcionamento=cfg.dias_funcionamento,
         pedido_minimo=float(cfg.pedido_minimo or 0),
+        frete_gratis_ativo=bool(cfg.frete_gratis_ativo),
+        frete_gratis_minimo=float(cfg.frete_gratis_minimo or 0),
+        cashback_ativo=bool(cfg.cashback_ativo),
+        cashback_percentual=float(cfg.cashback_percentual or 5),
+        cashback_validade_dias=int(cfg.cashback_validade_dias or 20),
+        cashback_minimo_pedido=float(cfg.cashback_minimo_pedido or 0),
+        meta_pixel_id=cfg.meta_pixel_id,
+        google_analytics_id=cfg.google_analytics_id,
         is_store_open=is_store_currently_open(cfg),
     )
 

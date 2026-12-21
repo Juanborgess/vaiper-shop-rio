@@ -197,43 +197,82 @@ export const GUIDE_MODULES = [
   },
   {
     id: 'promos',
-    title: 'Promoções & Banners',
-    route: '/admin/promos',
+    title: 'Marketing & Promoções — Banners & Combos',
+    route: '/admin/promos?tab=banners',
     navRoute: '/admin/promos',
     category: 'catalogo',
-    badge: 'Faixa Destaque da Home',
+    badge: 'Carrossel & Kits Combo',
     iconName: 'Megaphone',
     summary:
-      'Gerencie a faixa especial da página inicial ("Seleção Especial"): título em destaque, produto principal, imagem e lista vinculada.',
+      'Cadastre múltiplos banners rotativos no topo do site (Hero), edite a Seleção Especial e crie Combos Rápidos com vários produtos e desconto automático.',
     bullets: [
-      'Clique em Editar no banner ativo (ou "+ Novo Banner" quando vazio) para personalizar Título Principal + Palavra Destaque e Descrição.',
-      'Escolha se o card principal usa um Produto do Catálogo ou uma Imagem/Título personalizado.',
-      'Selecione quais produtos entram no carrossel da faixa destaque e clique em Ativar/Desativar ou Salvar Banner.',
+      'Aba "Banners & Destaques": clique em "+ Novo Banner", escolha Carrossel Principal do Topo ou Seleção Especial e cole a arte com CTRL+V.',
+      'Aba "Combos Rápidos": selecione 2 ou mais produtos, defina o preço do kit com economia em % e publique direto no catálogo com opção de sabores.',
     ],
-    tourTitle: 'Promoções — Faixa Destaque da Vitrine',
+    tourTitle: 'Marketing — Banners do Topo e Combos Rápidos',
     tourText:
-      'Aqui você edita a seção especial da página inicial: altera título, palavra colorida, descrição, escolhe entre usar foto de produto ou banner próprio e seleciona os itens destacados.',
-    tourTip: 'Se algum produto vinculado for desativado no Catálogo, troque por um ativo aqui em Editar.',
+      'Em "Marketing & Promoções" você cria quantos banners quiser para o carrossel do topo (colando imagem com CTRL+V) e monta Combos Rápidos juntando 2+ itens com preço especial.',
+    tourTip: 'Use a aba Combos Rápidos para subir o ticket médio sem alterar seus produtos individuais.',
+  },
+  {
+    id: 'marketing_rules_cashback',
+    title: 'Marketing — Regras, Frete Grátis & Cashback',
+    route: '/admin/promos?tab=regras',
+    navRoute: '/admin/promos?tab=regras',
+    category: 'catalogo',
+    badge: 'Promo Automática & Fidelidade',
+    iconName: 'Sparkles',
+    summary:
+      'Ative barra de Frete Grátis acima de R$ X, crie regras progressivas/relâmpago e configure o Cashback que volta para o cliente.',
+    bullets: [
+      'Aba "Regras & Relâmpago": ative o Frete Grátis progressivo no carrinho e crie campanhas de Desconto Progressivo, Leve X Pague Y ou Oferta Relâmpago por hora/dia.',
+      'Trava de margem automática: regras automáticas não somam desconto com cupom percentual (o servidor sempre aplica o maior benefício único).',
+      'Aba "Cashback": ligue a % de volta com validade em dias — o saldo cai na carteira do cliente quando o pedido muda para ENTREGUE e estorna se for cancelado.',
+    ],
+    tourTitle: 'Marketing — Regras Automáticas, Frete Grátis e Cashback',
+    tourText:
+      'Aqui você liga a barra de Frete Grátis acima de R$ X, configura campanhas automáticas (Leve 3 Pague 2, Progressivo ou Relâmpago) e ativa o Cashback na aba ao lado com trava de margem.',
+    tourTip: 'O crédito de Cashback só é liberado quando o pedido for entregue, evitando fraude.',
+  },
+  {
+    id: 'marketing_crm',
+    title: 'Marketing — CRM & Recuperação Manual',
+    route: '/admin/promos?tab=crm',
+    navRoute: '/admin/promos?tab=crm',
+    category: 'atendimento',
+    badge: 'Anti-Bloqueio WhatsApp',
+    iconName: 'Users',
+    summary:
+      'Recupere carrinhos abandonados, clientes sumidos (30d/60d) e VIPs enviando mensagens prontas com 1 clique no seu WhatsApp — sem risco de banir o chip.',
+    bullets: [
+      'Filtre automaticamente por Carrinhos Abandonados, Sumidos 30+ dias, Sumidos 60+ dias, Clientes VIP ou 1ª Compra.',
+      'Escolha ou crie modelos prontos de mensagem com variáveis ({nome}, {itens}, {subtotal}, {cupom}).',
+      'Clique em "Chamar no WhatsApp" para abrir a conversa já preenchida no seu aparelho, sem disparos automáticos em massa.',
+    ],
+    tourTitle: 'Marketing — CRM e Carrinhos Abandonados',
+    tourText:
+      'Na aba "CRM & Recuperação", veja quem abandonou o carrinho ou sumiu há 30/60 dias e clique em "Chamar no WhatsApp" para enviar o texto pronto manualmente, 100% seguro contra bloqueios.',
+    tourTip: 'Depois de chamar um carrinho abandonado, o sistema já marca o contato como CHAMADO para ninguém abordar duas vezes.',
   },
   {
     id: 'coupons',
-    title: 'Cupons — Códigos de Desconto',
+    title: 'Cupons — Códigos Avançados de Desconto',
     route: '/admin/coupons',
     navRoute: '/admin/coupons',
     category: 'catalogo',
-    badge: 'Regras & Antifraude',
+    badge: '%, R$, Frete & 1ª Compra',
     iconName: 'Tag',
     summary:
-      'Crie cupons promocionais em porcentagem (%) ou valor fixo (R$) com validação obrigatória no servidor durante o checkout.',
+      'Crie cupons em Porcentagem (%), Valor Fixo (R$) ou Frete Grátis com pedido mínimo, limite total de usos e trava de 1ª compra validados no servidor.',
     bullets: [
-      'Clique em "+ Novo Cupom" ou "Editar" para definir Código (ex.: VAIPER10), Tipo (% ou R$) e Valor do desconto.',
-      'Configure Valor Mínimo do pedido, data de validade, limite de usos e ative/desative na hora.',
-      'Todos os cálculos são revalidados no backend — impossível burlar o desconto no navegador.',
+      'Escolha o tipo de benefício em "+ Criar Cupom": Porcentagem (%), Valor Fixo (R$) ou Frete Grátis.',
+      'Defina Pedido Mínimo (R$), Limite Total de Usos, Validade e ligue "Somente 1ª Compra" para atrair clientes novos sem abuso.',
+      'Acompanhe o contador de usos em tempo real e ative ou pause cupons com 1 clique.',
     ],
-    tourTitle: 'Cupons — Descontos com Trava no Servidor',
+    tourTitle: 'Cupons — %, Valor Fixo, Frete Grátis e Trava de 1ª Compra',
     tourText:
-      'Crie códigos promocionais com "+ Novo Cupom", ajuste porcentagem ou valor fixo, pedido mínimo e prazo de validade, ou pause cupons existentes com 1 clique.',
-    tourTip: 'Antes de divulgar no WhatsApp ou Instagram, confira se o cupom está marcado como Ativo.',
+      'Crie cupons de %, R$ fixo ou Frete Grátis com pedido mínimo, limite máximo de usos e opção "Somente 1ª Compra" validados no backend.',
+    tourTip: 'Para recuperação no CRM, um cupom de Valor Fixo ou Frete Grátis com pedido mínimo costuma converter muito bem.',
   },
   {
     id: 'conversas',
@@ -376,22 +415,22 @@ export const GUIDE_MODULES = [
   },
   {
     id: 'schedule',
-    title: 'Configurações — Regras da Loja, PIX & Faixa do Topo',
+    title: 'Configurações — Regras da Loja, PIX & Pixels',
     route: '/admin/schedule',
     navRoute: '/admin/schedule',
     category: 'gestao',
-    badge: 'Expediente & Checkout',
+    badge: 'Expediente, Checkout & Ads',
     iconName: 'Settings',
     summary:
-      'Controle o valor do pedido mínimo, horários e dias de abertura da loja, chave PIX do checkout e a faixa promocional no topo do site.',
+      'Controle pedido mínimo, horários e dias da loja, chave PIX, faixa promocional no topo e IDs do Meta Pixel / Google Analytics 4.',
     bullets: [
-      'Defina o Pedido Mínimo (R$), Horário de Funcionamento e dias do Expediente Semanal (e abertura manual quando quiser).',
-      'Preencha a Chave Pix da Loja exibida no checkout e a mensagem da faixa de aviso no topo do site.',
+      'Defina Pedido Mínimo (R$), Horário de Funcionamento e Expediente Semanal (e abertura manual quando quiser).',
+      'Preencha a Chave Pix da Loja, o Aviso Promocional no Topo e os IDs de Meta Pixel e Google Analytics 4 (GA4) para tráfego pago.',
       'Sempre clique em "Salvar Configurações" no final da página para aplicar imediatamente na loja pública.',
     ],
-    tourTitle: 'Configurações — Expediente, Pedido Mínimo e PIX',
+    tourTitle: 'Configurações — Expediente, PIX e Meta Pixel / GA4',
     tourText:
-      'Nesta página você define quando a loja está aberta (horários e dias da semana), o valor de pedido mínimo (R$), a Chave Pix da Loja exibida no checkout e a faixa de aviso do topo do site.',
+      'Nesta página você define horários da loja, pedido mínimo (R$), Chave Pix, faixa de aviso no topo e os IDs do Meta Pixel / Google Analytics para medir conversões dos anúncios.',
     tourTip: 'Lembre de clicar em "Salvar Configurações" após qualquer ajuste.',
   },
   {
@@ -433,5 +472,9 @@ export const GUIDE_FAQ = [
   {
     q: 'Como dou acesso separado para um funcionário sem passar minha senha?',
     a: 'Vá em Acessos no menu lateral, clique em "Novo Acesso" e crie o e-mail e senha dele. Se precisar trocar a senha ou desativar depois, faça por lá mesmo em segundos.',
+  },
+  {
+    q: 'O Cashback acumula com cupons e promoções automáticas sem dar prejuízo?',
+    a: 'Sim, com proteção: regras automáticas e cupons de %/R$ não acumulam entre si (vale sempre o maior desconto único), enquanto o saldo de Cashback só nasce de pedidos realmente entregues.',
   },
 ];

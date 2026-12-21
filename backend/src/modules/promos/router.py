@@ -18,7 +18,7 @@ async def list_public_promos(
     stmt = select(Promocao).where(Promocao.ativo.is_(True))
     if secao:
         stmt = stmt.where(Promocao.secao == secao)
-    rows = (await db.execute(stmt.order_by(Promocao.created_at.desc()))).scalars().all()
+    rows = (await db.execute(stmt.order_by(Promocao.ordem.asc(), Promocao.created_at.desc()))).scalars().all()
     return [PromocaoOut.model_validate(row) for row in rows]
 
 
@@ -69,7 +69,7 @@ async def list_admin_promos(
     db: AsyncSession = Depends(get_db),
     _admin: AdminUser = Depends(get_current_admin),
 ) -> list[PromocaoOut]:
-    rows = (await db.execute(select(Promocao).order_by(Promocao.secao.asc()))).scalars().all()
+    rows = (await db.execute(select(Promocao).order_by(Promocao.secao.asc(), Promocao.ordem.asc(), Promocao.created_at.desc()))).scalars().all()
     return [PromocaoOut.model_validate(row) for row in rows]
 
 

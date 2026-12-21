@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Search, Zap, ShieldCheck, CreditCard } from 'lucide-react';
 import api from '../services/api';
 import useSearchStore from '../store/useSearchStore';
 
 const HeroSection = () => {
+  const navigate = useNavigate();
   const [activeIndex, setActiveIndex] = useState(0);
   const [heroPromos, setHeroPromos] = useState([]);
   const [localSearch, setLocalSearch] = useState('');
@@ -56,7 +58,20 @@ const HeroSection = () => {
   };
 
   const handleScrollToCatalog = () => {
-    const element = document.getElementById('catalogo');
+    const activePromo = heroPromos[activeIndex];
+    const dest = String(activePromo?.link_destino || '#catalogo').trim();
+
+    if (dest.startsWith('http://') || dest.startsWith('https://')) {
+      window.open(dest, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (dest.startsWith('/')) {
+      navigate(dest);
+      return;
+    }
+
+    const targetId = dest.startsWith('#') ? dest.slice(1) : 'catalogo';
+    const element = document.getElementById(targetId || 'catalogo') || document.getElementById('catalogo');
     if (element) {
       const y = element.getBoundingClientRect().top + window.scrollY - 100;
       window.scrollTo({ top: y, behavior: 'smooth' });
@@ -165,10 +180,13 @@ const HeroSection = () => {
           {/* Pagination Indicator / Traço Sutil */}
           <div className="flex gap-2 mt-8 md:mt-12 justify-center w-full">
             {desktopImages.map((_, idx) => (
-              <div 
-                key={idx} 
-                className={`h-[3px] md:h-1 rounded-full transition-all duration-700 ease-in-out ${activeIndex === idx ? 'w-8 md:w-12 bg-cyan-neon shadow-[0_0_10px_rgba(0,229,255,0.5)]' : 'w-3 md:w-4 bg-white/20'}`}
-              ></div>
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Banner ${idx + 1}`}
+                onClick={() => setActiveIndex(idx)}
+                className={`h-[3px] md:h-1 rounded-full transition-all duration-700 ease-in-out cursor-pointer ${activeIndex === idx ? 'w-8 md:w-12 bg-cyan-neon shadow-[0_0_10px_rgba(0,229,255,0.5)]' : 'w-3 md:w-4 bg-white/20 hover:bg-white/40'}`}
+              />
             ))}
           </div>
         </div>
