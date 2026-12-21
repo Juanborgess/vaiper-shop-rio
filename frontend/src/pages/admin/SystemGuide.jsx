@@ -29,6 +29,7 @@ import {
   Download,
   Bell,
   Smartphone,
+  Star,
 } from 'lucide-react';
 import {
   DAILY_WORKFLOW_STEPS,
@@ -59,6 +60,7 @@ const ICON_MAP = {
   ShieldCheck,
   Settings,
   Compass,
+  Star,
 };
 
 const startAdminTourEvent = (stepIndex = 0) => {

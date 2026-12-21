@@ -11,6 +11,10 @@ from sqlalchemy.orm import selectinload
 from src.config.database import get_db
 from src.models import AdminUser, ItemPedido, Motoboy, Pedido
 from src.modules.auth.security import get_current_admin
+from src.modules.marketing.reviews import (
+    resolve_google_review_for_bairro,
+    schedule_conditional_review_push,
+)
 from src.modules.marketing.service import process_cashback_on_status_change
 from src.modules.orders.events import order_broker
 from src.modules.orders.service import create_validated_order
@@ -30,7 +34,13 @@ SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 router = APIRouter(tags=["Orders & Analytics"])
 
 
-def _serialize_pedido(pedido: Pedido, include_items: bool = False) -> PedidoOut:
+def _serialize_pedido(
+    pedido: Pedido,
+    include_items: bool = False,
+    *,
+    google_unit_label: str | None = None,
+    google_review_url: str | None = None,
+) -> PedidoOut:
     items_out: list[ItemPedidoOut] = []
     if include_items and pedido.itens:
         for item in pedido.itens:
@@ -69,6 +79,11 @@ def _serialize_pedido(pedido: Pedido, include_items: bool = False) -> PedidoOut:
         loja_codigo=pedido.loja_codigo,
         motoboy_id=pedido.motoboy_id,
         motoboys=MotoboyMiniOut.model_validate(pedido.motoboy) if pedido.motoboy else None,
+        entregue_em=getattr(pedido, "entregue_em", None),
+        avaliacao_status=getattr(pedido, "avaliacao_status", "PENDENTE") or "PENDENTE",
+        avaliacao_solicitada_em=getattr(pedido, "avaliacao_solicitada_em", None),
+        google_unit_label=google_unit_label,
+        google_review_url=google_review_url,
         created_at=pedido.created_at,
         itens=items_out,
     )
@@ -132,7 +147,12 @@ async def track_order(codigo: str, db: AsyncSession = Depends(get_db)) -> Pedido
     ).scalar_one_or_none()
     if pedido is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido nao encontrado.")
-    return _serialize_pedido(pedido)
+    _, unit_label, review_url = await resolve_google_review_for_bairro(db, pedido.bairro)
+    return _serialize_pedido(
+        pedido,
+        google_unit_label=unit_label,
+        google_review_url=review_url,
+    )
 
 
 @router.get("/api/admin/orders/stream")
@@ -253,6 +273,8 @@ async def update_admin_order_status(
 
     prev_status = pedido.status
     pedido.status = payload.status
+    if payload.status == "ENTREGUE" and prev_status != "ENTREGUE":
+        pedido.entregue_em = datetime.now(SAO_PAULO_TZ)
     await process_cashback_on_status_change(db, pedido, prev_status, payload.status)
     await db.commit()
     await db.refresh(pedido)
@@ -262,6 +284,8 @@ async def update_admin_order_status(
     )
     if prev_status != pedido.status and pedido.status in ("PREPARANDO", "SAIU_ENTREGA"):
         await notify_order_status_whatsapp(db, pedido)
+    if prev_status != "ENTREGUE" and pedido.status == "ENTREGUE":
+        schedule_conditional_review_push(pedido.id)
     return _serialize_pedido(pedido)
 
 

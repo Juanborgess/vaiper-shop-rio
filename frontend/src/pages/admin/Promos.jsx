@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Megaphone, Image as ImageIcon, Layers, Zap, Wallet, Users } from 'lucide-react';
+import { Megaphone, Image as ImageIcon, Layers, Zap, Wallet, Users, Star } from 'lucide-react';
 import api from '../../services/api';
 import BannersTab from '../../components/admin/marketing/BannersTab';
 import CombosTab from '../../components/admin/marketing/CombosTab';
 import RulesTab from '../../components/admin/marketing/RulesTab';
 import CashbackTab from '../../components/admin/marketing/CashbackTab';
 import CrmTab from '../../components/admin/marketing/CrmTab';
+import GoogleReviewsTab from '../../components/admin/marketing/GoogleReviewsTab';
 
 const TABS = [
   { id: 'banners', label: 'Banners & Destaques', icon: ImageIcon },
@@ -14,6 +15,7 @@ const TABS = [
   { id: 'regras', label: 'Regras & Relâmpago', icon: Zap },
   { id: 'cashback', label: 'Cashback', icon: Wallet },
   { id: 'crm', label: 'CRM & Recuperação', icon: Users },
+  { id: 'reviews', label: 'Avaliações Google', icon: Star },
 ];
 
 const Promos = () => {
@@ -110,6 +112,7 @@ const Promos = () => {
       )}
       {activeTab === 'cashback' && <CashbackTab />}
       {activeTab === 'crm' && <CrmTab />}
+      {activeTab === 'reviews' && <GoogleReviewsTab />}
     </div>
   );
 };

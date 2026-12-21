@@ -118,6 +118,7 @@ class ProdutoOut(BaseModel):
 class TaxaFreteIn(BaseModel):
     bairro: str = Field(min_length=1, max_length=150)
     valor: Decimal = Field(ge=0)
+    unidade_google: str = Field(default="zona_sul", pattern="^(zona_sul|barra)$")
 
 
 class TaxaFreteOut(BaseModel):
@@ -126,6 +127,7 @@ class TaxaFreteOut(BaseModel):
     id: uuid.UUID
     bairro: str
     valor: float
+    unidade_google: str = "zona_sul"
     created_at: datetime | None = None
 
 
@@ -238,6 +240,10 @@ class ConfiguracaoLojaIn(BaseModel):
     cashback_minimo_pedido: Decimal | None = Field(default=None, ge=0)
     meta_pixel_id: str | None = None
     google_analytics_id: str | None = None
+    google_review_url_zonasul: str | None = None
+    google_review_url_barra: str | None = None
+    auto_review_whatsapp_ativo: bool | None = False
+    auto_review_delay_minutes: int | None = Field(default=45, ge=5, le=240)
 
 
 class ConfiguracaoLojaOut(BaseModel):
@@ -259,6 +265,10 @@ class ConfiguracaoLojaOut(BaseModel):
     cashback_minimo_pedido: float = 0.0
     meta_pixel_id: str | None = None
     google_analytics_id: str | None = None
+    google_review_url_zonasul: str | None = None
+    google_review_url_barra: str | None = None
+    auto_review_whatsapp_ativo: bool = False
+    auto_review_delay_minutes: int = 45
     is_store_open: bool = True
 
 
@@ -338,6 +348,11 @@ class PedidoOut(BaseModel):
     loja_codigo: str = "vaiper"
     motoboy_id: uuid.UUID | None = None
     motoboys: MotoboyMiniOut | None = None
+    entregue_em: datetime | None = None
+    avaliacao_status: str = "PENDENTE"
+    avaliacao_solicitada_em: datetime | None = None
+    google_unit_label: str | None = None
+    google_review_url: str | None = None
     created_at: datetime | None = None
     itens: list[ItemPedidoOut] = Field(default_factory=list)
 

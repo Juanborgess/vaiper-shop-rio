@@ -21,6 +21,9 @@ from src.models import (
     TemplateCrmMarketing,
 )
 from src.modules.auth.security import get_current_admin
+from src.modules.marketing.reviews import (
+    list_delivered_review_queue,
+)
 from src.modules.marketing.service import (
     ensure_default_crm_templates,
     get_active_cashback_balance,
@@ -566,3 +569,43 @@ async def delete_crm_template(
     await db.delete(row)
     await db.commit()
     return {"success": True}
+
+
+class ReviewStatusPatchIn(BaseModel):
+    status: Literal["PENDENTE", "SOLICITADA", "DESCARTADA"]
+
+
+@router.get("/api/admin/marketing/reviews")
+async def get_google_reviews_queue(
+    days: int = Query(default=7, ge=1, le=60),
+    db: AsyncSession = Depends(get_db),
+    _admin: AdminUser = Depends(get_current_admin),
+) -> dict[str, Any]:
+    return await list_delivered_review_queue(db, days=days)
+
+
+@router.patch("/api/admin/marketing/reviews/{order_id}/status")
+async def update_order_review_status(
+    order_id: uuid.UUID,
+    payload: ReviewStatusPatchIn,
+    db: AsyncSession = Depends(get_db),
+    _admin: AdminUser = Depends(get_current_admin),
+) -> dict[str, Any]:
+    pedido = (await db.execute(select(Pedido).where(Pedido.id == order_id))).scalar_one_or_none()
+    if pedido is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido nao encontrado.")
+    pedido.avaliacao_status = payload.status
+    if payload.status == "SOLICITADA":
+        pedido.avaliacao_solicitada_em = datetime.now(SAO_PAULO_TZ)
+    elif payload.status == "PENDENTE":
+        pedido.avaliacao_solicitada_em = None
+    await db.commit()
+    return {
+        "id": str(pedido.id),
+        "avaliacao_status": pedido.avaliacao_status,
+        "avaliacao_solicitada_em": (
+            pedido.avaliacao_solicitada_em.astimezone(SAO_PAULO_TZ).isoformat()
+            if pedido.avaliacao_solicitada_em
+            else None
+        ),
+    }

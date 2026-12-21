@@ -202,17 +202,35 @@ const LocalSEOSection = () => {
 
             <div className="bg-white/[0.02] border border-white/5 p-6 rounded-xl">
               <h2 className="text-cyan-neon font-display font-black text-lg md:text-xl uppercase tracking-tight mb-4">
-                Loja Física no Leblon e Retirada Expressa
+                Unidades Zona Sul (Leblon) & Barra da Tijuca
               </h2>
               <h3 className="text-zinc-300 font-bold text-sm md:text-base uppercase tracking-wider mb-2">
-                Entrega rápida em Leblon, Ipanema e Copacabana
+                Entrega rápida em Leblon, Ipanema, Copacabana e Botafogo
               </h3>
               <h3 className="text-zinc-300 font-bold text-sm md:text-base uppercase tracking-wider mb-4">
-                Atendimento para Barra da Tijuca e Recreio dos Bandeirantes
+                Base na Barra da Tijuca (Av. Armando Lombardi) & Recreio
               </h3>
-              <p className="text-xs md:text-sm text-zinc-400 leading-relaxed">
-                Nossa operação logística garante agilidade na Zona Sul e Zona Oeste. Peça de forma segura e receba seus produtos no conforto de sua casa com a garantia da Vaiper Shop Rio.
+              <p className="text-xs md:text-sm text-zinc-400 leading-relaxed mb-4">
+                Operação com duas bases logísticas no Rio de Janeiro garantindo entrega expressa na Zona Sul e Zona Oeste com garantia de procedência da Vaiper Shop Rio.
               </p>
+              <div className="flex flex-wrap gap-3 text-xs font-bold">
+                <a
+                  href="https://share.google/gjmeRG8f1OIGYOBAX"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-neon hover:underline"
+                >
+                  Google Zona Sul (Leblon) ↗
+                </a>
+                <a
+                  href="https://share.google/AtQgGxRt2ijIW0Wns"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-purple-electric hover:underline"
+                >
+                  Google Barra da Tijuca ↗
+                </a>
+              </div>
             </div>
           </div>
         </div>

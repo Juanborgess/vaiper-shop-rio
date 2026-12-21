@@ -255,6 +255,27 @@ export const GUIDE_MODULES = [
     tourTip: 'Depois de chamar um carrinho abandonado, o sistema já marca o contato como CHAMADO para ninguém abordar duas vezes.',
   },
   {
+    id: 'google_reviews',
+    title: 'Avaliações Google — Barra & Zona Sul + QR Codes',
+    route: '/admin/promos?tab=reviews',
+    navRoute: '/admin/promos?tab=reviews',
+    category: 'atendimento',
+    badge: 'SEO Local & Anti-Ban',
+    iconName: 'Star',
+    summary:
+      'Peça avaliações 5 estrelas com roteamento automático por bairro (Leblon vs Barra da Tijuca), baixe QR Codes imprimíveis e use a trava quádrupla anti-ban.',
+    bullets: [
+      'Roteamento por bairro: na página Entregas cada bairro aponta para Zona Sul ou Barra da Tijuca automaticamente — tanto no /rastreio público quanto na fila do admin.',
+      'Fila Pós-Entrega com 1 clique: veja pedidos concluídos nos últimos 7 dias e clique em "Pedir Avaliação no Zap" com mensagem pronta e link da unidade correta.',
+      'QR Codes para embalagens: baixe os cartões PNG das duas unidades direto na aba para colar em sacolas, panfletos e balcão.',
+      'Trava Quádrupla Anti-Ban: disparo automático vem desligado por padrão; mesmo ligado, nunca manda mensagem fria (exige conversa recente no WhatsApp), respeita 60 dias por número e horário 11h–23h.',
+    ],
+    tourTitle: 'Marketing — Avaliações Google (Zona Sul & Barra)',
+    tourText:
+      'Na 6ª aba de Marketing & Promoções ("Avaliações Google"), você baixa QR Codes prontos para sacolas e pede avaliação no Google com 1 clique apontando para a unidade certa do bairro do cliente — sem risco ao chip.',
+    tourTip: 'Quem acompanha o pedido entregue em /rastreio também já vê o botão direto de 5 estrelas para a unidade do bairro.',
+  },
+  {
     id: 'coupons',
     title: 'Cupons — Códigos Avançados de Desconto',
     route: '/admin/coupons',
@@ -385,13 +406,13 @@ export const GUIDE_MODULES = [
     summary:
       'Cadastre bairros atendidos e taxas exatas usadas tanto no carrinho do site quanto pelo robô de WhatsApp.',
     bullets: [
-      'Clique em "Nova Taxa de Entrega" ou "Editar" para cadastrar nome do bairro e valor do frete (R$).',
+      'Clique em "Nova Taxa de Entrega" ou "Editar" para cadastrar nome do bairro, valor do frete (R$) e Unidade Google (Zona Sul ou Barra da Tijuca).',
       'Desative ou exclua regiões temporariamente sem precisar alterar código do site.',
     ],
-    tourTitle: 'Entregas — Bairros e Taxas de Frete',
+    tourTitle: 'Entregas — Bairros, Taxas e Unidade Google',
     tourText:
-      'Essa tabela é a fonte única de verdade dos fretes: o checkout do site soma exatamente o valor daqui e o robô consulta esses bairros quando o cliente pergunta quanto custa a entrega.',
-    tourTip: 'Alterou a taxa de um bairro aqui? Vale no mesmo segundo para o site e para a IA.',
+      'Essa tabela é a fonte única de verdade dos fretes e também define qual perfil do Google Business (Zona Sul ou Barra da Tijuca) cada bairro recebe no rastreio e nas avaliações.',
+    tourTip: 'Alterou a taxa ou unidade de um bairro aqui? Vale no mesmo segundo para o site, rastreio e IA.',
   },
   {
     id: 'acessos',

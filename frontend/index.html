@@ -47,58 +47,80 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     
-    <!-- Schema Markup TobaccoShop -->
+    <!-- Schema Markup TobaccoShop (Dual-Unit: Zona Sul + Barra da Tijuca) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "TobaccoShop",
-      "name": "Vaiper Shop Rio",
-      "alternateName": "Smoke Rio Tabacaria",
-      "image": "https://vaipershoprio.com.br/images/logo.png",
-      "url": "https://vaipershoprio.com.br/",
-      "telephone": "+55-21-96708-5812",
-      "priceRange": "$$",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "Av. Gen. San Martin, 1062",
-        "addressLocality": "Leblon, Rio de Janeiro",
-        "addressRegion": "RJ",
-        "postalCode": "22441-014",
-        "addressCountry": "BR"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": -22.9847,
-        "longitude": -43.2238
-      },
-      "openingHoursSpecification": [
+      "@graph": [
         {
-          "@type": "OpeningHoursSpecification",
-          "dayOfWeek": [
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-            "Sunday"
+          "@type": "TobaccoShop",
+          "@id": "https://vaipershoprio.com.br/#zonasul",
+          "name": "Vaiper Shop Rio — Zona Sul (Leblon)",
+          "alternateName": "Smoke Rio Tabacaria",
+          "image": "https://vaipershoprio.com.br/images/logo.png",
+          "url": "https://vaipershoprio.com.br/",
+          "telephone": "+55-21-96708-5812",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Av. Gen. San Martin, 1062",
+            "addressLocality": "Leblon, Rio de Janeiro",
+            "addressRegion": "RJ",
+            "postalCode": "22441-014",
+            "addressCountry": "BR"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": -22.9847,
+            "longitude": -43.2238
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+              "opens": "11:00",
+              "closes": "23:00"
+            }
           ],
-          "opens": "11:00",
-          "closes": "23:00"
+          "areaServed": ["Leblon", "Ipanema", "Gávea", "Jardim Botânico", "Copacabana", "São Conrado", "Botafogo", "Flamengo"],
+          "hasMap": "https://share.google/gjmeRG8f1OIGYOBAX",
+          "sameAs": ["https://share.google/gjmeRG8f1OIGYOBAX"],
+          "paymentAccepted": "Cash, Credit Card, Debit Card, Pix"
+        },
+        {
+          "@type": "TobaccoShop",
+          "@id": "https://vaipershoprio.com.br/#barra",
+          "name": "Vaiper Shop Rio — Barra da Tijuca",
+          "image": "https://vaipershoprio.com.br/images/logo.png",
+          "url": "https://vaipershoprio.com.br/",
+          "telephone": "+55-21-96708-5812",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Av. Armando Lombardi",
+            "addressLocality": "Barra da Tijuca, Rio de Janeiro",
+            "addressRegion": "RJ",
+            "addressCountry": "BR"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": -23.0063,
+            "longitude": -43.3189
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+              "opens": "11:00",
+              "closes": "23:00"
+            }
+          ],
+          "areaServed": ["Barra da Tijuca", "Recreio dos Bandeirantes", "Jacarepaguá", "Freguesia", "Pechincha", "Jardim Oceânico"],
+          "hasMap": "https://share.google/AtQgGxRt2ijIW0Wns",
+          "sameAs": ["https://share.google/AtQgGxRt2ijIW0Wns"],
+          "paymentAccepted": "Cash, Credit Card, Debit Card, Pix"
         }
-      ],
-      "areaServed": [
-        "Leblon",
-        "Ipanema",
-        "Gávea",
-        "Jardim Botânico",
-        "Copacabana",
-        "São Conrado",
-        "Barra da Tijuca",
-        "Recreio dos Bandeirantes"
-      ],
-      "hasMap": "https://share.google/PRgDXR5mfBUc6FWB0",
-      "paymentAccepted": "Cash, Credit Card, Debit Card, Pix"
+      ]
     }
     </script>
 

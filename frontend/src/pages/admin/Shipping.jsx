@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Save, X, Truck } from 'lucide-react';
+import { Plus, Edit2, Trash2, Save, X, Truck, MapPin } from 'lucide-react';
 import api from '../../services/api';
 
 const Shipping = () => {
@@ -14,6 +14,7 @@ const Shipping = () => {
   // Form states
   const [bairro, setBairro] = useState('');
   const [valor, setValor] = useState('');
+  const [unidadeGoogle, setUnidadeGoogle] = useState('zona_sul');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -50,7 +51,8 @@ const Shipping = () => {
     try {
       const payload = {
         bairro,
-        valor: parseFloat(valor.replace(',', '.'))
+        valor: parseFloat(valor.replace(',', '.')),
+        unidade_google: unidadeGoogle,
       };
 
       if (editItem) {
@@ -72,6 +74,7 @@ const Shipping = () => {
     setEditItem(item);
     setBairro(item ? item.bairro : '');
     setValor(item ? String(item.valor) : '');
+    setUnidadeGoogle(item?.unidade_google === 'barra' ? 'barra' : 'zona_sul');
     setIsModalOpen(true);
   };
 
@@ -123,6 +126,7 @@ const Shipping = () => {
               <thead>
                 <tr className="bg-white/5 border-b border-white/5 text-neutral-400 text-xs md:text-sm uppercase tracking-widest">
                   <th className="p-4 font-medium">Bairro / Região</th>
+                  <th className="p-4 font-medium">Unidade Google</th>
                   <th className="p-4 font-medium text-right">Valor da Entrega</th>
                   <th className="p-4 font-medium text-right">Ações</th>
                 </tr>
@@ -130,14 +134,26 @@ const Shipping = () => {
               <tbody className="divide-y divide-white/5">
                 {filteredBairros.length === 0 ? (
                   <tr>
-                    <td colSpan="3" className="p-8 text-center text-zinc-500">
+                    <td colSpan="4" className="p-8 text-center text-zinc-500">
                       Nenhuma região encontrada.
                     </td>
                   </tr>
                 ) : (
-                  filteredBairros.map((b) => (
+                  filteredBairros.map((b) => {
+                    const isBarra = b.unidade_google === 'barra';
+                    return (
                     <tr key={b.id} className="hover:bg-white/2 transition-colors">
                       <td className="p-4 font-bold text-white text-sm md:text-base">{b.bairro}</td>
+                      <td className="p-4">
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2.5 py-1 rounded-full border ${
+                          isBarra
+                            ? 'bg-purple-electric/15 text-purple-electric border-purple-electric/30'
+                            : 'bg-cyan-neon/15 text-cyan-neon border-cyan-neon/30'
+                        }`}>
+                          <MapPin size={11} />
+                          {isBarra ? 'Barra da Tijuca' : 'Zona Sul'}
+                        </span>
+                      </td>
                       <td className="p-4 text-right">
                         <span className="font-bold text-cyan-neon text-sm md:text-base">
                           R$ {Number(b.valor).toFixed(2).replace('.', ',')}
@@ -160,7 +176,8 @@ const Shipping = () => {
                         </button>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
                 </tbody>
               </table>
@@ -171,11 +188,23 @@ const Shipping = () => {
               {filteredBairros.length === 0 ? (
                 <div className="p-8 text-center text-zinc-500">Nenhuma região encontrada.</div>
               ) : (
-                filteredBairros.map((b) => (
+                filteredBairros.map((b) => {
+                  const isBarra = b.unidade_google === 'barra';
+                  return (
                   <div key={`mob-${b.id}`} className="p-4 flex flex-col gap-3">
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-white text-base">{b.bairro}</span>
-                      <span className="font-bold text-cyan-neon text-base">
+                    <div className="flex justify-between items-center gap-2">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-bold text-white text-base">{b.bairro}</span>
+                        <span className={`inline-flex items-center gap-1 w-fit text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                          isBarra
+                            ? 'bg-purple-electric/15 text-purple-electric border-purple-electric/30'
+                            : 'bg-cyan-neon/15 text-cyan-neon border-cyan-neon/30'
+                        }`}>
+                          <MapPin size={10} />
+                          {isBarra ? 'Barra da Tijuca' : 'Zona Sul'}
+                        </span>
+                      </div>
+                      <span className="font-bold text-cyan-neon text-base shrink-0">
                         R$ {Number(b.valor).toFixed(2).replace('.', ',')}
                       </span>
                     </div>
@@ -195,7 +224,8 @@ const Shipping = () => {
                       </button>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
@@ -239,6 +269,19 @@ const Shipping = () => {
                   className="bg-surface-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon" 
                   placeholder="15.00"
                 />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-bold text-neutral-400 uppercase tracking-widest">Unidade Google Business (Avaliações)</label>
+                <select
+                  value={unidadeGoogle}
+                  onChange={(e) => setUnidadeGoogle(e.target.value)}
+                  className="bg-surface-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-neon"
+                >
+                  <option value="zona_sul">Zona Sul (Leblon)</option>
+                  <option value="barra">Barra da Tijuca</option>
+                </select>
+                <span className="text-[11px] text-neutral-500">Define qual link Google o cliente recebe após o pedido ser entregue neste bairro.</span>
               </div>
 
               <button 

@@ -6,10 +6,29 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-8">
         <div className="footer-info flex-1 space-y-3 text-zinc-400 text-sm">
           <h3 className="text-white font-display font-bold text-xl uppercase tracking-wider mb-4">Vaiper Shop Rio</h3>
-          <p><strong className="text-zinc-300">Endereço Físico:</strong> Av. General San Martin, 1062 - Leblon, Rio de Janeiro - RJ, CEP: 22441-014</p>
+          <p><strong className="text-zinc-300">Unidade Zona Sul (Leblon):</strong> Av. General San Martin, 1062 - Leblon, Rio de Janeiro - RJ, CEP: 22441-014</p>
+          <p><strong className="text-zinc-300">Unidade Barra da Tijuca:</strong> Av. Armando Lombardi - Barra da Tijuca, Rio de Janeiro - RJ</p>
           <p><strong className="text-zinc-300">WhatsApp / Pedidos:</strong> (21) 96708-5812</p>
           <p><strong className="text-zinc-300">Horário de Funcionamento:</strong> Segunda a Domingo, das 11:00 às 23:00</p>
-          <p><strong className="text-zinc-300">Raio de Entrega Rápida:</strong> Leblon, Ipanema, Copacabana, Gávea, Jardim Botânico, Barra da Tijuca e Recreio dos Bandeirantes.</p>
+          <p><strong className="text-zinc-300">Raio de Entrega Rápida:</strong> Leblon, Ipanema, Copacabana, Gávea, Jardim Botânico, Barra da Tijuca, Recreio dos Bandeirantes e Jacarepaguá.</p>
+          <div className="pt-2 flex flex-wrap gap-3">
+            <a
+              href="https://share.google/gjmeRG8f1OIGYOBAX"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-bold uppercase tracking-wider text-cyan-neon hover:text-cyan-300 underline"
+            >
+              ⭐ Avaliar Unidade Zona Sul no Google
+            </a>
+            <a
+              href="https://share.google/AtQgGxRt2ijIW0Wns"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-bold uppercase tracking-wider text-purple-electric hover:text-purple-300 underline"
+            >
+              ⭐ Avaliar Unidade Barra da Tijuca no Google
+            </a>
+          </div>
         </div>
         <div className="flex-1 w-full rounded-xl overflow-hidden border border-white/10">
           <iframe 

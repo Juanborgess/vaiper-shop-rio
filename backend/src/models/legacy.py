@@ -90,6 +90,9 @@ class TaxaFrete(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     bairro: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     valor: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    unidade_google: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="zona_sul", server_default=text("'zona_sul'")
+    )
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 
 
@@ -137,6 +140,24 @@ class ConfiguracaoLoja(Base):
     google_analytics_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     vapid_public_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     vapid_private_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    google_review_url_zonasul: Mapped[str | None] = mapped_column(
+        Text,
+        default="https://share.google/gjmeRG8f1OIGYOBAX",
+        server_default=text("'https://share.google/gjmeRG8f1OIGYOBAX'"),
+        nullable=True,
+    )
+    google_review_url_barra: Mapped[str | None] = mapped_column(
+        Text,
+        default="https://share.google/AtQgGxRt2ijIW0Wns",
+        server_default=text("'https://share.google/AtQgGxRt2ijIW0Wns'"),
+        nullable=True,
+    )
+    auto_review_whatsapp_ativo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    auto_review_delay_minutes: Mapped[int] = mapped_column(
+        Integer, default=45, server_default=text("45"), nullable=False
+    )
 
 
 class Pedido(Base):
@@ -173,6 +194,11 @@ class Pedido(Base):
     cashback_gerado: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), server_default=text("0"), nullable=False)
     regra_promo_aplicada: Mapped[str | None] = mapped_column(String(120), nullable=True)
     troco_para: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    avaliacao_status: Mapped[str] = mapped_column(
+        String(24), default="PENDENTE", server_default=text("'PENDENTE'"), nullable=False
+    )
+    avaliacao_solicitada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    entregue_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 
     motoboy: Mapped["Motoboy | None"] = relationship(back_populates="pedidos")

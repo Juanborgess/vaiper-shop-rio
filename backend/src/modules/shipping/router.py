@@ -23,7 +23,7 @@ async def create_admin_frete(
     db: AsyncSession = Depends(get_db),
     _admin: AdminUser = Depends(get_current_admin),
 ) -> TaxaFreteOut:
-    row = TaxaFrete(bairro=payload.bairro.strip(), valor=payload.valor)
+    row = TaxaFrete(bairro=payload.bairro.strip(), valor=payload.valor, unidade_google=payload.unidade_google)
     db.add(row)
     try:
         await db.commit()
@@ -46,6 +46,7 @@ async def update_admin_frete(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Taxa de frete nao encontrada.")
     row.bairro = payload.bairro.strip()
     row.valor = payload.valor
+    row.unidade_google = payload.unidade_google
     await db.commit()
     await db.refresh(row)
     return TaxaFreteOut.model_validate(row)

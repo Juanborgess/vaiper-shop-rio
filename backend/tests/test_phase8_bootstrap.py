@@ -15,7 +15,7 @@ def test_alembic_single_head_includes_finance_and_whatsapp_ops():
     cfg.set_main_option("script_location", str(ROOT_DIR / "backend" / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["a9c4e1d7b20f"]
+    assert heads == ["c3e7a9d1f402"]
 
 
 def test_production_infra_files_enforce_sse_pwa_and_single_worker():

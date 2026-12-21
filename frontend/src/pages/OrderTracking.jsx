@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
-import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X, MessageCircle } from 'lucide-react';
+import { Search, Package, Clock, Truck, CheckCircle2, ChevronLeft, X, MessageCircle, Star, ExternalLink } from 'lucide-react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
@@ -254,6 +254,34 @@ const OrderTracking = () => {
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {orderData.status === 'ENTREGUE' && orderData.google_review_url && (
+              <div className="mt-8 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 via-cyan-neon/5 to-transparent p-6 text-center space-y-4">
+                <div className="inline-flex items-center justify-center gap-1.5 text-amber-400">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star key={n} size={22} className="fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-lg sm:text-xl font-black font-display uppercase tracking-wider text-white">
+                    Pedido Entregue! Curtiu a experiência?
+                  </h3>
+                  <p className="text-sm text-neutral-300 max-w-md mx-auto">
+                    Avalie a <span className="text-cyan-neon font-bold">{orderData.google_unit_label || 'Vaiper Shop Rio'}</span> no Google — leva 10 segundos e ajuda muito a loja!
+                  </p>
+                </div>
+                <a
+                  href={orderData.google_review_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-eerie-black font-black uppercase tracking-widest text-xs sm:text-sm px-6 py-3.5 rounded-xl transition-all shadow-[0_0_24px_rgba(251,191,36,0.3)]"
+                >
+                  <Star size={16} className="fill-eerie-black" />
+                  Avaliar 5 Estrelas no Google
+                  <ExternalLink size={15} />
+                </a>
               </div>
             )}
           </div>

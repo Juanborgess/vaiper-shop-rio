@@ -28,6 +28,10 @@ def _build_config_out(cfg: ConfiguracaoLoja) -> ConfiguracaoLojaOut:
         cashback_minimo_pedido=float(cfg.cashback_minimo_pedido or 0),
         meta_pixel_id=cfg.meta_pixel_id,
         google_analytics_id=cfg.google_analytics_id,
+        google_review_url_zonasul=cfg.google_review_url_zonasul,
+        google_review_url_barra=cfg.google_review_url_barra,
+        auto_review_whatsapp_ativo=bool(cfg.auto_review_whatsapp_ativo),
+        auto_review_delay_minutes=int(cfg.auto_review_delay_minutes or 45),
         is_store_open=is_store_currently_open(cfg),
     )
 
