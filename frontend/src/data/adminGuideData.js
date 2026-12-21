@@ -20,15 +20,6 @@ export function saveTourState(state) {
   }
 }
 
-export const GUIDE_CATEGORIES = [
-  { id: 'all', label: 'Tudo (18)' },
-  { id: 'operacao', label: 'Dia a dia' },
-  { id: 'catalogo', label: 'Catálogo & Produtos' },
-  { id: 'financeiro', label: 'Financeiro' },
-  { id: 'atendimento', label: 'WhatsApp & IA' },
-  { id: 'gestao', label: 'Equipe & Loja' },
-];
-
 export const DAILY_WORKFLOW_STEPS = [
   {
     step: '01',
@@ -246,6 +237,7 @@ export const GUIDE_MODULES = [
       'Recupere carrinhos abandonados, clientes sumidos (30d/60d) e VIPs enviando mensagens prontas com 1 clique no seu WhatsApp — sem risco de banir o chip.',
     bullets: [
       'Filtre automaticamente por Carrinhos Abandonados, Sumidos 30+ dias, Sumidos 60+ dias, Clientes VIP ou 1ª Compra.',
+      'Nos Carrinhos Abandonados, veja há quantos minutos e a hora exata em que o cliente digitou o WhatsApp, além de bairro/pagamento preenchidos (com alerta Push após 10 min sem finalizar).',
       'Escolha ou crie modelos prontos de mensagem com variáveis ({nome}, {itens}, {subtotal}, {cupom}).',
       'Clique em "Chamar no WhatsApp" para abrir a conversa já preenchida no seu aparelho, sem disparos automáticos em massa.',
     ],
@@ -477,6 +469,15 @@ export const GUIDE_MODULES = [
   },
 ];
 
+export const GUIDE_CATEGORIES = [
+  { id: 'all', label: `Tudo (${GUIDE_MODULES.length})` },
+  { id: 'operacao', label: 'Dia a dia' },
+  { id: 'catalogo', label: 'Catálogo & Produtos' },
+  { id: 'financeiro', label: 'Financeiro' },
+  { id: 'atendimento', label: 'WhatsApp & IA' },
+  { id: 'gestao', label: 'Equipe & Loja' },
+];
+
 export const GUIDE_FAQ = [
   {
     q: 'Por que o robô envia o link do site em vez de fechar o pedido direto no WhatsApp?',
@@ -501,5 +502,9 @@ export const GUIDE_FAQ = [
   {
     q: 'Como faço para as notificações tocarem no iPhone / Android / PC mesmo com o app fechado?',
     a: 'Primeiro instale o Vaiper Admin como App seguindo a aba do seu sistema abaixo (no iPhone é obrigatório usar o Safari -> Compartilhar -> Adicionar à Tela de Início). Depois abra pelo ícone instalado, clique no Sino no topo e toque em "Ativar Notificações neste Aparelho" e em "Testar Agora".',
+  },
+  {
+    q: 'Por que a loja dos clientes abre no Modo Claro enquanto o Painel Admin fica escuro?',
+    a: 'Para facilitar a leitura no celular sob luz do dia, a loja pública abre no Modo Claro com grade de 2 produtos por linha, menu rápido de categorias e botão Sol/Lua no topo para o cliente alternar para Escuro se preferir — já o Vaiper Admin permanece sempre no Modo Escuro padrão.',
   },
 ];
