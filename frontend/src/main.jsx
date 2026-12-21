@@ -3,17 +3,28 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { registerSW } from 'virtual:pwa-register'
-import { checkForNewAppVersion, purgeCachesAndReload } from './utils/versionCheck'
+import {
+  checkForNewAppVersion,
+  cleanCacheBustQueryParam,
+  purgeCachesAndReload,
+} from './utils/versionCheck'
+
+cleanCacheBustQueryParam();
 
 if (typeof window !== 'undefined' && 'caches' in window) {
-  window.caches.delete('vaiper-admin-v1').catch(() => {});
+  window.caches.keys().then((names) => {
+    names.forEach((n) => {
+      if (n.includes('vaiper-') || n.includes('workbox')) {
+        window.caches.delete(n).catch(() => {});
+      }
+    });
+  }).catch(() => {});
 }
 
 window.addEventListener('vite:preloadError', () => {
-  purgeCachesAndReload('preload');
+  purgeCachesAndReload(`preload-${Date.now()}`);
 });
 
-// Verifica atualizações do Service Worker e aplica automaticamente em todas as áreas (loja, admin e PWA)
 const hadSwController =
   typeof navigator !== 'undefined' &&
   'serviceWorker' in navigator &&
@@ -24,7 +35,9 @@ if (hadSwController) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloadingOnSwUpdate) return;
     reloadingOnSwUpdate = true;
-    window.location.reload();
+    const nextVer =
+      typeof __APP_BUILD_VERSION__ !== 'undefined' ? `sw-${__APP_BUILD_VERSION__}` : `sw-${Date.now()}`;
+    purgeCachesAndReload(nextVer);
   });
 }
 
@@ -46,7 +59,7 @@ if (typeof window !== 'undefined') {
 
   const runVersionSync = () => {
     swRegistration?.update().catch(() => {});
-    checkForNewAppVersion();
+    checkForNewAppVersion(true);
   };
 
   document.addEventListener('visibilitychange', () => {
@@ -54,9 +67,14 @@ if (typeof window !== 'undefined') {
       runVersionSync();
     }
   });
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted) {
+      runVersionSync();
+    }
+  });
   window.addEventListener('focus', runVersionSync);
   window.addEventListener('online', runVersionSync);
-  setInterval(runVersionSync, 60000);
+  setInterval(runVersionSync, 30000);
 }
 
 createRoot(document.getElementById('root')).render(

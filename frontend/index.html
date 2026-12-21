@@ -170,6 +170,14 @@
     <div id="root"></div>
     <script>
       (function () {
+        try {
+          var initUrl = new URL(window.location.href);
+          if (initUrl.searchParams.has('_v')) {
+            initUrl.searchParams.delete('_v');
+            window.history.replaceState(null, '', initUrl.pathname + (initUrl.search || '') + initUrl.hash);
+          }
+        } catch (_) {}
+
         function recoverStaleBuild(targetVer) {
           var guardKey = 'vaiper_v_reload_' + String(targetVer || 'asset');
           try {
@@ -188,42 +196,51 @@
           if ('serviceWorker' in navigator) {
             tasks.push(
               navigator.serviceWorker.getRegistrations().then(function (regs) {
-                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
               })
             );
           }
-          tasks.push(
-            fetch(window.location.href, { cache: 'reload' }).catch(function () {})
-          );
           Promise.all(tasks).finally(function () {
-            window.location.reload();
+            try {
+              var u = new URL(window.location.href);
+              u.searchParams.set('_v', String(targetVer || Date.now()));
+              window.location.replace(u.toString());
+            } catch (_) {
+              window.location.reload();
+            }
           });
         }
 
-        // Checagem imediata pré-bundle: evita exibir HTML/JS velho de deploy anterior em qualquer rota
-        try {
-          var metaEl = document.querySelector('meta[name="app-build-version"]');
-          var bakedVer = metaEl ? metaEl.getAttribute('content') : '';
-          if (bakedVer && window.fetch) {
-            fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
-              .then(function (r) { return r.ok ? r.json() : null; })
-              .then(function (data) {
-                if (data && data.version && String(data.version) !== String(bakedVer)) {
-                  recoverStaleBuild(data.version);
-                }
-              })
-              .catch(function () {});
-          }
-        } catch (_) {}
+        function checkHtmlVersion() {
+          try {
+            var metaEl = document.querySelector('meta[name="app-build-version"]');
+            var bakedVer = metaEl ? metaEl.getAttribute('content') : '';
+            if (bakedVer && window.fetch) {
+              fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                  if (data && data.version && String(data.version) !== String(bakedVer)) {
+                    recoverStaleBuild(data.version);
+                  }
+                })
+                .catch(function () {});
+            }
+          } catch (_) {}
+        }
+
+        checkHtmlVersion();
+        window.addEventListener('pageshow', function (ev) {
+          if (ev && ev.persisted) checkHtmlVersion();
+        });
 
         window.addEventListener('error', function (ev) {
           var el = ev && ev.target;
           if (el && (el.tagName === 'SCRIPT' || (el.tagName === 'LINK' && el.rel === 'stylesheet'))) {
-            recoverStaleBuild('asset');
+            recoverStaleBuild('asset-' + Date.now());
           }
         }, true);
         window.addEventListener('vite:preloadError', function () {
-          recoverStaleBuild('preload');
+          recoverStaleBuild('preload-' + Date.now());
         });
       })();
     </script>

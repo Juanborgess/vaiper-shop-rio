@@ -1,5 +1,19 @@
 let lastCheckTs = 0;
 
+export function cleanCacheBustQueryParam() {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('_v')) {
+      url.searchParams.delete('_v');
+      const cleaned = url.pathname + (url.search ? url.search : '') + url.hash;
+      window.history.replaceState(null, '', cleaned);
+    }
+  } catch {
+    // ignore history errors
+  }
+}
+
 export async function purgeCachesAndReload(targetVersion = 'latest') {
   const guardKey = `vaiper_v_reload_${String(targetVersion)}`;
   try {
@@ -21,28 +35,29 @@ export async function purgeCachesAndReload(targetVersion = 'latest') {
     // ignore cache errors
   }
 
+  // Atualiza Service Worker sem dar unregister() para não apagar assinatura Web Push do Admin
   try {
     if ('serviceWorker' in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map((reg) => reg.unregister()));
+      await Promise.all(regs.map((reg) => reg.update().catch(() => {})));
     }
   } catch {
     // ignore sw errors
   }
 
   try {
-    await fetch(window.location.href, { cache: 'reload' });
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.set('_v', String(targetVersion || Date.now()));
+    window.location.replace(nextUrl.toString());
   } catch {
-    // ignore network error before reload
+    window.location.reload();
   }
-
-  window.location.reload();
 }
 
 export async function checkForNewAppVersion(force = false) {
   if (typeof window === 'undefined') return false;
   const now = Date.now();
-  if (!force && now - lastCheckTs < 5000) return false;
+  if (!force && now - lastCheckTs < 4000) return false;
   lastCheckTs = now;
 
   const currentBuild = typeof __APP_BUILD_VERSION__ !== 'undefined' ? __APP_BUILD_VERSION__ : null;

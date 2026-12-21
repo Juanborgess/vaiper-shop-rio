@@ -40,8 +40,12 @@ def test_production_infra_files_enforce_sse_pwa_and_single_worker():
     assert not (ROOT_DIR / "frontend" / "public" / "sw.js").exists()
 
     sw_src = (ROOT_DIR / "frontend" / "src" / "sw.js").read_text(encoding="utf-8")
-    assert "NetworkOnly" in sw_src
-    assert "/version.json" in sw_src
+    assert "registerRoute" not in sw_src
+    assert "precacheAndRoute" not in sw_src
+    assert "self.skipWaiting()" in sw_src
+    assert "self.clients.claim()" in sw_src
+    assert "self.caches" in sw_src
+    assert ".keys()" in sw_src
     assert "__WB_MANIFEST" in sw_src
     assert "addEventListener('push'" in sw_src or 'addEventListener("push"' in sw_src
     assert "addEventListener('notificationclick'" in sw_src or 'addEventListener("notificationclick"' in sw_src

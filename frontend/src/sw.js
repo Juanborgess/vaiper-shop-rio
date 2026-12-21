@@ -1,53 +1,24 @@
-import { clientsClaim } from 'workbox-core';
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
-import { registerRoute } from 'workbox-routing';
-import { NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
-import { ExpirationPlugin } from 'workbox-expiration';
+// Placeholder obrigatório para injeção do vite-plugin-pwa sem precachear HTML/JS/CSS
+const _wbManifest = self.__WB_MANIFEST;
+void _wbManifest;
 
-self.skipWaiting();
-clientsClaim();
-cleanupOutdatedCaches();
+// Service Worker dedicado exclusivamente a Web Push (Admin):
+// ZERO listener de 'fetch' para garantir que nenhum F5, HTML, JS, CSS ou imagem fique preso em cache de SW.
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
 
-// Precache apenas ícones/manifesto (JS, CSS e HTML nunca ficam presos no SW)
-precacheAndRoute(self.__WB_MANIFEST);
-
-// Rede obrigatória para HTML, API, SSE, version.json e assets com hash
-registerRoute(
-  ({ request, url }) =>
-    request.mode === 'navigate' ||
-    url.pathname.startsWith('/api/') ||
-    url.pathname === '/version.json' ||
-    url.pathname.startsWith('/assets/'),
-  new NetworkOnly()
-);
-
-// Uploads dinâmicos de produtos e promoções
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/uploads/'),
-  new NetworkFirst({
-    cacheName: 'vaiper-uploads-v1',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 200,
-        maxAgeSeconds: 60 * 60 * 24 * 7,
-      }),
-    ],
-  })
-);
-
-// Imagens estáticas da vitrine
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/images/'),
-  new StaleWhileRevalidate({
-    cacheName: 'vaiper-static-images-v1',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 160,
-        maxAgeSeconds: 60 * 60 * 24 * 7,
-      }),
-    ],
-  })
-);
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    Promise.all([
+      self.clients.claim(),
+      self.caches
+        .keys()
+        .then((names) => Promise.all(names.map((name) => self.caches.delete(name))))
+        .catch(() => {}),
+    ])
+  );
+});
 
 // Web Push em segundo plano (Android, Windows, macOS, Linux e Apple iOS/iPadOS PWA)
 self.addEventListener('push', (event) => {
@@ -102,7 +73,7 @@ self.addEventListener('notificationclick', (event) => {
             try {
               await client.navigate(targetUrl);
             } catch {
-              // ignore navigate errors on restricted windows
+              // ignore navigate errors
             }
           }
           return client.focus();
@@ -117,12 +88,16 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(Promise.all([clearBadgeTask, focusOrOpenTask]));
 });
 
+// Renovação automática de assinatura se o push service rotacionar o endpoint
 self.addEventListener('pushsubscriptionchange', (event) => {
-  const oldKey = event.oldSubscription?.options?.applicationServerKey;
-  if (!oldKey) return;
+  const appServerKey = event.oldSubscription?.options?.applicationServerKey;
+  if (!appServerKey) return;
   event.waitUntil(
     self.registration.pushManager
-      .subscribe({ userVisibleOnly: true, applicationServerKey: oldKey })
+      .subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: appServerKey,
+      })
       .catch(() => {})
   );
 });
