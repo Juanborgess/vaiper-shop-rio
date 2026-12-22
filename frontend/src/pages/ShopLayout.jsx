@@ -30,6 +30,7 @@ const ShopLayout = () => {
       className="store-theme-scope min-h-screen bg-[var(--store-bg)] text-[var(--store-text)] font-inter flex flex-col transition-colors duration-200"
     >
       <Cart />
+      <div aria-hidden="true" className="sticky top-0 z-[110] h-[env(safe-area-inset-top)] w-full bg-[#0A0A0A] shrink-0" />
       <Topbar />
       <Navbar />
       <main className="grow">
@@ -41,7 +42,7 @@ const ShopLayout = () => {
 
       {/* Barra flutuante da sacola no celular (Thumb Zone) */}
       {itemsCount > 0 && !isCartOpen && (
-        <div className="md:hidden fixed bottom-3 left-3 right-3 z-40">
+        <div className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-40">
           <button
             type="button"
             onClick={openCart}

@@ -14,9 +14,7 @@ cleanCacheBustQueryParam();
 if (typeof window !== 'undefined' && 'caches' in window) {
   window.caches.keys().then((names) => {
     names.forEach((n) => {
-      if (n.includes('vaiper-') || n.includes('workbox')) {
-        window.caches.delete(n).catch(() => {});
-      }
+      window.caches.delete(n).catch(() => {});
     });
   }).catch(() => {});
 }

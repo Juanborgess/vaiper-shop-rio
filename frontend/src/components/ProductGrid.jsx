@@ -137,7 +137,7 @@ const ProductGrid = () => {
       className="w-full bg-[var(--store-bg)] relative z-20 pb-16 transition-colors duration-200"
     >
       {/* Barra fixa de Categorias em Pílulas + Índice Rápido */}
-      <div className="sticky top-16 md:top-20 z-40 bg-[var(--store-surface)] md:bg-[var(--store-surface)]/95 md:backdrop-blur-md border-b border-[var(--store-border)] py-3 w-full shadow-sm transition-colors duration-200">
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] md:top-[calc(5rem+env(safe-area-inset-top))] z-40 bg-[var(--store-surface)] md:bg-[var(--store-surface)]/95 md:backdrop-blur-md border-b border-[var(--store-border)] py-3 w-full shadow-sm transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-10 flex items-center gap-2.5">
           {categories.length > 0 && (
             <button

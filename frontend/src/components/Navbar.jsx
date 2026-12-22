@@ -68,7 +68,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 w-full bg-[var(--store-surface)] md:bg-[var(--store-surface)]/95 md:backdrop-blur-md border-b border-[var(--store-border)] shadow-sm transition-colors duration-200">
+      <nav className="sticky top-[env(safe-area-inset-top)] z-50 w-full bg-[var(--store-surface)] md:bg-[var(--store-surface)]/95 md:backdrop-blur-md border-b border-[var(--store-border)] shadow-sm transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 md:h-20">
             {/* Visão Mobile */}
@@ -207,7 +207,7 @@ const Navbar = () => {
 
       {/* Mobile Menu Drawer */}
       <div
-        className={`md:hidden fixed inset-0 z-40 bg-[var(--store-surface)] text-[var(--store-text)] transform transition-transform duration-300 ease-in-out flex flex-col pt-24 px-6 pb-8 overflow-y-auto ${
+        className={`md:hidden fixed inset-0 z-40 bg-[var(--store-surface)] text-[var(--store-text)] transform transition-transform duration-300 ease-in-out flex flex-col pt-[calc(6rem+env(safe-area-inset-top))] px-6 pb-[max(2rem,env(safe-area-inset-bottom))] overflow-y-auto ${
           isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >

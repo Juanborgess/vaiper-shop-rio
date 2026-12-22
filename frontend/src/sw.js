@@ -1,6 +1,8 @@
 // Placeholder obrigatório para injeção do vite-plugin-pwa sem precachear HTML/JS/CSS
 const _wbManifest = self.__WB_MANIFEST;
 void _wbManifest;
+// Garante alteração de bytes do /sw.js a cada build para forçar atualização imediata nos PWAs instalados
+self.__VAIPER_SW_VERSION = typeof __APP_BUILD_VERSION__ !== 'undefined' ? __APP_BUILD_VERSION__ : 'dev';
 
 // Service Worker dedicado exclusivamente a Web Push (Admin):
 // ZERO listener de 'fetch' para garantir que nenhum F5, HTML, JS, CSS ou imagem fique preso em cache de SW.

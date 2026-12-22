@@ -353,7 +353,7 @@ const AdminLayout = () => {
           isDesktopSidebarClosed ? 'w-0 border-r-0 opacity-0 pointer-events-none' : 'w-60 border-r border-white/5 opacity-100'
         }`}
       >
-        <div className="px-4 py-4 border-b border-white/5 flex flex-col gap-3 w-full box-border">
+        <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 border-b border-white/5 flex flex-col gap-3 w-full box-border">
           <div className="flex items-center justify-between gap-2 w-full min-w-0">
             <h1 className="font-display font-black text-lg uppercase tracking-wider whitespace-nowrap">
               Vaiper <span className="text-cyan-neon">Admin</span>
@@ -432,7 +432,7 @@ const AdminLayout = () => {
 
       {/* Mobile/Tablet Sidebar Drawer */}
       <div 
-        className={`fixed inset-y-0 left-0 w-64 max-w-[82vw] bg-eerie-black z-[100] transform transition-transform duration-300 ease-in-out lg:hidden flex flex-col border-r border-white/5 pl-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 w-64 max-w-[82vw] bg-eerie-black z-[100] transform transition-transform duration-300 ease-in-out lg:hidden flex flex-col border-r border-white/5 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="p-5 border-b border-white/5 flex justify-between items-center gap-2">
           <h1 className="font-display font-black text-xl uppercase tracking-wider truncate">
@@ -526,7 +526,7 @@ const AdminLayout = () => {
       {/* Main Content Area */}
       <div className="flex-1 w-full max-w-full min-w-0 flex flex-col h-dvh overflow-hidden">
         {/* Desktop Top Status Bar */}
-        <div className="hidden lg:flex items-center justify-between px-6 py-2 bg-eerie-black border-b border-white/5 shrink-0">
+        <div className="hidden lg:flex items-center justify-between px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 bg-eerie-black border-b border-white/5 shrink-0">
           <div className="flex items-center gap-3">
             {isDesktopSidebarClosed ? (
               <button
@@ -615,8 +615,8 @@ const AdminLayout = () => {
             )}
           </div>
         </div>
-        {/* Mobile & Tablet Header (Portrait + Landscape Safe) */}
-        <header className="lg:hidden flex items-center justify-between gap-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] py-2.5 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative w-full max-w-full overflow-hidden">
+        {/* Mobile & Tablet Header (Portrait + Landscape + iOS PWA Safe Area) */}
+        <header className="lg:hidden flex items-center justify-between gap-1.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] bg-eerie-black border-b border-white/5 shrink-0 z-40 relative w-full max-w-full overflow-hidden">
           <h1 className="font-display font-black text-[13px] sm:text-lg uppercase tracking-tight sm:tracking-wide whitespace-nowrap min-w-0 truncate">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
