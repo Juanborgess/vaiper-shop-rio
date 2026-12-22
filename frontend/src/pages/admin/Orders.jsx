@@ -460,7 +460,7 @@ const Orders = () => {
                       setActiveFilter(tab.id);
                       setCustomDate('');
                     }}
-                    className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                    className={`min-w-0 justify-center sm:justify-start sm:whitespace-nowrap inline-flex items-center gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all leading-tight text-center ${
                       isSelected ? tab.activeClass : 'text-neutral-400 hover:text-white hover:bg-white/5'
                     }`}
                   >
@@ -472,7 +472,7 @@ const Orders = () => {
 
               <button
                 onClick={() => setIsCalendarOpen(true)}
-                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase transition-all ${
+                className={`min-w-0 justify-center sm:justify-start sm:whitespace-nowrap inline-flex items-center gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold tracking-wider uppercase transition-all leading-tight text-center ${
                   activeFilter === 'custom'
                     ? 'bg-cyan-neon/15 border border-cyan-neon/40 text-cyan-neon'
                     : 'text-neutral-400 hover:text-white hover:bg-white/5'
@@ -607,7 +607,7 @@ const Orders = () => {
           ) : (
             <div className="flex-1 min-w-0">
               {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto overflow-y-auto max-h-[calc(100vh-245px)]">
+              <div className="hidden md:block overflow-x-auto overflow-y-auto [@media(min-height:640px)]:max-h-[calc(100dvh-245px)]">
                 <table className="w-full text-left border-collapse">
                   <thead className="sticky top-0 z-10 bg-[#141414]/95 backdrop-blur-md border-b border-white/10">
                     <tr className="text-neutral-500 text-[11px] uppercase tracking-widest">

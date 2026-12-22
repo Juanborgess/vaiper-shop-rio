@@ -120,7 +120,7 @@ const AdminGuidedTour = ({
 
   return (
     <div
-      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[450px] max-h-[82vh] flex flex-col z-[140] bg-eerie-black/95 backdrop-blur-xl border border-cyan-neon/40 rounded-2xl shadow-[0_18px_60px_rgba(0,0,0,0.82)] overflow-hidden"
+      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[450px] max-h-[82dvh] flex flex-col z-[140] bg-eerie-black/95 backdrop-blur-xl border border-cyan-neon/40 rounded-2xl shadow-[0_18px_60px_rgba(0,0,0,0.82)] overflow-hidden"
       role="dialog"
       aria-label="Tour Guiado Vaiper Admin"
     >

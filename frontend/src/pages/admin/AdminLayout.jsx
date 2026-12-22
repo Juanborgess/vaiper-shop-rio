@@ -346,10 +346,10 @@ const AdminLayout = () => {
   ];
 
   return (
-    <div className="h-screen overflow-hidden bg-[#0A0A0A] flex text-white font-sans">
+    <div className="h-dvh w-full max-w-full overflow-hidden bg-[#0A0A0A] flex text-white font-sans">
       {/* Desktop Sidebar */}
       <aside
-        className={`bg-eerie-black hidden md:flex flex-col shrink-0 transition-all duration-300 overflow-hidden ${
+        className={`bg-eerie-black hidden lg:flex flex-col shrink-0 transition-all duration-300 overflow-hidden ${
           isDesktopSidebarClosed ? 'w-0 border-r-0 opacity-0 pointer-events-none' : 'w-60 border-r border-white/5 opacity-100'
         }`}
       >
@@ -424,24 +424,42 @@ const AdminLayout = () => {
         </div>
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
+      {/* Mobile/Tablet Sidebar Overlay */}
       <div 
-        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] transition-opacity duration-300 md:hidden ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] transition-opacity duration-300 lg:hidden ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={() => setIsMobileMenuOpen(false)}
       />
 
-      {/* Mobile Sidebar */}
+      {/* Mobile/Tablet Sidebar Drawer */}
       <div 
-        className={`fixed inset-y-0 left-0 w-64 bg-eerie-black z-[100] transform transition-transform duration-300 ease-in-out md:hidden flex flex-col border-r border-white/5 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 w-64 max-w-[82vw] bg-eerie-black z-[100] transform transition-transform duration-300 ease-in-out lg:hidden flex flex-col border-r border-white/5 pl-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className="p-6 border-b border-white/5 flex justify-between items-center">
-          <h1 className="font-display font-black text-2xl uppercase tracking-wider">
+        <div className="p-5 border-b border-white/5 flex justify-between items-center gap-2">
+          <h1 className="font-display font-black text-xl uppercase tracking-wider truncate">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
-          <button onClick={() => setIsMobileMenuOpen(false)} className="text-zinc-400 hover:text-white">
-            <X size={24} />
+          <button
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-white/10 shrink-0"
+            aria-label="Fechar menu"
+          >
+            <X size={22} />
           </button>
         </div>
+        {showInstallBtn && (
+          <div className="px-4 pt-3">
+            <button
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                handleInstallClick();
+              }}
+              className="w-full bg-linear-to-r from-cyan-neon to-purple-electric text-black font-bold text-xs uppercase tracking-widest px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)]"
+            >
+              <Download size={15} />
+              Instalar App
+            </button>
+          </div>
+        )}
         
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           {menuItems.map((item) => {
@@ -506,9 +524,9 @@ const AdminLayout = () => {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 w-full max-w-full min-w-0 flex flex-col h-dvh overflow-hidden">
         {/* Desktop Top Status Bar */}
-        <div className="hidden md:flex items-center justify-between px-6 py-2 bg-eerie-black border-b border-white/5 shrink-0">
+        <div className="hidden lg:flex items-center justify-between px-6 py-2 bg-eerie-black border-b border-white/5 shrink-0">
           <div className="flex items-center gap-3">
             {isDesktopSidebarClosed ? (
               <button
@@ -597,29 +615,35 @@ const AdminLayout = () => {
             )}
           </div>
         </div>
-        {/* Mobile Header */}
-        <div className="md:hidden flex items-center justify-between px-3 py-2.5 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative gap-1.5">
-          <h1 className="font-display font-black text-[15px] sm:text-xl uppercase tracking-wide whitespace-nowrap shrink-0">
+        {/* Mobile & Tablet Header (Portrait + Landscape Safe) */}
+        <header className="lg:hidden flex items-center justify-between gap-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] py-2.5 bg-eerie-black border-b border-white/5 shrink-0 z-40 relative w-full max-w-full overflow-hidden">
+          <h1 className="font-display font-black text-[13px] sm:text-lg uppercase tracking-tight sm:tracking-wide whitespace-nowrap min-w-0 truncate">
             Vaiper <span className="text-cyan-neon">Admin</span>
           </h1>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setPushModalOpen(true)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:px-3 rounded-lg sm:rounded-full border transition-colors text-[11px] font-bold uppercase tracking-wider cursor-pointer relative ${
                 pushEnabledHere
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
                   : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
               }`}
-              title="Configurar notificações push em segundo plano neste aparelho"
+              title={pushEnabledHere ? 'Notificações Push ativas neste aparelho' : 'Ativar Notificações Push em segundo plano'}
+              aria-label={pushEnabledHere ? 'Push Ativo' : 'Ativar Push'}
             >
-              <Bell size={13} />
-              <span>{pushEnabledHere ? 'Push Ativo' : 'Ativar Push'}</span>
+              <Bell size={15} className="shrink-0" />
+              <span className="hidden sm:inline whitespace-nowrap">
+                {pushEnabledHere ? 'Push Ativo' : 'Ativar Push'}
+              </span>
+              {!pushEnabledHere && (
+                <span className="sm:hidden absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              )}
             </button>
             {waInstances.length > 0 && (
               <Link
                 to="/admin/whatsapp"
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface-dark border border-white/10 text-[10px] font-bold"
+                className="flex items-center gap-1.5 sm:gap-2.5 h-8 px-1.5 sm:px-2.5 rounded-lg bg-surface-dark border border-white/10 hover:border-cyan-neon/40 text-[10px] sm:text-[11px] font-bold whitespace-nowrap"
                 title="Status WhatsApp"
               >
                 {waInstances.map((inst) => {
@@ -641,45 +665,44 @@ const AdminLayout = () => {
             )}
             {showInstallBtn && (
               <button 
+                type="button"
                 onClick={handleInstallClick}
-                className="bg-cyan-neon text-eerie-black font-bold text-[10px] uppercase px-2.5 py-1.5 rounded-lg flex items-center gap-1 active:scale-95 transition-all"
+                className="bg-cyan-neon text-eerie-black font-bold text-[11px] uppercase h-8 w-8 md:w-auto md:px-2.5 rounded-lg flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                title="Instalar App no aparelho"
+                aria-label="Instalar App"
               >
-                <Download size={13} />
+                <Download size={14} className="shrink-0" />
+                <span className="hidden md:inline whitespace-nowrap">Instalar</span>
               </button>
             )}
             <button
               type="button"
-              onClick={() => setPushModalOpen(true)}
-              className={`p-2 rounded-lg border transition-colors cursor-pointer relative ${
-                pushEnabledHere
-                  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
-                  : 'text-amber-300 bg-amber-500/10 border-amber-500/30'
-              }`}
-              title="Notificações Push do App"
-              aria-label="Notificações Push do App"
-            >
-              <Bell size={18} />
-            </button>
-            <button
-              type="button"
               onClick={() => goToTourStep(hasSavedTourProgress ? tourStepIndex : 0, false)}
-              className="p-2 text-cyan-neon bg-cyan-neon/10 hover:bg-cyan-neon/20 rounded-lg border border-cyan-neon/30 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 h-8 w-8 md:w-auto md:px-2.5 text-cyan-neon bg-cyan-neon/10 hover:bg-cyan-neon/20 rounded-lg border border-cyan-neon/30 transition-colors cursor-pointer text-[11px] font-bold uppercase tracking-wider"
               title={hasSavedTourProgress ? `Continuar tour (${tourStepIndex + 1}/${GUIDE_MODULES.length})` : 'Iniciar tour guiado'}
               aria-label={hasSavedTourProgress ? 'Continuar tour guiado' : 'Iniciar tour guiado'}
             >
-              <Compass size={19} />
+              <Compass size={16} className="shrink-0" />
+              <span className="hidden md:inline whitespace-nowrap">
+                {hasSavedTourProgress ? `Tour (${tourStepIndex + 1}/${GUIDE_MODULES.length})` : 'Tour'}
+              </span>
             </button>
             <button 
+              type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="p-2 text-zinc-400 hover:text-white bg-white/5 rounded-lg border border-white/10"
+              className="inline-flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 text-zinc-300 hover:text-white bg-white/5 rounded-lg border border-white/10 cursor-pointer"
+              aria-label="Abrir menu do painel"
             >
-              <Menu size={22} />
+              <Menu size={19} />
             </button>
           </div>
-        </div>
+        </header>
 
         {/* Content Outlet */}
-        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto p-4 md:p-6 lg:p-8">
+        <main
+          ref={mainRef}
+          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pt-4 md:pt-6 lg:pt-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] md:px-6 lg:px-8"
+        >
           <Outlet />
         </main>
       </div>
