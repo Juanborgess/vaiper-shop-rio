@@ -86,3 +86,19 @@ www.vaipershoprio.com.br {
 vaipershoprio.com.br {
     import vaiper_routes
 }
+
+www.depositorefresca.com.br {
+    redir https://depositorefresca.com.br{uri} permanent
+}
+
+depositorefresca.com.br {
+    handle /api/admin/orders/stream* {
+        reverse_proxy refresca_prod_web:80 {
+            flush_interval -1
+            transport http {
+                read_timeout 24h
+            }
+        }
+    }
+    reverse_proxy refresca_prod_web:80
+}

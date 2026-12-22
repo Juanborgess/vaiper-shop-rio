@@ -134,10 +134,18 @@ services:
       - vaiper_prod_uploads:/srv/uploads:ro
       - vaiper_prod_caddy_data:/data
       - vaiper_prod_caddy_config:/config
+    networks:
+      - default
+      - vps_edge
     deploy:
       resources:
         limits:
           memory: 512M
+
+networks:
+  vps_edge:
+    external: true
+    name: vps_edge
 
 volumes:
   vaiper_prod_pgdata:
